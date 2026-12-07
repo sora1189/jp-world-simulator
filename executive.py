@@ -4,7 +4,7 @@ import json
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
 from jp_core.ai import OfflineParser
-from jp_core.gemini import GeminiParser, Usage
+from jp_core.gemini import GeminiParser, Usage, GeminiError
 
 
 def main():
@@ -30,7 +30,7 @@ def main():
                 try:
                     raw = parser.parse(text, gateway.context())
                 except Exception as exc:
-                    print('AI接続失敗。限定的なオフライン操作に切替: '+type(exc).__name__)
+                    print('AI接続失敗。限定的なオフライン操作に切替: '+(str(exc) if isinstance(exc,GeminiError) else type(exc).__name__))
                     raw = OfflineParser().parse(text, gateway.context())
                 result = gateway.propose(raw)
                 print(json.dumps(result, ensure_ascii=False, indent=2))
