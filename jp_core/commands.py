@@ -16,7 +16,7 @@ PROJECTS = {'research_specimen': (30, 500000, 3, 2),
 PRICES = {'lab_supplies': 10000, 'building_materials': 50000}
 FIELDS = {'query': {'topic'}, 'advance': {'days'}, 'start': {'entity_id'},
           'buy_stock': {'resource', 'quantity'}, 'appoint': {'person_id', 'department_id'},
-          'unsupported': set()}
+          'query_many': {'topics'}, 'unsupported': set()}
 
 
 def validate(raw):
@@ -35,6 +35,11 @@ def validate(raw):
     action, args = obj['action'], obj['args']
     if type(action) is not str or action not in FIELDS or type(args) is not dict or set(args) != FIELDS[action]:
         raise ValueError('Unknown action or arguments')
+    if action == 'query_many':
+        topics = args['topics']
+        if type(topics) is not list or not 2 <= len(topics) <= 5 or any(type(t) is not str or t not in ('overview','research','facility','organization','inventory') for t in topics) or len(set(topics)) != len(topics):
+            raise ValueError('Invalid report topics')
+        return obj
     for k, v in args.items():
         if k in ('days', 'quantity'):
             limit = 365 if k == 'days' else 10000
@@ -90,10 +95,12 @@ class CommandGateway:
             context = self.context()
             if action == 'unsupported':
                 return {'status': 'unsupported', 'message': '未対応の指示。状態変更なし。'}
-            if action == 'query':
-                topic = args['topic']
-                result = context if topic == 'overview' else context['inventory'] if topic == 'inventory' else [e for e in context['entities'] if e['type'] == topic]
-                return {'status': 'report', 'result': result}
+            if action in ('query','query_many'):
+                def report(topic):
+                    return context if topic == 'overview' else context['inventory'] if topic == 'inventory' else [e for e in context['entities'] if e['type'] == topic]
+                if action == 'query_many':
+                    return {'status':'report_many','result':{t:report(t) for t in args['topics']}}
+                return {'status':'report','result':report(args['topic'])}
             token = uuid4().hex
             preview = dict(args)
             if action == 'start':
