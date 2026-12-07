@@ -49,6 +49,9 @@ class Usage:
         self.path=path; self.clock=clock
         with closing(sqlite3.connect(path)) as c, c:
             c.execute('CREATE TABLE IF NOT EXISTS ai_usage(id INTEGER PRIMARY KEY, ts REAL, model TEXT, status TEXT, input_tokens INTEGER, output_tokens INTEGER)')
+            columns={row[1] for row in c.execute('PRAGMA table_info(ai_usage)')}
+            if 'duration_ms' not in columns:
+                c.execute('ALTER TABLE ai_usage ADD COLUMN duration_ms INTEGER')
     def reserve(self,model,rpm,rpd):
         now=self.clock()
         with closing(sqlite3.connect(self.path)) as c, c:
@@ -57,11 +60,11 @@ class Usage:
                 count=c.execute('SELECT count(*) FROM ai_usage WHERE ts>? AND model=?',(now-window,model)).fetchone()[0]
                 if count>=limit: raise GeminiError('Local Gemini request quota reached')
             return c.execute('INSERT INTO ai_usage(ts,model,status) VALUES(?,?,?)',(now,model,'attempted')).lastrowid
-    def finish(self,row,status,metadata=None):
+    def finish(self,row,status,metadata=None,duration_ms=None):
         m=metadata or {}
         with closing(sqlite3.connect(self.path)) as c, c:
-            c.execute('UPDATE ai_usage SET status=?,input_tokens=?,output_tokens=? WHERE id=?',
-                      (status,m.get('promptTokenCount'),m.get('candidatesTokenCount'),row))
+            c.execute('UPDATE ai_usage SET status=?,input_tokens=?,output_tokens=?,duration_ms=? WHERE id=?',
+                      (status,m.get('promptTokenCount'),m.get('candidatesTokenCount'),duration_ms,row))
 
 class GeminiParser:
     def __init__(self,model,usage,key=None,rpm=12,rpd=450,transport=request):
@@ -81,6 +84,7 @@ class GeminiParser:
                  'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':1024,'candidateCount':1}}
         row=self.usage.reserve(self.model,self.rpm,self.rpd)
         metadata={}
+        started=time.monotonic()
         stage='transport'
         try:
             data=self.transport(self.key,'models/'+self.model+':generateContent',payload)
@@ -94,10 +98,10 @@ class GeminiParser:
             raw=''.join(p.get('text','') for p in candidate['content']['parts'] if not p.get('thought'))
             stage='command validation'
             validate(raw)
-            self.usage.finish(row,'ok',metadata)
+            self.usage.finish(row,'ok',metadata,round((time.monotonic()-started)*1000))
             return raw
         except Exception as exc:
             self.disabled=True
             self.failure=str(exc) if isinstance(exc,GeminiError) else stage+' ('+type(exc).__name__+')'
-            self.usage.finish(row,'failed',metadata)
+            self.usage.finish(row,'failed',metadata,round((time.monotonic()-started)*1000))
             raise GeminiError(self.failure+'; paused for session') from None
