@@ -1,5 +1,6 @@
 """Gemini Developer API adapter; explicit model selection and local quota guard."""
 import json
+from contextlib import closing
 import os
 import re
 import sqlite3
@@ -43,11 +44,11 @@ class Usage:
     """Shared local SQLite ledger. Rolling 24h/60s limits, count attempts before request."""
     def __init__(self,path='gemini_usage.db',clock=time.time):
         self.path=path; self.clock=clock
-        with sqlite3.connect(path) as c:
+        with closing(sqlite3.connect(path)) as c, c:
             c.execute('CREATE TABLE IF NOT EXISTS ai_usage(id INTEGER PRIMARY KEY, ts REAL, model TEXT, status TEXT, input_tokens INTEGER, output_tokens INTEGER)')
     def reserve(self,model,rpm,rpd):
         now=self.clock()
-        with sqlite3.connect(self.path) as c:
+        with closing(sqlite3.connect(self.path)) as c, c:
             c.execute('BEGIN IMMEDIATE')
             for window,limit in ((60,rpm),(86400,rpd)):
                 count=c.execute('SELECT count(*) FROM ai_usage WHERE ts>? AND model=?',(now-window,model)).fetchone()[0]
@@ -55,7 +56,7 @@ class Usage:
             return c.execute('INSERT INTO ai_usage(ts,model,status) VALUES(?,?,?)',(now,model,'attempted')).lastrowid
     def finish(self,row,status,metadata=None):
         m=metadata or {}
-        with sqlite3.connect(self.path) as c:
+        with closing(sqlite3.connect(self.path)) as c, c:
             c.execute('UPDATE ai_usage SET status=?,input_tokens=?,output_tokens=? WHERE id=?',
                       (status,m.get('promptTokenCount'),m.get('candidatesTokenCount'),row))
 
