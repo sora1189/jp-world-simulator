@@ -15,3 +15,12 @@ Local model not installed or tested in development environment. Offline parser i
 
 ## Limitations
 No real dialogue, autonomous agents, external agreements, dynamic project estimation, persistent approvals, user authentication, UI, or long-term memory yet. Context contains current company data, not a finalized information-visibility model. All changes are on the development branch; main remains v0.0.2.
+
+## 2026-12-07 JST — user-approved provider decision
+ChatGPT is the development assistant (design, implementation, testing, GitHub maintenance). Gemini is the sole generative AI provider for in-game commands, character decisions/dialogue, narrative and reports. Python/SQLite remain authoritative for game state, permissions, money and time. No OpenAI API is required for gameplay. OfflineParser is retained as a non-generative fallback; the experimental Ollama adapter is not the standard runtime.
+
+Phase 04 next: implement Gemini Developer API adapter with configurable eligible model, structured JSON output and command validation; verify the project's actual free-tier limits in AI Studio. Start with a free-tier project without enabling paid billing. On quota/auth/network failures, stop AI calls and fall back to offline controls; no automatic paid upgrade. Keep the key server-side in environment variables, never in GitHub or browser client. Store token usage, errors, and budget metadata without secrets. Existing target AI <= JPY 1000/month and total <= JPY 1500/month remains a planning ceiling, not permission to incur charges. Paid usage requires separate user approval. Free-tier prompts may be used for product improvement; do not send personal or confidential data. Student chat subscription is separate from API entitlement.
+
+Status: provider choice confirmed; Gemini adapter and actual API connection are NOT yet implemented or tested. Exact model and account quota remain unverified.
+Official pricing: https://ai.google.dev/gemini-api/docs/pricing
+API setup: https://ai.google.dev/gemini-api/docs/get-started
