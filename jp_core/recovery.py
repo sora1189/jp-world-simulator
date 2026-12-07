@@ -12,6 +12,10 @@ class ResilientParser:
         # Manual reset of transient cooldown only; quotas and hard failures stay intact.
         self.until.clear()
     def parse(self,text,context):
+        return self._run(lambda p:p.parse(text,context))
+    def generate(self,text,context,system,validator):
+        return self._run(lambda p:p.generate(text,context,system,validator))
+    def _run(self,invoke):
         self.last_model=None
         for p in self.models:
             if p.disabled and getattr(p,'failure',None) not in TRANSIENT:
@@ -22,7 +26,7 @@ class ResilientParser:
                 if p.disabled:
                     p.disabled=False
                 try:
-                    raw=p.parse(text,context)
+                    raw=invoke(p)
                     self.last_model=p.model
                     return raw
                 except GeminiError:
