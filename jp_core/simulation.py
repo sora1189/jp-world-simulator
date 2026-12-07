@@ -1,0 +1,160 @@
+"""Phase 03 prototype: deterministic daily simulation, no AI."""
+import json
+from calendar import monthrange
+from datetime import date, timedelta
+from contextlib import contextmanager
+
+# Game-balance assumptions, not historical costs. All money in USD cents.
+ANNUAL_SALARY = 6_000_000
+DAILY_ACTIVE_FACILITY_COST = 100_000
+MAX_ADVANCE_DAYS = 3660
+
+class Simulation:
+    def __init__(self, store, world_id):
+        self.store = store
+        self.conn = store.connection
+        self.world_id = world_id
+
+    @contextmanager
+    def transaction(self):
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self.conn.commit()
+        except BaseException:
+            self.conn.rollback()
+            raise
+
+    def snapshot(self):
+        world = self.store.get_world(self.world_id)
+        if not world:
+            raise ValueError("Unknown world")
+        entities = {e["entity_id"]: e for e in self.store.get_entities(self.world_id)}
+        if "ingen" not in entities:
+            raise ValueError("InGen scenario required")
+        return world, entities
+
+    def save(self, entity):
+        self.conn.execute("UPDATE entities SET state_json=? WHERE world_id=? AND entity_id=?",
+            (json.dumps(entity["state"], ensure_ascii=False), self.world_id, entity["entity_id"]))
+
+    def event(self, day, kind, payload):
+        self.conn.execute("INSERT INTO events(world_id,game_date,event_type,payload_json) VALUES(?,?,?,?)",
+            (self.world_id, day, kind, json.dumps(payload, ensure_ascii=False)))
+
+    @staticmethod
+    def positive(value, label):
+        if type(value) is not int or value <= 0:
+            raise ValueError(label + " must be a positive integer")
+
+    @staticmethod
+    def nonnegative(value, label):
+        if type(value) is not int or value < 0:
+            raise ValueError(label + " must be a nonnegative integer")
+
+    @staticmethod
+    def allocated(entities):
+        return sum(e["state"].get("assigned_staff", 0) for e in entities.values()
+                   if e["entity_type"] in ("research", "facility") and
+                   e["state"].get("status") in ("running", "building"))
+
+    def start_project(self, entity_id, days, daily_cost_cents, staff=1):
+        self.positive(days, "days")
+        self.positive(staff, "staff")
+        self.nonnegative(daily_cost_cents, "daily cost")
+        with self.transaction():
+            world, entities = self.snapshot()
+            company = entities["ingen"]["state"]
+            e = entities.get(entity_id)
+            if not e or e["entity_type"] not in ("research", "facility"):
+                raise ValueError("Unknown project")
+            state = e["state"]
+            research = e["entity_type"] == "research"
+            if state.get("status") != ("not_started" if research else "not_built"):
+                raise ValueError("Project cannot be started in its current state")
+            if research:
+                tech = entities[e["definition"]["technology_id"]]
+                if any(entities[p]["state"]["status"] != "available"
+                       for p in tech["definition"].get("prerequisite_ids", [])):
+                    raise ValueError("Missing prerequisite technology")
+                if not any(x["entity_type"] == "facility" and x["entity_id"] == "lab_initial"
+                           and x["state"]["status"] == "active" for x in entities.values()):
+                    raise ValueError("Active research lab required")
+            else:
+                location = entities[e["definition"]["location_id"]]
+                if location["state"].get("land_rights") not in ("owned", "leased"):
+                    raise ValueError("Land rights not established")
+            if self.allocated(entities) + staff > max(0, company["staff_count"] - 1):
+                raise ValueError("Not enough unassigned staff (executive excluded)")
+            if daily_cost_cents > company["cash_cents"]:
+                raise ValueError("Insufficient funds for first project day")
+            state.update(status="running" if research else "building", duration_days=days,
+                         elapsed_days=0, daily_cost_cents=daily_cost_cents,
+                         assigned_staff=staff, progress=0)
+            self.save(e)
+            self.event(world["current_date"], "project_started",
+                       {"entity_id":entity_id, "days":days, "staff":staff,
+                        "daily_cost_cents":daily_cost_cents})
+            return dict(state)
+
+    def advance(self, days):
+        self.positive(days, "days")
+        if days > MAX_ADVANCE_DAYS:
+            raise ValueError("Advance exceeds maximum")
+        completed = 0
+        stop = None
+        for _ in range(days):
+            with self.transaction():
+                world, entities = self.snapshot()
+                current = date.fromisoformat(world["current_date"])
+                next_day = (current + timedelta(days=1)).isoformat()
+                company = entities["ingen"]
+                state = company["state"]
+                projects = [e for e in entities.values() if
+                    (e["entity_type"] == "research" and e["state"].get("status") == "running")
+                    or (e["entity_type"] == "facility" and e["state"].get("status") == "building")]
+                # Accrue exact annual salary over twelve months, distributing
+                # each month's integer cents over its actual calendar days.
+                annual = state["staff_count"] * ANNUAL_SALARY
+                monthly = annual * current.month // 12 - annual * (current.month-1) // 12
+                n = monthrange(current.year, current.month)[1]
+                payroll = monthly * current.day // n - monthly * (current.day-1) // n
+                maintenance = DAILY_ACTIVE_FACILITY_COST * sum(
+                    e["entity_type"] == "facility" and e["state"].get("status") == "active"
+                    for e in entities.values())
+                research_cost = sum(e["state"]["daily_cost_cents"] for e in projects if e["entity_type"] == "research")
+                construction_cost = sum(e["state"]["daily_cost_cents"] for e in projects if e["entity_type"] == "facility")
+                total = payroll + maintenance + research_cost + construction_cost
+                if state["cash_cents"] < total:
+                    stop = "insufficient_funds"
+                    self.event(world["current_date"], "advance_blocked",
+                               {"required_cents":total,"available_cents":state["cash_cents"]})
+                else:
+                    state["cash_cents"] -= total
+                    self.save(company)
+                    finished = []
+                    for e in projects:
+                        p = e["state"]
+                        p["elapsed_days"] += 1
+                        p["progress"] = min(100, 100*p["elapsed_days"]//p["duration_days"])
+                        if p["elapsed_days"] >= p["duration_days"]:
+                            p["status"] = "completed" if e["entity_type"] == "research" else "active"
+                            p["assigned_staff"] = 0
+                            if e["entity_type"] == "research":
+                                tech = entities[e["definition"]["technology_id"]]
+                                tech["state"]["status"] = "available"
+                                self.save(tech)
+                            finished.append(e["entity_id"])
+                            self.event(next_day, "project_completed", {"entity_id":e["entity_id"]})
+                        self.save(e)
+                    self.conn.execute("UPDATE worlds SET current_date=? WHERE world_id=?", (next_day,self.world_id))
+                    self.event(next_day,"daily_accounting",{"payroll_cents":payroll,"maintenance_cents":maintenance,
+                        "research_cents":research_cost,"construction_cents":construction_cost,
+                        "total_cents":total,"cash_cents":state["cash_cents"]})
+                    completed += 1
+                    if finished:
+                        stop = "project_completed"
+            if stop:
+                break
+        return {"requested_days":days,"advanced_days":completed,"stop_reason":stop,
+                "current_date":self.store.get_world(self.world_id)["current_date"]}
