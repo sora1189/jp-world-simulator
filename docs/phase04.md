@@ -24,3 +24,12 @@ Phase 04 next: implement Gemini Developer API adapter with configurable eligible
 Status: provider choice confirmed; Gemini adapter and actual API connection are NOT yet implemented or tested. Exact model and account quota remain unverified.
 Official pricing: https://ai.google.dev/gemini-api/docs/pricing
 API setup: https://ai.google.dev/gemini-api/docs/get-started
+
+
+## Gemini integration — implementation update
+Added jp_core/gemini.py, gemini_models.py, tests/test_gemini.py and updated executive.py. This supersedes the earlier Ollama CLI instructions.
+Use a free-tier project with billing disabled; keep GEMINI_API_KEY in the local process environment. Never commit or paste the key into chat.
+Run python gemini_models.py to discover exact generateContent model IDs; compare with AI Studio free quotas. For the user's reported Flash Lite tiers (15 RPM, 500 RPD), use --rpm 12 --rpd 450. Lower limits explicitly for other models. No automatic model switching.
+Run python main.py create, then python executive.py WORLD_ID --gemini-model MODEL_ID --rpm 12 --rpd 450. Replace placeholders. Without model flag the CLI uses offline parsing.
+REST generateContent JSON MIME output is validated against the existing strict command gateway. API attempts and returned prompt/candidate token counts are persisted in gemini_usage.db (ignored by *.db). Rolling local per-model 60-second and 24-hour request windows; not project-wide enforcement, no TPM or monetary cap guarantee. Use a single working directory and quota DB. No automatic retry or paid upgrade. On transport/invalid output failure the adapter pauses for the session, CLI falls back to offline patterns; quota exhaustion also falls back. No key, prompt or raw response in usage ledger.
+Four mock transport/quota/model-list tests added; execution and live API test pending. Main remains v0.0.2. Model ID, actual quality, account eligibility, response narration and automatic model switching remain unverified/unimplemented.
