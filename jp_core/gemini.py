@@ -75,11 +75,13 @@ class GeminiParser:
         if not self.key: raise ValueError('Set GEMINI_API_KEY locally')
         self.model=model; self.usage=usage; self.rpm=rpm; self.rpd=rpd; self.transport=transport; self.disabled=False
     def parse(self,text,context):
+        return self.generate(text,context,SYSTEM,validate)
+    def generate(self,text,context,system,validator):
         if self.disabled: raise GeminiError('Gemini paused for this session: '+self.failure)
         if len(text)>2000: raise ValueError('Instruction too long')
         prompt=json.dumps({'context':context,'instruction':text},ensure_ascii=False)
         if len(prompt.encode())>24000: raise ValueError('Context too large')
-        payload={'systemInstruction':{'parts':[{'text':SYSTEM}]},
+        payload={'systemInstruction':{'parts':[{'text':system}]},
                  'contents':[{'role':'user','parts':[{'text':prompt}]}],
                  'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':1024,'candidateCount':1}}
         row=self.usage.reserve(self.model,self.rpm,self.rpd)
@@ -97,7 +99,7 @@ class GeminiParser:
                 raise ValueError('Incomplete response')
             raw=''.join(p.get('text','') for p in candidate['content']['parts'] if not p.get('thought'))
             stage='command validation'
-            validate(raw)
+            validator(raw)
             self.usage.finish(row,'ok',metadata,round((time.monotonic()-started)*1000))
             return raw
         except Exception as exc:
