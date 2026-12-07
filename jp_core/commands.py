@@ -37,7 +37,7 @@ def validate(raw):
         raise ValueError('Unknown action or arguments')
     if action == 'query_many':
         topics = args['topics']
-        if type(topics) is not list or not 2 <= len(topics) <= 5 or any(type(t) is not str or t not in ('overview','research','facility','organization','inventory') for t in topics) or len(set(topics)) != len(topics):
+        if type(topics) is not list or not 2 <= len(topics) <= 6 or any(type(t) is not str or t not in ('overview','research','facility','organization','inventory','finance') for t in topics) or len(set(topics)) != len(topics):
             raise ValueError('Invalid report topics')
         return obj
     for k, v in args.items():
@@ -47,7 +47,7 @@ def validate(raw):
                 raise ValueError('Number out of range')
         elif type(v) is not str or not v or len(v) > 80:
             raise ValueError('Invalid identifier')
-    if action == 'query' and args['topic'] not in ('overview', 'research', 'facility', 'organization', 'inventory'):
+    if action == 'query' and args['topic'] not in ('overview', 'research', 'facility', 'organization', 'inventory', 'finance'):
         raise ValueError('Unknown report')
     if action == 'start' and args['entity_id'] not in PROJECTS:
         raise ValueError('Project not yet supported')
@@ -97,6 +97,8 @@ class CommandGateway:
                 return {'status': 'unsupported', 'message': '未対応の指示。状態変更なし。'}
             if action in ('query','query_many'):
                 def report(topic):
+                    if topic == 'finance':
+                        return {k:context[k] for k in ('date','cash_cents')}
                     return context if topic == 'overview' else context['inventory'] if topic == 'inventory' else [e for e in context['entities'] if e['type'] == topic]
                 if action == 'query_many':
                     return {'status':'report_many','result':{t:report(t) for t in args['topics']}}
