@@ -10,6 +10,9 @@ import urllib.error
 from .ai import SYSTEM
 from .commands import validate
 
+class GeminiError(RuntimeError):
+    pass
+
 BASE = 'https://generativelanguage.googleapis.com/v1beta/'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
@@ -25,9 +28,9 @@ def request(key, path, payload=None):
             raise ValueError('Response too large')
         return json.loads(raw)
     except urllib.error.HTTPError as e:
-        raise RuntimeError('Gemini HTTP '+str(e.code)) from None
+        raise GeminiError('Gemini HTTP '+str(e.code)) from None
     except urllib.error.URLError:
-        raise RuntimeError('Gemini connection failed') from None
+        raise GeminiError('Gemini connection failed') from None
 
 def list_models(key, transport=request):
     result=[]; page=''
@@ -52,7 +55,7 @@ class Usage:
             c.execute('BEGIN IMMEDIATE')
             for window,limit in ((60,rpm),(86400,rpd)):
                 count=c.execute('SELECT count(*) FROM ai_usage WHERE ts>? AND model=?',(now-window,model)).fetchone()[0]
-                if count>=limit: raise RuntimeError('Local Gemini request quota reached')
+                if count>=limit: raise GeminiError('Local Gemini request quota reached')
             return c.execute('INSERT INTO ai_usage(ts,model,status) VALUES(?,?,?)',(now,model,'attempted')).lastrowid
     def finish(self,row,status,metadata=None):
         m=metadata or {}
@@ -69,7 +72,7 @@ class GeminiParser:
         if not self.key: raise ValueError('Set GEMINI_API_KEY locally')
         self.model=model; self.usage=usage; self.rpm=rpm; self.rpd=rpd; self.transport=transport; self.disabled=False
     def parse(self,text,context):
-        if self.disabled: raise RuntimeError('Gemini paused for this session')
+        if self.disabled: raise GeminiError('Gemini paused for this session: '+self.failure)
         if len(text)>2000: raise ValueError('Instruction too long')
         prompt=json.dumps({'context':context,'instruction':text},ensure_ascii=False)
         if len(prompt.encode())>24000: raise ValueError('Context too large')
@@ -78,16 +81,23 @@ class GeminiParser:
                  'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':1024,'candidateCount':1}}
         row=self.usage.reserve(self.model,self.rpm,self.rpd)
         metadata={}
+        stage='transport'
         try:
             data=self.transport(self.key,'models/'+self.model+':generateContent',payload)
+            stage='response format'
             metadata=data.get('usageMetadata',{})
             candidate=data['candidates'][0]
-            if candidate.get('finishReason')!='STOP': raise ValueError('Incomplete response')
+            if candidate.get('finishReason')!='STOP':
+                reason=candidate.get('finishReason')
+                stage='finish reason '+(reason if reason in ('MAX_TOKENS','SAFETY','RECITATION','OTHER','BLOCKLIST','PROHIBITED_CONTENT','SPII') else 'unknown')
+                raise ValueError('Incomplete response')
             raw=''.join(p.get('text','') for p in candidate['content']['parts'] if not p.get('thought'))
+            stage='command validation'
             validate(raw)
             self.usage.finish(row,'ok',metadata)
             return raw
-        except Exception:
+        except Exception as exc:
             self.disabled=True
+            self.failure=str(exc) if isinstance(exc,GeminiError) else stage+' ('+type(exc).__name__+')'
             self.usage.finish(row,'failed',metadata)
-            raise RuntimeError('Gemini response failed; paused for session') from None
+            raise GeminiError(self.failure+'; paused for session') from None
