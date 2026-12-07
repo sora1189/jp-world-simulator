@@ -58,10 +58,11 @@ class Simulation:
                    if e["entity_type"] in ("research", "facility") and
                    e["state"].get("status") in ("running", "building"))
 
-    def start_project(self, entity_id, days, daily_cost_cents, staff=1):
+    def start_project(self, entity_id, days, daily_cost_cents, staff=1, resource_units_per_day=0):
         self.positive(days, "days")
         self.positive(staff, "staff")
         self.nonnegative(daily_cost_cents, "daily cost")
+        self.nonnegative(resource_units_per_day, "resource units")
         with self.transaction():
             world, entities = self.snapshot()
             company = entities["ingen"]["state"]
@@ -90,11 +91,11 @@ class Simulation:
                 raise ValueError("Insufficient funds for first project day")
             state.update(status="running" if research else "building", duration_days=days,
                          elapsed_days=0, daily_cost_cents=daily_cost_cents,
-                         assigned_staff=staff, progress=0)
+                         assigned_staff=staff, progress=0, resource_units_per_day=resource_units_per_day)
             self.save(e)
             self.event(world["current_date"], "project_started",
                        {"entity_id":entity_id, "days":days, "staff":staff,
-                        "daily_cost_cents":daily_cost_cents})
+                        "daily_cost_cents":daily_cost_cents, "resource_units_per_day":resource_units_per_day})
             return dict(state)
 
     def advance(self, days):
@@ -125,12 +126,24 @@ class Simulation:
                 research_cost = sum(e["state"]["daily_cost_cents"] for e in projects if e["entity_type"] == "research")
                 construction_cost = sum(e["state"]["daily_cost_cents"] for e in projects if e["entity_type"] == "facility")
                 total = payroll + maintenance + research_cost + construction_cost
-                if state["cash_cents"] < total:
+                inventory = state.get("inventory", {})
+                needs = {"lab_supplies": sum(e["state"].get("resource_units_per_day", 0) for e in projects if e["entity_type"] == "research"),
+                         "building_materials": sum(e["state"].get("resource_units_per_day", 0) for e in projects if e["entity_type"] == "facility")}
+                shortages = {k: v-inventory.get(k, 0) for k,v in needs.items() if v > inventory.get(k, 0)}
+                if shortages:
+                    stop = "insufficient_resources"
+                    self.event(world["current_date"], "advance_blocked", {"shortages":shortages})
+                elif state["cash_cents"] < total:
                     stop = "insufficient_funds"
                     self.event(world["current_date"], "advance_blocked",
                                {"required_cents":total,"available_cents":state["cash_cents"]})
                 else:
                     state["cash_cents"] -= total
+                    for key, quantity in needs.items():
+                        if quantity:
+                            inventory[key] -= quantity
+                    if inventory:
+                        state["inventory"] = inventory
                     self.save(company)
                     finished = []
                     for e in projects:
@@ -150,7 +163,7 @@ class Simulation:
                     self.conn.execute("UPDATE worlds SET current_date=? WHERE world_id=?", (next_day,self.world_id))
                     self.event(next_day,"daily_accounting",{"payroll_cents":payroll,"maintenance_cents":maintenance,
                         "research_cents":research_cost,"construction_cents":construction_cost,
-                        "total_cents":total,"cash_cents":state["cash_cents"]})
+                        "total_cents":total,"cash_cents":state["cash_cents"], "resources_used":needs})
                     completed += 1
                     if finished:
                         stop = "project_completed"
