@@ -1,0 +1,777 @@
+{
+  "scenario_id": "jp_1985",
+  "start_date": "1985-01-01",
+  "confirmed": {
+    "start_year": 1985,
+    "player_role": "ingen_executive",
+    "authority": "internal_highest",
+    "canon_policy": "film_initial_free_history",
+    "difficulty": "balanced"
+  },
+  "provisional": [
+    "exact_date",
+    "cash_cents",
+    "staff_count",
+    "initial_lab",
+    "land_rights",
+    "employment"
+  ],
+  "entities": [
+    {
+      "entity_id": "ingen",
+      "entity_type": "organization",
+      "name": "InGen",
+      "definition": {
+        "currency": "USD",
+        "player_role": "executive",
+        "authority": "internal_highest",
+        "source": "Phase 01 user decision"
+      },
+      "state": {
+        "cash_cents": 1000000000,
+        "staff_count": 12,
+        "dinosaur_count": 0,
+        "active": true
+      },
+      "provenance": "mixed",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "player",
+      "entity_type": "person",
+      "name": "経営責任者",
+      "definition": {
+        "organization_id": "ingen",
+        "authority": "internal_highest"
+      },
+      "state": {
+        "employment": "active",
+        "alive": true
+      },
+      "provenance": "phase01",
+      "certainty": "confirmed"
+    },
+    {
+      "entity_id": "dept_research",
+      "entity_type": "organization",
+      "name": "研究開発部",
+      "definition": {
+        "parent_id": "ingen"
+      },
+      "state": {
+        "status": "preparing"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "dept_finance",
+      "entity_type": "organization",
+      "name": "経営財務部",
+      "definition": {
+        "parent_id": "ingen"
+      },
+      "state": {
+        "status": "active"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "dept_admin",
+      "entity_type": "organization",
+      "name": "人事・管理部",
+      "definition": {
+        "parent_id": "ingen"
+      },
+      "state": {
+        "status": "active"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "dept_construction",
+      "entity_type": "organization",
+      "name": "施設開発部",
+      "definition": {
+        "parent_id": "ingen"
+      },
+      "state": {
+        "status": "not_established"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "dept_security",
+      "entity_type": "organization",
+      "name": "警備・保安部",
+      "definition": {
+        "parent_id": "ingen"
+      },
+      "state": {
+        "status": "not_established"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "dept_care",
+      "entity_type": "organization",
+      "name": "飼育・医療部",
+      "definition": {
+        "parent_id": "ingen"
+      },
+      "state": {
+        "status": "not_established"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "dept_logistics",
+      "entity_type": "organization",
+      "name": "物流・調達部",
+      "definition": {
+        "parent_id": "ingen"
+      },
+      "state": {
+        "status": "not_established"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "dept_control",
+      "entity_type": "organization",
+      "name": "技術・管制部",
+      "definition": {
+        "parent_id": "ingen"
+      },
+      "state": {
+        "status": "not_established"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "dept_tourism",
+      "entity_type": "organization",
+      "name": "観光・広報部",
+      "definition": {
+        "parent_id": "ingen"
+      },
+      "state": {
+        "status": "not_established"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "hammond",
+      "entity_type": "person",
+      "name": "ジョン・ハモンド",
+      "definition": {
+        "reference_role": "創業者・事業構想",
+        "source": "総合設定調査 20261125 p14・Phase 01"
+      },
+      "state": {
+        "employment": "unknown",
+        "organization_id": null,
+        "alive": null
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "wu",
+      "entity_type": "person",
+      "name": "ヘンリー・ウー",
+      "definition": {
+        "reference_role": "遺伝子研究",
+        "source": "総合設定調査 20261125 p14・Phase 01"
+      },
+      "state": {
+        "employment": "unknown",
+        "organization_id": null,
+        "alive": null
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "muldoon",
+      "entity_type": "person",
+      "name": "ロバート・マルドゥーン",
+      "definition": {
+        "reference_role": "飼育・安全管理",
+        "source": "総合設定調査 20261125 p14・Phase 01"
+      },
+      "state": {
+        "employment": "unknown",
+        "organization_id": null,
+        "alive": null
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "arnold",
+      "entity_type": "person",
+      "name": "レイ・アーノルド",
+      "definition": {
+        "reference_role": "設備・管制",
+        "source": "総合設定調査 20261125 p14・Phase 01"
+      },
+      "state": {
+        "employment": "unknown",
+        "organization_id": null,
+        "alive": null
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "nedry",
+      "entity_type": "person",
+      "name": "デニス・ネドリー",
+      "definition": {
+        "reference_role": "システム開発",
+        "source": "総合設定調査 20261125 p14・Phase 01"
+      },
+      "state": {
+        "employment": "unknown",
+        "organization_id": null,
+        "alive": null
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "nublar",
+      "entity_type": "location",
+      "name": "イスラ・ヌブラル島",
+      "definition": {
+        "reference_role": "観光候補",
+        "source": "総合設定調査 p7"
+      },
+      "state": {
+        "development": "undeveloped",
+        "land_rights": "unconfirmed"
+      },
+      "provenance": "mixed",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "sorna",
+      "entity_type": "location",
+      "name": "イスラ・ソルナ島",
+      "definition": {
+        "reference_role": "研究候補",
+        "source": "総合設定調査 p7"
+      },
+      "state": {
+        "development": "unknown",
+        "land_rights": "unconfirmed"
+      },
+      "provenance": "mixed",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "costa_rica",
+      "entity_type": "location",
+      "name": "コスタリカ",
+      "definition": {
+        "kind": "country"
+      },
+      "state": {},
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "research_base",
+      "entity_type": "location",
+      "name": "初期研究拠点",
+      "definition": {
+        "kind": "site"
+      },
+      "state": {
+        "land_rights": "unconfirmed"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "lab_initial",
+      "entity_type": "facility",
+      "name": "基礎研究所",
+      "definition": {
+        "location_id": "research_base"
+      },
+      "state": {
+        "status": "active"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "visitor_center",
+      "entity_type": "facility",
+      "name": "ビジターセンター",
+      "definition": {
+        "location_id": "nublar",
+        "source": "総合設定調査 p8–10,19"
+      },
+      "state": {
+        "status": "not_built"
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "control_room",
+      "entity_type": "facility",
+      "name": "中央管制室",
+      "definition": {
+        "location_id": "nublar",
+        "source": "総合設定調査 p8–10,19"
+      },
+      "state": {
+        "status": "not_built"
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "raptor_pen",
+      "entity_type": "facility",
+      "name": "ラプトル隔離檻",
+      "definition": {
+        "location_id": "nublar",
+        "source": "総合設定調査 p8–10,19"
+      },
+      "state": {
+        "status": "not_built"
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "east_dock",
+      "entity_type": "facility",
+      "name": "東ドック",
+      "definition": {
+        "location_id": "nublar",
+        "source": "総合設定調査 p8–10,19"
+      },
+      "state": {
+        "status": "not_built"
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "helipad",
+      "entity_type": "facility",
+      "name": "ヘリポート",
+      "definition": {
+        "location_id": "nublar",
+        "source": "総合設定調査 p8–10,19"
+      },
+      "state": {
+        "status": "not_built"
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "power",
+      "entity_type": "facility",
+      "name": "発電設備",
+      "definition": {
+        "location_id": "nublar",
+        "source": "総合設定調査 p8–10,19"
+      },
+      "state": {
+        "status": "not_built"
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "maintenance",
+      "entity_type": "facility",
+      "name": "メンテナンス・シェッド",
+      "definition": {
+        "location_id": "nublar",
+        "source": "総合設定調査 p8–10,19"
+      },
+      "state": {
+        "status": "not_built"
+      },
+      "provenance": "film-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "tech_specimen",
+      "entity_type": "technology",
+      "name": "標本調査",
+      "definition": {
+        "prerequisite_ids": [],
+        "fictional": true
+      },
+      "state": {
+        "status": "unavailable"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "research_specimen",
+      "entity_type": "research",
+      "name": "標本調査",
+      "definition": {
+        "technology_id": "tech_specimen"
+      },
+      "state": {
+        "status": "not_started",
+        "progress": 0
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "tech_ancient_dna",
+      "entity_type": "technology",
+      "name": "古代DNA研究",
+      "definition": {
+        "prerequisite_ids": [
+          "tech_specimen"
+        ],
+        "fictional": true
+      },
+      "state": {
+        "status": "unavailable"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "research_ancient_dna",
+      "entity_type": "research",
+      "name": "古代DNA研究",
+      "definition": {
+        "technology_id": "tech_ancient_dna"
+      },
+      "state": {
+        "status": "not_started",
+        "progress": 0
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "tech_sequence",
+      "entity_type": "technology",
+      "name": "配列解析",
+      "definition": {
+        "prerequisite_ids": [
+          "tech_ancient_dna"
+        ],
+        "fictional": true
+      },
+      "state": {
+        "status": "unavailable"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "research_sequence",
+      "entity_type": "research",
+      "name": "配列解析",
+      "definition": {
+        "technology_id": "tech_sequence"
+      },
+      "state": {
+        "status": "not_started",
+        "progress": 0
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "tech_genome",
+      "entity_type": "technology",
+      "name": "ゲノム復元",
+      "definition": {
+        "prerequisite_ids": [
+          "tech_sequence"
+        ],
+        "fictional": true
+      },
+      "state": {
+        "status": "unavailable"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "research_genome",
+      "entity_type": "research",
+      "name": "ゲノム復元",
+      "definition": {
+        "technology_id": "tech_genome"
+      },
+      "state": {
+        "status": "not_started",
+        "progress": 0
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "tech_embryo",
+      "entity_type": "technology",
+      "name": "胚・発生研究",
+      "definition": {
+        "prerequisite_ids": [
+          "tech_genome"
+        ],
+        "fictional": true
+      },
+      "state": {
+        "status": "unavailable"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "research_embryo",
+      "entity_type": "research",
+      "name": "胚・発生研究",
+      "definition": {
+        "technology_id": "tech_embryo"
+      },
+      "state": {
+        "status": "not_started",
+        "progress": 0
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "tech_hatch",
+      "entity_type": "technology",
+      "name": "孵化・育成",
+      "definition": {
+        "prerequisite_ids": [
+          "tech_embryo"
+        ],
+        "fictional": true
+      },
+      "state": {
+        "status": "unavailable"
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "research_hatch",
+      "entity_type": "research",
+      "name": "孵化・育成",
+      "definition": {
+        "technology_id": "tech_hatch"
+      },
+      "state": {
+        "status": "not_started",
+        "progress": 0
+      },
+      "provenance": "game-original",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "tyrannosaurus",
+      "entity_type": "species",
+      "name": "ティラノサウルス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "film_live"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "velociraptor",
+      "entity_type": "species",
+      "name": "ヴェロキラプトル",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "film_live"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "brachiosaurus",
+      "entity_type": "species",
+      "name": "ブラキオサウルス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "film_live"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "triceratops",
+      "entity_type": "species",
+      "name": "トリケラトプス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "film_live"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "dilophosaurus",
+      "entity_type": "species",
+      "name": "ディロフォサウルス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "film_live"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "gallimimus",
+      "entity_type": "species",
+      "name": "ガリミムス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "film_live"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "parasaurolophus",
+      "entity_type": "species",
+      "name": "パラサウロロフス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "film_live"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "baryonyx",
+      "entity_type": "species",
+      "name": "バリオニクス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "related_candidate"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "metriacanthosaurus",
+      "entity_type": "species",
+      "name": "メトリアカントサウルス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "related_candidate"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "proceratosaurus",
+      "entity_type": "species",
+      "name": "プロケラトサウルス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "related_candidate"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "herrerasaurus",
+      "entity_type": "species",
+      "name": "ヘレラサウルス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "related_candidate"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "segisaurus",
+      "entity_type": "species",
+      "name": "セギサウルス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "related_candidate"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    },
+    {
+      "entity_id": "stegosaurus",
+      "entity_type": "species",
+      "name": "ステゴサウルス",
+      "definition": {
+        "source": "総合設定調査 p4–5,20",
+        "reference_status": "related_candidate"
+      },
+      "state": {
+        "population": 0
+      },
+      "provenance": "film-and-related-reference",
+      "certainty": "provisional"
+    }
+  ]
+}
