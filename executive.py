@@ -3,19 +3,22 @@ import argparse
 import json
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
-from jp_core.ai import OfflineParser, OllamaParser
+from jp_core.ai import OfflineParser
+from jp_core.gemini import GeminiParser, Usage
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--db', default='jp_new_phase02.db')
     p.add_argument('world_id')
-    p.add_argument('--ollama-model', help='Locally downloaded model (optional)')
+    p.add_argument('--gemini-model', help='Exact free-tier model ID confirmed in AI Studio')
+    p.add_argument('--rpm', type=int, default=12)
+    p.add_argument('--rpd', type=int, default=450)
     args = p.parse_args()
     store = WorldStore(args.db)
     try:
         gateway = CommandGateway(store, args.world_id)
-        parser = OllamaParser(args.ollama_model) if args.ollama_model else OfflineParser()
+        parser = GeminiParser(args.gemini_model, Usage(), rpm=args.rpm, rpd=args.rpd) if args.gemini_model else OfflineParser()
         print('InGen executive CLI / 終了: exit')
         while True:
             try:
