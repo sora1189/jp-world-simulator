@@ -3,6 +3,7 @@ import argparse
 import json
 import time
 from jp_core.reporting import render
+from jp_core.memory import MemoryStore
 from jp_core.dialogue import converse, speaker_context
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -19,6 +20,7 @@ def main():
     p.add_argument('--rpm', type=int, default=12)
     p.add_argument('--rpd', type=int, default=450)
     p.add_argument('--backup-model', choices=['gemini-3.1-flash-lite'])
+    p.add_argument('--no-memory', action='store_true', help='Disable dialogue history reads and writes')
     p.add_argument('--json', action='store_true', help='Raw report output for debugging')
     args = p.parse_args()
     if args.backup_model and (args.gemini_model != 'gemini-3.5-flash-lite'):
@@ -26,6 +28,7 @@ def main():
     store = WorldStore(args.db)
     try:
         gateway = CommandGateway(store, args.world_id)
+        memory = None if args.no_memory else MemoryStore(store)
         parser = OfflineParser()
         if args.gemini_model:
             usage = Usage()
@@ -56,6 +59,15 @@ def main():
                                 available='会話不可'
                             print(e['id']+': '+e['name']+' / '+available)
                     continue
+                if text.startswith('/history '):
+                    speaker=text.split(maxsplit=1)[1]
+                    speaker_context(gateway,speaker)
+                    if memory is None:
+                        print('記憶機能は無効です。')
+                    else:
+                        for turn in memory.recent(args.world_id,speaker):
+                            print(turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
+                    continue
                 if text.startswith('/talk '):
                     parts=text.split(maxsplit=2)
                     if len(parts)!=3:
@@ -66,7 +78,7 @@ def main():
                         continue
                     started=time.monotonic()
                     try:
-                        reply=converse(gateway,parser,parts[1],parts[2])
+                        reply=converse(gateway,parser,parts[1],parts[2],memory)
                         print('AI: '+parser.last_model)
                         print(reply['speaker']+'：'+reply['reply'])
                         print(f'応答処理時間: {time.monotonic()-started:.2f}秒')
