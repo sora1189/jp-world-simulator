@@ -1,6 +1,8 @@
 """Interactive executive CLI: model can propose, only user can approve."""
 import argparse
 import json
+import time
+from jp_core.reporting import render
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
 from jp_core.ai import OfflineParser
@@ -16,6 +18,7 @@ def main():
     p.add_argument('--rpm', type=int, default=12)
     p.add_argument('--rpd', type=int, default=450)
     p.add_argument('--backup-model', choices=['gemini-3.1-flash-lite'])
+    p.add_argument('--json', action='store_true', help='Raw report output for debugging')
     args = p.parse_args()
     if args.backup_model and (args.gemini_model != 'gemini-3.5-flash-lite'):
         p.error('Backup supported only with confirmed Flash Lite primary')
@@ -43,6 +46,7 @@ def main():
                     continue
                 if len(text) > 2000:
                     raise ValueError('Instruction too long')
+                started = time.monotonic()
                 try:
                     raw = parser.parse(text, gateway.context())
                     if isinstance(parser, ResilientParser):
@@ -51,7 +55,8 @@ def main():
                     print('AI接続失敗。限定的なオフライン操作に切替: '+(str(exc) if isinstance(exc,GeminiError) else type(exc).__name__))
                     raw = OfflineParser().parse(text, gateway.context())
                 result = gateway.propose(raw)
-                print(json.dumps(result, ensure_ascii=False, indent=2))
+                print(render(result,args.json))
+                print(f'応答処理時間: {time.monotonic()-started:.2f}秒')
                 if result['status'] == 'approval_required':
                     token = result['token']
                     while True:
