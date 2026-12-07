@@ -1,4 +1,6 @@
 # Changelog
+## v0.0.3-rc1 — 2026-12-07
+Phase 04 release candidate: Gemini command parsing and read-only dialogue, approval gateway, persistent request/latency ledger, transient retries, optional backup, offline fallback, Japanese reports, finance correction and human-readable dialogue context. Discard responses if world fingerprint changes. Final 45-test run pending; no main merge yet. Memory and autonomous agents remain future phases.
 ## v0.0.2 — 2026-12-07
 Phase 03 baseline: daily simulation, cash ledger, project progression, stock consumption, agreed hire/appointment/land agreements, sales/equity receipt recording. 18 local tests passed; 365-day reconciliation and CLI integration verified. External agreements are trusted test inputs, not AI commands. No automatic market/negotiation, GUI or cloud.
 ## v0.0.1 — 2026-12-07
