@@ -37,3 +37,17 @@ class DialogueTest(unittest.TestCase):
         for raw in ('{"reply":"ok","action":"advance"}','{"reply":1}','{"reply":""}','{"reply":"a","reply":"b"}'):
             with self.assertRaises(ValueError):
                 validate_reply(raw)
+    def test_human_readable_context(self):
+        context=speaker_context(self.g,'advisor')['company']
+        self.assertIn('$10,000,000.00',context)
+        self.assertNotIn('cash_cents',context)
+        self.assertNotIn('lab_supplies',context)
+        self.assertIn('標本調査',context)
+    def test_stale_dialogue_discarded(self):
+        g=self.g
+        class Mock:
+            def generate(self,text,context,system,validator):
+                g.approve(g.propose('{"action":"buy_stock","args":{"resource":"lab_supplies","quantity":1}}')['token'])
+                return '{"reply":"古い情報です。"}'
+        with self.assertRaisesRegex(ValueError,'世界状態が変化'):
+            converse(g,Mock(),'advisor','状況は？')
