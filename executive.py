@@ -3,6 +3,7 @@ import argparse
 import json
 import time
 from jp_core.reporting import render
+from jp_core.dialogue import converse, speaker_context
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
 from jp_core.ai import OfflineParser
@@ -44,12 +45,44 @@ def main():
                     else:
                         print('オフラインモードです。')
                     continue
+                if text == '/people':
+                    print('advisor: 経営補佐（仮想アドバイザー）')
+                    for e in gateway.context()['entities']:
+                        if e['type']=='person' and e['id']!='player':
+                            try:
+                                speaker_context(gateway,e['id'])
+                                available='会話可能'
+                            except ValueError:
+                                available='会話不可'
+                            print(e['id']+': '+e['name']+' / '+available)
+                    continue
+                if text.startswith('/talk '):
+                    parts=text.split(maxsplit=2)
+                    if len(parts)!=3:
+                        print('使い方: /talk advisor 質問')
+                        continue
+                    if not isinstance(parser,ResilientParser):
+                        print('会話にはGemini接続が必要です。')
+                        continue
+                    started=time.monotonic()
+                    try:
+                        reply=converse(gateway,parser,parts[1],parts[2])
+                        print('AI: '+parser.last_model)
+                        print(reply['speaker']+'：'+reply['reply'])
+                        print(f'応答処理時間: {time.monotonic()-started:.2f}秒')
+                    except GeminiError as exc:
+                        print('会話を利用できません: '+str(exc))
+                    continue
                 if len(text) > 2000:
                     raise ValueError('Instruction too long')
                 started = time.monotonic()
                 try:
-                    raw = parser.parse(text, gateway.context())
-                    if isinstance(parser, ResilientParser):
+                    if text in ('研究の進捗と会社の財務状況を報告してください。','研究と財務状況を確認','財務状況を確認'):
+                        raw = OfflineParser().parse(text,gateway.context())
+                        print('ローカル定型報告')
+                    else:
+                        raw = parser.parse(text, gateway.context())
+                    if isinstance(parser, ResilientParser) and text not in ('研究の進捗と会社の財務状況を報告してください。','研究と財務状況を確認','財務状況を確認'):
                         print('AI: '+parser.last_model)
                 except Exception as exc:
                     print('AI接続失敗。限定的なオフライン操作に切替: '+(str(exc) if isinstance(exc,GeminiError) else type(exc).__name__))
