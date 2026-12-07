@@ -11,4 +11,4 @@ class ScenarioTest(unittest.TestCase):
    p=Path(d)/'db'; s=WorldStore(p); a=create_scenario(s,'A'); b=create_scenario(s,'B'); s.record_event(a,'test',{}); s.close(); s=WorldStore(p); self.assertEqual(len(s.get_events(a)),2); self.assertEqual(len(s.get_events(b)),1); self.assertEqual(len(s.get_entities(a)),len(s.get_entities(b))); s.close()
  def test_invalid_reference(self):
   with tempfile.TemporaryDirectory() as d:
-   p=Path(d)/'bad.json'; x=json.loads((DATA/'scenario_1985.json').read_text()); x['entities'][0]['definition']['location_id']='missing'; p.write_text(json.dumps(x)); s=WorldStore(':memory:'); self.assertRaises(ValueError,create_scenario,s,'bad',p); self.assertEqual(s.connection.execute('SELECT count(*) FROM worlds').fetchone()[0],0); s.close()
+   p=Path(d)/'bad.json'; x=json.loads((DATA/'scenario_1985.json').read_text(encoding='utf-8')); x['entities'][0]['definition']['location_id']='missing'; p.write_text(json.dumps(x), encoding='utf-8'); s=WorldStore(':memory:'); self.assertRaises(ValueError,create_scenario,s,'bad',p); self.assertEqual(s.connection.execute('SELECT count(*) FROM worlds').fetchone()[0],0); s.close()

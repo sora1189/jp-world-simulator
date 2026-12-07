@@ -1,4 +1,4 @@
-# JP World Simulator — v0.0.2
+# JP World Simulator — v0.0.3
 非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリのみ。
 
 ## Run
@@ -19,5 +19,12 @@ WORLD_ID は create/list の world_id。--db は位置引数・サブコマン�
 ## Status
 Phase 02: SQLite世界線・定義/状態・出典・イベント、53件の初期データ。地図座標と16区画は権利確認まで公開保留。
 Phase 03: 日次進行、財務台帳、研究・建設、在庫購入・日次消費、合意済み採用・土地契約の記録、責任者任命。18件のテストをローカルで実行済み。CLIの10日研究シナリオと365日会計照合も成功。
-外部合意・入金記録は試験用の信頼済み入力であり、AIや一般プレイヤーに無条件で公開する命令ではない。自動交渉・自動売上・AI・GUI・クラウドは未実装。詳細は docs/phase03.md と CHANGELOG.md。
+外部合意・入金記録は試験用の信頼済み入力であり、AIや一般プレイヤーに無条件で公開する命令ではない。自動交渉・自動売上・GUI・クラウドは未実装。詳細は docs/phase03.md と CHANGELOG.md。
 非公式ファンプロジェクト。作品名等は各権利者に帰属。ライセンス未設定。APIキー、セーブDB、第三者画像・地図は登録しない。
+
+## Phase 04 — validated baseline
+Gemini is the only in-game generative provider; offline parsing is available without a key. Use an AI Studio free-tier project with billing disabled. Set GEMINI_API_KEY locally, never commit it. List available models with python gemini_models.py. Launch:
+```sh
+python executive.py WORLD_ID --gemini-model gemini-3.5-flash-lite --backup-model gemini-3.1-flash-lite --rpm 12 --rpd 450
+```
+/people lists speakers; /talk advisor QUESTION provides non-authoritative advice; /reconnect clears transient cooldown. Japanese approval is supported. No persistent conversation memory. Local quota limits are per model, not a billing guarantee. User Windows logs confirm 45/45 tests in 0.589 seconds and live adjusted dialogue. See docs/phase04.md. Phase 05 memory remains pending; live backup failover has not been verified.
