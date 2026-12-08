@@ -116,9 +116,10 @@ class Negotiation:
             self.g.m.event(w['current_date'],'negotiation_response',{
                 'person_id':speaker,'offer':{k:request[k] for k in ('salary_cents','signing_cents','department','role')},
                 'response':response,'fingerprint':request['fingerprint']})
+            recorded_id=self.history(speaker,1)[0]['id']
         if response['decision']=='accept':
             self.pending=request.copy()
-            self.pending_event_id=self.history(speaker,1)[0]['id']
+            self.pending_event_id=recorded_id
         return {'candidate':candidate['speaker'],'offer':{k:v for k,v in request.items() if k not in ('fingerprint','world_id')},**response}
     def cancel(self):
         self.pending=None
