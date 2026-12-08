@@ -134,3 +134,26 @@ class MemoryTest(unittest.TestCase):
                 assert context['older_recollections']==[]
                 return '{"reply":"確認できません。"}'
         converse(g,Mock(),'advisor','研究計画は？',self.m)
+
+    def test_specific_plan_search(self):
+        self.put('フェニックス計画')
+        self.put('ドラゴン計画')
+        rows=self.m.search(self.a,'advisor','ドラゴン計画',exclude_recent=0)
+        self.assertEqual([x['question'] for x in rows],['ドラゴン計画'])
+    def test_duplicate_content_retrieval(self):
+        self.put('ドラゴン計画')
+        self.put('ドラゴン計画')
+        self.assertEqual(len(self.m.audit(self.a,'advisor')),2)
+        self.assertEqual(len(self.m.recent(self.a,'advisor')),1)
+        self.assertEqual(len(self.m.search(self.a,'advisor','ドラゴン計画',exclude_recent=0)),1)
+    def test_casual_context(self):
+        self.put('研究計画')
+        g=CommandGateway(self.s,self.a)
+        class Mock:
+            def generate(self,text,context,system,validator):
+                assert 'company' not in context
+                assert 'conversation_history' not in context
+                assert 'older_recollections' not in context
+                assert 'official_event_history' not in context
+                return '{"reply":"元気です。"}'
+        converse(g,Mock(),'advisor','元気ですか？',self.m)
