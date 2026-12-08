@@ -7,6 +7,7 @@ from jp_core.memory import MemoryStore
 from jp_core.history import history
 from jp_core.dialogue import converse, speaker_context, interview
 from jp_core.permissions import candidate_context
+from jp_core.relationships import inspect as inspect_relationship, proposal as relationship_proposal, approve as approve_relationship, LABELS
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
 from jp_core.ai import OfflineParser
@@ -121,6 +122,26 @@ def main():
                     else:
                         for turn in memory.recent(args.world_id,speaker):
                             print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
+                    continue
+                if text.startswith('/relationship '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /relationship 評価する人物ID 対象人物ID')
+                        continue
+                    print(json.dumps(inspect_relationship(gateway,parts[1],parts[2]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/relate '):
+                    parts=text.split()
+                    if len(parts)!=4:
+                        print('使い方: /relate 評価する人物ID 対象人物ID 行動')
+                        print(json.dumps(LABELS,ensure_ascii=False))
+                        continue
+                    request=relationship_proposal(gateway,parts[1],parts[2],parts[3])
+                    print(json.dumps({k:v for k,v in request.items() if k!='fingerprint'},ensure_ascii=False,indent=2))
+                    if input('関係変化を記録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(approve_relationship(gateway,request),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。状態変更なし。')
                     continue
                 if text.startswith('/permissions '):
                     speaker=text.split(maxsplit=1)[1]
