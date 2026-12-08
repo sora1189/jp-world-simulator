@@ -157,3 +157,32 @@ class MemoryTest(unittest.TestCase):
                 assert 'official_event_history' not in context
                 return '{"reply":"元気です。"}'
         converse(g,Mock(),'advisor','元気ですか？',self.m)
+
+    def test_full_archive_index(self):
+        self.put('琥珀の原始標本')
+        with self.s.connection:
+            self.s.connection.executemany(
+                "INSERT INTO dialogue_memory(world_id,speaker_id,game_date,question,reply) VALUES(?,?,?,?,?)",
+                ((self.a,'advisor','1985-01-01',f'通常記録 {i}','reply') for i in range(2100)))
+        self.assertEqual(self.m.search(self.a,'advisor','琥珀の原始標本')[0]['question'],'琥珀の原始標本')
+    def test_legacy_index_backfill(self):
+        self.put('旧式の琥珀記録')
+        with self.s.connection:
+            for trigger in ('memory_index_insert','memory_index_update'):
+                self.s.connection.execute('DROP TRIGGER '+trigger)
+            self.s.connection.execute('DROP TABLE memory_term')
+            self.s.connection.execute('DROP TABLE memory_index_state')
+        self.m=MemoryStore(self.s)
+        self.assertEqual(self.m.search(self.a,'advisor','旧式の琥珀記録',exclude_recent=0)[0]['question'],'旧式の琥珀記録')
+        self.m=MemoryStore(self.s)
+        self.assertEqual(len(self.m.search(self.a,'advisor','旧式の琥珀記録',exclude_recent=0)),1)
+    def test_index_updates_and_cascade(self):
+        self.put('古い固有名称')
+        mid=self.m.recent(self.a,'advisor')[0]['id']
+        with self.s.connection:
+            self.s.connection.execute('UPDATE dialogue_memory SET question=? WHERE id=?',('新規の琥珀標本',mid))
+        self.assertEqual(self.m.search(self.a,'advisor','古い固有名称',exclude_recent=0),[])
+        self.assertTrue(self.m.search(self.a,'advisor','新規の琥珀標本',exclude_recent=0))
+        with self.s.connection:
+            self.s.connection.execute('DELETE FROM worlds WHERE world_id=?',(self.a,))
+        self.assertEqual(self.s.connection.execute('SELECT COUNT(*) FROM memory_term WHERE memory_id=?',(mid,)).fetchone()[0],0)
