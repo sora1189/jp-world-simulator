@@ -8,7 +8,8 @@ from jp_core.history import history
 from jp_core.dialogue import converse, speaker_context, interview
 from jp_core.permissions import candidate_context
 from jp_core.organization_memory import propose_note, approve_note, recall_notes
-from jp_core.meetings import meeting, prepare, record_minutes
+from jp_core.meetings import meeting, prepare, record_minutes, followup
+from jp_core.negotiation import Negotiation, offer
 from jp_core.relationships import inspect as inspect_relationship, proposal as relationship_proposal, approve as approve_relationship, LABELS
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -42,6 +43,7 @@ def main():
             backup = GeminiParser(args.backup_model, usage, rpm=args.rpm, rpd=args.rpd) if args.backup_model else None
             parser = ResilientParser(primary, backup)
         last_meeting=None
+        negotiation=Negotiation(gateway)
         print('InGen executive CLI / 終了: exit')
         while True:
             try:
@@ -146,6 +148,49 @@ def main():
                         print(json.dumps({k:v for k,v in last_meeting.items() if k!='fingerprint'},ensure_ascii=False,indent=2))
                     except GeminiError as exc:
                         print('会議を完了できません: '+str(exc))
+                    continue
+                if text.startswith('/meeting-next '):
+                    if last_meeting is None:
+                        print('先に会議を開催してください。')
+                        continue
+                    if not isinstance(parser,ResilientParser):
+                        print('会議にはGemini接続が必要です。')
+                        continue
+                    shared=text.split(maxsplit=1)[1]
+                    print('全参加者への共有内容: '+shared)
+                    if input('共有して次のラウンドを開始しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        try:
+                            last_meeting=followup(gateway,parser,last_meeting,shared)
+                            print(json.dumps({k:v for k,v in last_meeting.items() if k!='fingerprint'},ensure_ascii=False,indent=2))
+                        except GeminiError as exc:
+                            print('追加ラウンドを完了できません: '+str(exc))
+                    continue
+                if text.startswith('/offer '):
+                    negotiation.cancel()
+                    parts=text.split()
+                    if len(parts)!=5:
+                        print('使い方: /offer 人物ID 年収USD 契約一時金USD staffまたは部門ID')
+                        continue
+                    if not isinstance(parser,ResilientParser):
+                        print('交渉にはGemini接続が必要です。')
+                        continue
+                    salary,signing=int(parts[2])*100,int(parts[3])*100
+                    request,_=offer(gateway,parts[1],salary,signing,parts[4])
+                    print(json.dumps({k:v for k,v in request.items() if k!='fingerprint'},ensure_ascii=False,indent=2))
+                    if input('採用条件を提示しますか？ (yes/はい)> ').strip().lower() not in ('yes','はい'):
+                        continue
+                    try:
+                        result=negotiation.propose(parser,parts[1],salary,signing,parts[4])
+                        print(json.dumps(result,ensure_ascii=False,indent=2))
+                        if result['decision']=='accept':
+                            if input('正式に雇用しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                                print(json.dumps(negotiation.approve(),ensure_ascii=False,indent=2))
+                            else:
+                                negotiation.cancel()
+                                print('取消。雇用されていません。')
+                    except GeminiError as exc:
+                        negotiation.cancel()
+                        print('交渉を完了できません: '+str(exc))
                     continue
                 if text.startswith('/minutes '):
                     parts=text.split(maxsplit=2)
