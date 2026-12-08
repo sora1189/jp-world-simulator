@@ -5,7 +5,8 @@ import time
 from jp_core.reporting import render
 from jp_core.memory import MemoryStore
 from jp_core.history import history
-from jp_core.dialogue import converse, speaker_context
+from jp_core.dialogue import converse, speaker_context, interview
+from jp_core.permissions import candidate_context
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
 from jp_core.ai import OfflineParser
@@ -58,7 +59,11 @@ def main():
                                 speaker_context(gateway,e['id'])
                                 available='会話可能'
                             except ValueError:
-                                available='会話不可'
+                                try:
+                                    candidate_context(gateway.context(),gateway.m.snapshot()[1],e['id'])
+                                    available='仮面談可能（未確認候補）'
+                                except ValueError:
+                                    available='会話不可'
                             print(e['id']+': '+e['name']+' / '+available)
                     continue
                 if text=='/timeline' or text.startswith('/timeline '):
@@ -116,6 +121,26 @@ def main():
                     else:
                         for turn in memory.recent(args.world_id,speaker):
                             print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
+                    continue
+                if text.startswith('/permissions '):
+                    speaker=text.split(maxsplit=1)[1]
+                    print(json.dumps(speaker_context(gateway,speaker),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/interview '):
+                    parts=text.split(maxsplit=2)
+                    if len(parts)!=3:
+                        print('使い方: /interview 人物ID 質問')
+                        continue
+                    if not isinstance(parser,ResilientParser):
+                        print('面談にはGemini接続が必要です。')
+                        continue
+                    try:
+                        reply=interview(gateway,parser,parts[1],parts[2])
+                        print('仮面談（正式な接触・契約ではありません）')
+                        print('AI: '+parser.last_model)
+                        print(reply['speaker']+'：'+reply['reply'])
+                    except GeminiError as exc:
+                        print('面談を利用できません: '+str(exc))
                     continue
                 if text.startswith('/talk '):
                     parts=text.split(maxsplit=2)
