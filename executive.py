@@ -71,6 +71,30 @@ def main():
                         continue
                     print(json.dumps(history(gateway,parts[3] if len(parts)==4 else '',start=parts[1],end=parts[2]),ensure_ascii=False,indent=2))
                     continue
+                if text.startswith('/memory-audit '):
+                    speaker=text.split(maxsplit=1)[1]
+                    speaker_context(gateway,speaker)
+                    if memory is None:
+                        print('記憶機能は無効です。')
+                    else:
+                        print(json.dumps(memory.audit(args.world_id,speaker),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/invalidate '):
+                    parts=text.split(maxsplit=3)
+                    if len(parts)!=4:
+                        print('使い方: /invalidate advisor 記憶ID 訂正理由')
+                        continue
+                    speaker_context(gateway,parts[1])
+                    if memory is None:
+                        print('記憶機能は無効です。')
+                        continue
+                    memory_id=int(parts[2])
+                    if input('記憶を無効化しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        memory.invalidate(args.world_id,parts[1],memory_id,parts[3])
+                        print('記憶を無効化しました。元の記録は監査用に保持します。')
+                    else:
+                        print('取消。')
+                    continue
                 if text.startswith('/recall '):
                     parts=text.split(maxsplit=2)
                     if len(parts)!=3:
@@ -90,7 +114,7 @@ def main():
                         print('記憶機能は無効です。')
                     else:
                         for turn in memory.recent(args.world_id,speaker):
-                            print(turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
+                            print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
                     continue
                 if text.startswith('/talk '):
                     parts=text.split(maxsplit=2)
