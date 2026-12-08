@@ -1,0 +1,8 @@
+# Phase 06 / v0.0.5-alpha — Person and organization AI
+Base: main v0.0.4, merge 268dd29121620684cf6d20c812fc8bc6c56ec069. Phase 05 acceptance 75/75 Windows tests. User authorized starting Phase 06 on 2026-12-08 JST.
+
+## 06-01 — Personality foundation
+Added jp_core/personality.py with five provisional game-original behavioral profiles (Hammond, Wu, Muldoon, Arnold, Nedry), separated role reference provenance, traits, values, expertise, style and current personal_goals override from world entity state. Defaults are code definitions, not migrated DB records; overrides can be read from existing entity state but no goal-changing command yet. Existing saves unchanged. Dialogue includes personality only for eligible named employees; existing employment/alive/organization checks and finance restrictions remain. Prompt prohibits invented history and future-film knowledge; this is not deterministic factual verification. Advisor unchanged except shared prompt. Six tests added, expected 81 total, not executed yet. No API changes or additional calls. No hiring or world changes on user save. Main unchanged.
+
+## Planned
+06-02 role/department permissions and unemployed-person interaction design; 06-03 relationships; 06-04 organization memory and disclosure; 06-05 meetings/reports/negotiation; 06-06 structured departmental proposals; 06-07 regression/live tests and stable merge. Response latency optimization deferred at user request; Phase 05 remaining issues retained. Character profiles are design assumptions, not established canon. Live distinct-person conversation requires an employed test character in a separate disposable world.
