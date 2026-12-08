@@ -14,6 +14,12 @@ def terms(text):
             result.update(word[i:i+2] for i in range(len(word)-1))
     return result
 
+def normalized(text):
+    return unicodedata.normalize('NFKC',text).casefold().strip()
+
+def signature(item):
+    return (item['game_date'],normalized(item['question']),normalized(item['reply']))
+
 def classify(question):
     if any(x in question for x in ('覚えて','記憶して','忘れない','約束','方針','計画名')):
         return 'policy_or_commitment',3
@@ -64,8 +70,12 @@ class MemoryStore:
             raise ValueError('Invalid memory limits')
         rows=self.conn.execute('SELECT id,game_date,question,reply FROM dialogue_memory WHERE world_id=? AND speaker_id=? AND invalidated=0 AND game_date<=(SELECT w.current_date FROM worlds AS w WHERE w.world_id=dialogue_memory.world_id) ORDER BY id DESC LIMIT ?',(world_id,speaker,limit))
         result=[]
+        seen=set()
         for row in rows:
             item=dict(row)
+            key=signature(item)
+            if key in seen: continue
+            seen.add(key)
             proposed=[item]+result
             if len(json.dumps(proposed,ensure_ascii=False).encode('utf-8'))>max_bytes:
                 break
@@ -76,17 +86,24 @@ class MemoryStore:
         if type(limit) is not int or not 1<=limit<=20 or type(max_bytes) is not int or not 2<=max_bytes<=12000 or type(exclude_recent) is not int or not 0<=exclude_recent<=20:
             raise ValueError('Invalid search limits')
         q=terms(query)
-        if not q: return []
+        if not q or len(query)>2000: return []
+        phrase=normalized(query)
         # Bounded scan, scoped before ranking; older records remain stored.
         rows=self.conn.execute('SELECT id,game_date,question,reply,category,importance FROM dialogue_memory WHERE world_id=? AND speaker_id=? AND invalidated=0 AND game_date<=(SELECT w.current_date FROM worlds AS w WHERE w.world_id=dialogue_memory.world_id) ORDER BY id DESC LIMIT 2000 OFFSET ?',(world_id,speaker,exclude_recent))
         ranked=[]
         for row in rows:
-            overlap=len(q & terms(row['question']+' '+row['reply']))
-            if overlap:
-                ranked.append((overlap,row['importance'],row['id'],dict(row)))
-        ranked.sort(key=lambda x:x[:3],reverse=True)
+            text=normalized(row['question']+' '+row['reply'])
+            exact=phrase in text
+            overlap=len(q & terms(text))
+            if exact or (overlap>=max(1,(len(q)+1)//2)):
+                ranked.append((exact,overlap,row['importance'],row['id'],dict(row)))
+        ranked.sort(key=lambda x:x[:4],reverse=True)
         result=[]
-        for _,_,_,item in ranked:
+        seen=set()
+        for _,_,_,_,item in ranked:
+            key=signature(item)
+            if key in seen: continue
+            seen.add(key)
             if len(json.dumps(result+[item],ensure_ascii=False).encode('utf-8'))<=max_bytes:
                 result.append(item)
             if len(result)>=limit: break
@@ -105,10 +122,10 @@ class MemoryStore:
     def context_records(self,world_id,speaker,query):
         recent=self.recent(world_id,speaker)
         older=self.search(world_id,speaker,query,exclude_recent=0,limit=10,max_bytes=12000)
-        seen={r['id'] for r in recent}
+        seen={signature(r) for r in recent}
         selected=[]
         for item in older:
-            if item['id'] in seen: continue
+            if signature(item) in seen: continue
             if len(json.dumps(selected+[item],ensure_ascii=False).encode())<=4000:
                 selected.append(item)
             if len(selected)>=4: break
