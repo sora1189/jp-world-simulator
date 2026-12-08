@@ -4,6 +4,7 @@ import json
 import time
 from jp_core.reporting import render
 from jp_core.memory import MemoryStore
+from jp_core.history import history
 from jp_core.dialogue import converse, speaker_context
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -58,6 +59,17 @@ def main():
                             except ValueError:
                                 available='会話不可'
                             print(e['id']+': '+e['name']+' / '+available)
+                    continue
+                if text=='/timeline' or text.startswith('/timeline '):
+                    query=text[len('/timeline'):].strip()
+                    print(json.dumps(history(gateway,query),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/events '):
+                    parts=text.split(maxsplit=3)
+                    if len(parts)<3:
+                        print('使い方: /events YYYY-MM-DD YYYY-MM-DD [検索語]')
+                        continue
+                    print(json.dumps(history(gateway,parts[3] if len(parts)==4 else '',start=parts[1],end=parts[2]),ensure_ascii=False,indent=2))
                     continue
                 if text.startswith('/recall '):
                     parts=text.split(maxsplit=2)
