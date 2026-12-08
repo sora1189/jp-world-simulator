@@ -10,6 +10,7 @@ from jp_core.permissions import candidate_context
 from jp_core.organization_memory import propose_note, approve_note, recall_notes
 from jp_core.meetings import meeting, prepare, record_minutes, followup
 from jp_core.negotiation import Negotiation, offer
+from jp_core.duties import Duties
 from jp_core.relationships import inspect as inspect_relationship, proposal as relationship_proposal, approve as approve_relationship, LABELS
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -44,6 +45,7 @@ def main():
             parser = ResilientParser(primary, backup)
         last_meeting=None
         negotiation=Negotiation(gateway)
+        duties=Duties(gateway)
         print('InGen executive CLI / 終了: exit')
         while True:
             try:
@@ -127,6 +129,32 @@ def main():
                     else:
                         for turn in memory.recent(args.world_id,speaker):
                             print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
+                    continue
+                if text=='/duties':
+                    print(json.dumps(duties.scan(),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/duty-review':
+                    if not isinstance(parser,ResilientParser):
+                        print('業務提案の評価にはGemini接続が必要です。')
+                        continue
+                    scan=duties.scan()
+                    if not scan['options']:
+                        print('現在、対応可能な研究部門の提案候補はありません。')
+                        continue
+                    print('研究部門の提案候補: '+str(len(scan['options']))+'件。通常1回のAPI呼び出し。')
+                    if input('責任者に判断を求めますか？ (yes/はい)> ').strip().lower() not in ('yes','はい'):
+                        continue
+                    try:
+                        result=duties.propose(parser)
+                        print(json.dumps(result,ensure_ascii=False,indent=2))
+                        if result['status']=='approval_required':
+                            if input('業務提案を実行しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                                print(json.dumps(duties.approve(result['proposal_id']),ensure_ascii=False,indent=2))
+                            else:
+                                duties.reject()
+                                print('取消。業務は実行されていません。')
+                    except GeminiError as exc:
+                        print('業務提案を取得できません: '+str(exc))
                     continue
                 if text.startswith('/meeting '):
                     parts=text.split(maxsplit=2)
@@ -320,7 +348,12 @@ def main():
                             break
                         print('yes / no / はい / いいえ を入力してください。')
                     if answer in ('yes','はい'):
-                        print(json.dumps(gateway.approve(token), ensure_ascii=False, indent=2))
+                        executed=gateway.approve(token)
+                        print(json.dumps(executed, ensure_ascii=False, indent=2))
+                        if executed['action'] in ('advance','start','buy_stock','appoint'):
+                            scan=duties.scan()
+                            if scan['options']:
+                                print('研究部門からの業務候補: '+str(len(scan['options']))+'件。 /duties で確認、/duty-review で責任者の判断を取得。')
                     else:
                         gateway.reject(token)
                         print('取消。状態変更なし。')
