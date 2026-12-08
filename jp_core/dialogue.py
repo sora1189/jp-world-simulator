@@ -3,7 +3,7 @@ import json
 import time
 from .reporting import render_data
 from .history import history
-from .personality import personality
+from .permissions import employee_context, candidate_context
 
 ROLES={'advisor':'経営補佐（仮想アドバイザー）'}
 SYSTEM=('Roleplay a fictional InGen conversation in Japanese. Return only JSON with one key reply, a string of at most 1000 characters. '
@@ -26,16 +26,8 @@ def speaker_context(gateway,speaker):
     if speaker in ROLES:
         return {'speaker':ROLES[speaker],'role':'fictional advisory interface, not an employee','company':render_data(context)}
     _,entities=gateway.m.snapshot()
-    e=entities.get(speaker)
-    if not e or e['entity_type']!='person' or speaker=='player':
-        raise ValueError('会話対象が存在しません。')
-    state=e['state']
-    if state.get('employment')!='active' or state.get('alive') is not True or state.get('organization_id')!='ingen':
-        raise ValueError('現在の世界ではInGen職員として会話できません。')
-    # Until Phase 06 defines information visibility, named speakers receive no confidential finance.
-    return {'speaker':e['name'],'role':e['definition'].get('reference_role','職員'),
-            'personality':personality(e),
-            'company':{'現在の日付':context['date'],'研究状況':render_data([x for x in context['entities'] if x['type']=='research']) if speaker=='wu' else '閲覧権限未設定'}}
+    return employee_context(context,entities,speaker)
+
 def converse(gateway,parser,speaker,question,memory=None,profile=None):
     started=time.perf_counter()
     before=gateway.fingerprint()
@@ -47,7 +39,8 @@ def converse(gateway,parser,speaker,question,memory=None,profile=None):
     casual=question.strip().rstrip('？?！!。') in ('元気ですか','こんにちは','おはよう','おはようございます','こんばんは','ありがとう','ありがとうございます','お疲れ様です')
     if casual:
         context.pop('company',None)
-    if memory is not None and not casual:
+    # Named employee memories may contain data from past permissions; defer recall until 06-04.
+    if memory is not None and not casual and speaker=='advisor':
         recent,older=memory.context_records(world_id,speaker,question)
         context['conversation_history']=recent
         context['older_recollections']=older
@@ -64,3 +57,17 @@ def converse(gateway,parser,speaker,question,memory=None,profile=None):
     if profile is not None:
         profile.update(context_ms=round((prepared-started)*1000,2),model_ms=round((generated-prepared)*1000,2),validation_save_ms=round((time.perf_counter()-generated)*1000,2))
     return {'speaker':context['speaker'],'reply':reply}
+
+def interview(gateway,parser,speaker,question):
+    """Hypothetical pre-hire conversation; no shared history or state writes."""
+    if not question.strip() or len(question)>2000:
+        raise ValueError('質問は1～2000文字で入力してください。')
+    before=gateway.fingerprint()
+    context=gateway.context()
+    _,entities=gateway.m.snapshot()
+    candidate=candidate_context(context,entities,speaker)
+    system=SYSTEM+' This is a hypothetical pre-hire interview, not confirmed contact. Do not claim employment, binding agreement, access to confidential company data or completed hiring. Discuss preferences and possible conditions only.'
+    raw=parser.generate(question,candidate,system,validate_reply)
+    if gateway.fingerprint()!=before:
+        raise ValueError('面談中に世界状態が変化しました。')
+    return {'speaker':candidate['speaker'],'reply':validate_reply(raw)}
