@@ -92,3 +92,45 @@ class MemoryTest(unittest.TestCase):
                 assert context['older_recollections'][0]['question']=='フェニックス計画'
                 return '{"reply":"フェニックス計画です"}'
         converse(g,Mock(),'advisor','フェニックス計画は？',self.m)
+
+    def test_invalidation_preserves_audit(self):
+        self.put('誤った研究計画')
+        mid=self.m.recent(self.a,'advisor')[0]['id']
+        self.m.invalidate(self.a,'advisor',mid,'計画名の誤り')
+        self.assertEqual(self.m.recent(self.a,'advisor'),[])
+        self.assertEqual(self.m.search(self.a,'advisor','研究計画',exclude_recent=0),[])
+        row=self.m.audit(self.a,'advisor')[0]
+        self.assertEqual(row['invalidated'],1)
+        self.assertEqual(row['correction'],'計画名の誤り')
+        self.assertEqual(row['question'],'誤った研究計画')
+    def test_invalidation_scope(self):
+        self.put('他世界の記憶',world=self.b)
+        mid=self.m.recent(self.b,'advisor')[0]['id']
+        with self.assertRaises(ValueError):
+            self.m.invalidate(self.a,'advisor',mid,'訂正')
+        with self.assertRaises(ValueError):
+            self.m.invalidate(self.b,'wu',mid,'訂正')
+        self.assertEqual(len(self.m.recent(self.b,'advisor')),1)
+    def test_future_memory_excluded(self):
+        self.put('未来の研究計画')
+        with self.s.connection:
+            self.s.connection.execute("UPDATE dialogue_memory SET game_date='1993-01-01' WHERE world_id=?",(self.a,))
+        self.assertEqual(self.m.recent(self.a,'advisor'),[])
+        self.assertEqual(self.m.search(self.a,'advisor','研究計画',exclude_recent=0),[])
+    def test_context_no_duplicates(self):
+        for i in range(10): self.put('研究計画 '+str(i))
+        recent,older=self.m.context_records(self.a,'advisor','研究計画')
+        self.assertEqual(len(recent),6)
+        self.assertEqual(len(older),4)
+        self.assertFalse({x['id'] for x in recent}&{x['id'] for x in older})
+    def test_invalidated_not_in_prompt(self):
+        self.put('誤った研究計画')
+        mid=self.m.recent(self.a,'advisor')[0]['id']
+        self.m.invalidate(self.a,'advisor',mid,'誤り')
+        g=CommandGateway(self.s,self.a)
+        class Mock:
+            def generate(self,text,context,system,validator):
+                assert context['conversation_history']==[]
+                assert context['older_recollections']==[]
+                return '{"reply":"確認できません。"}'
+        converse(g,Mock(),'advisor','研究計画は？',self.m)
