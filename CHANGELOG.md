@@ -1,4 +1,6 @@
 # Changelog
+## v0.0.4 — 2026-12-08
+Phase 05 baseline: persistent per-world/person dialogue, short/long recall, official event summaries, explicit invalidation/audit, future-date exclusion, deduplication, full archive term index with legacy migration, and optional latency profiling. Windows 75/75 tests in 1.802 s; synthetic oldest/newest retrieval at 100001 records; live Phoenix retained, Dragon excluded, exact balance confirmed. Remaining: official event indexing, semantic retrieval, summaries, factual validation, latency optimization, live older-only Gemini isolation test. No billing changes.
 ## v0.0.3 — 2026-12-07
 Phase 04 release candidate: Gemini command parsing and read-only dialogue, approval gateway, persistent request/latency ledger, transient retries, optional backup, offline fallback, Japanese reports, finance correction and human-readable dialogue context. Discard responses if world fingerprint changes. Windows acceptance: 45/45 tests in 0.589 s; live dialogue and unchanged balance confirmed. Live backup failover remains unverified. Memory and autonomous agents remain future phases.
 ## v0.0.2 — 2026-12-07

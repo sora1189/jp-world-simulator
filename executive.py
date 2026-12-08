@@ -3,6 +3,8 @@ import argparse
 import json
 import time
 from jp_core.reporting import render
+from jp_core.memory import MemoryStore
+from jp_core.history import history
 from jp_core.dialogue import converse, speaker_context
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -19,6 +21,8 @@ def main():
     p.add_argument('--rpm', type=int, default=12)
     p.add_argument('--rpd', type=int, default=450)
     p.add_argument('--backup-model', choices=['gemini-3.1-flash-lite'])
+    p.add_argument('--no-memory', action='store_true', help='Disable dialogue history reads and writes')
+    p.add_argument('--profile-dialogue',action='store_true',help='Print context, model and save timing')
     p.add_argument('--json', action='store_true', help='Raw report output for debugging')
     args = p.parse_args()
     if args.backup_model and (args.gemini_model != 'gemini-3.5-flash-lite'):
@@ -26,6 +30,7 @@ def main():
     store = WorldStore(args.db)
     try:
         gateway = CommandGateway(store, args.world_id)
+        memory = None if args.no_memory else MemoryStore(store)
         parser = OfflineParser()
         if args.gemini_model:
             usage = Usage()
@@ -56,6 +61,62 @@ def main():
                                 available='会話不可'
                             print(e['id']+': '+e['name']+' / '+available)
                     continue
+                if text=='/timeline' or text.startswith('/timeline '):
+                    query=text[len('/timeline'):].strip()
+                    print(json.dumps(history(gateway,query),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/events '):
+                    parts=text.split(maxsplit=3)
+                    if len(parts)<3:
+                        print('使い方: /events YYYY-MM-DD YYYY-MM-DD [検索語]')
+                        continue
+                    print(json.dumps(history(gateway,parts[3] if len(parts)==4 else '',start=parts[1],end=parts[2]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/memory-audit '):
+                    speaker=text.split(maxsplit=1)[1]
+                    speaker_context(gateway,speaker)
+                    if memory is None:
+                        print('記憶機能は無効です。')
+                    else:
+                        print(json.dumps(memory.audit(args.world_id,speaker),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/invalidate '):
+                    parts=text.split(maxsplit=3)
+                    if len(parts)!=4:
+                        print('使い方: /invalidate advisor 記憶ID 訂正理由')
+                        continue
+                    speaker_context(gateway,parts[1])
+                    if memory is None:
+                        print('記憶機能は無効です。')
+                        continue
+                    memory_id=int(parts[2])
+                    if input('記憶を無効化しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        memory.invalidate(args.world_id,parts[1],memory_id,parts[3])
+                        print('記憶を無効化しました。元の記録は監査用に保持します。')
+                    else:
+                        print('取消。')
+                    continue
+                if text.startswith('/recall '):
+                    parts=text.split(maxsplit=2)
+                    if len(parts)!=3:
+                        print('使い方: /recall advisor 検索語')
+                        continue
+                    speaker_context(gateway,parts[1])
+                    if memory is None:
+                        print('記憶機能は無効です。')
+                    else:
+                        matches=memory.search(args.world_id,parts[1],parts[2],exclude_recent=0)
+                        print(json.dumps(matches,ensure_ascii=False,indent=2) if matches else '関連する記憶はありません。')
+                    continue
+                if text.startswith('/history '):
+                    speaker=text.split(maxsplit=1)[1]
+                    speaker_context(gateway,speaker)
+                    if memory is None:
+                        print('記憶機能は無効です。')
+                    else:
+                        for turn in memory.recent(args.world_id,speaker):
+                            print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
+                    continue
                 if text.startswith('/talk '):
                     parts=text.split(maxsplit=2)
                     if len(parts)!=3:
@@ -66,10 +127,13 @@ def main():
                         continue
                     started=time.monotonic()
                     try:
-                        reply=converse(gateway,parser,parts[1],parts[2])
+                        profile={} if args.profile_dialogue else None
+                        reply=converse(gateway,parser,parts[1],parts[2],memory,profile)
                         print('AI: '+parser.last_model)
                         print(reply['speaker']+'：'+reply['reply'])
                         print(f'応答処理時間: {time.monotonic()-started:.2f}秒')
+                        if profile is not None:
+                            print('処理内訳(ms): '+json.dumps(profile))
                     except GeminiError as exc:
                         print('会話を利用できません: '+str(exc))
                     continue
