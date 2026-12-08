@@ -63,3 +63,32 @@ class MemoryTest(unittest.TestCase):
                 return '{"reply":"hello"}'
         converse(g,Mock(),'advisor','hello')
         self.assertEqual(self.m.recent(self.a,'advisor'),[])
+
+    def test_long_term_recall(self):
+        self.put('フェニックス計画を覚えて')
+        for i in range(7): self.put('こんにちは'+str(i))
+        self.assertFalse(any('フェニックス' in x['question'] for x in self.m.recent(self.a,'advisor')))
+        found=self.m.search(self.a,'advisor','フェニックス計画')
+        self.assertEqual(found[0]['question'],'フェニックス計画を覚えて')
+        self.assertEqual(found[0]['importance'],3)
+    def test_search_scope(self):
+        self.put('秘密の研究計画',world=self.b)
+        self.put('秘密の研究計画',speaker='wu')
+        self.assertEqual(self.m.search(self.a,'advisor','秘密の研究計画',exclude_recent=0),[])
+    def test_search_budget(self):
+        self.put('研究計画')
+        self.assertEqual(self.m.search(self.a,'advisor','研究計画',max_bytes=2,exclude_recent=0),[])
+    def test_rank_importance(self):
+        self.put('研究計画を覚えて')
+        self.put('研究計画')
+        result=self.m.search(self.a,'advisor','研究計画',exclude_recent=0)
+        self.assertEqual(result[0]['importance'],3)
+    def test_older_recollections_in_prompt(self):
+        self.put('フェニックス計画')
+        for i in range(7): self.put('こんにちは'+str(i))
+        g=CommandGateway(self.s,self.a)
+        class Mock:
+            def generate(self,text,context,system,validator):
+                assert context['older_recollections'][0]['question']=='フェニックス計画'
+                return '{"reply":"フェニックス計画です"}'
+        converse(g,Mock(),'advisor','フェニックス計画は？',self.m)
