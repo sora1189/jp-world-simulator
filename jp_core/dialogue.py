@@ -40,7 +40,10 @@ def converse(gateway,parser,speaker,question,memory=None):
         raise ValueError('質問は1～2000文字で入力してください。')
     world_id=gateway.m.world_id
     game_date=gateway.context()['date']
-    if memory is not None:
+    casual=question.strip().rstrip('？?！!。') in ('元気ですか','こんにちは','おはよう','おはようございます','こんばんは','ありがとう','ありがとうございます','お疲れ様です')
+    if casual:
+        context.pop('company',None)
+    if memory is not None and not casual:
         recent,older=memory.context_records(world_id,speaker,question)
         context['conversation_history']=recent
         context['older_recollections']=older
