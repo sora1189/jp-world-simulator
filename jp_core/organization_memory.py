@@ -10,7 +10,8 @@ def departments(gateway,speaker):
         employee_context(gateway.context(),es,speaker)
     return sorted(e['entity_id'] for e in es.values()
                   if e['entity_type']=='organization' and e['definition'].get('parent_id')=='ingen'
-                  and e['state'].get('status')=='active'
+                  and (e['state'].get('status')=='active' or
+                       (speaker=='advisor' and e['state'].get('status')=='preparing'))
                   and (speaker=='advisor' or e['state'].get('head_id')==speaker))
 
 def access_scope(gateway,speaker):
