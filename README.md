@@ -1,4 +1,4 @@
-# JP World Simulator — v0.0.3
+# JP World Simulator — v0.0.4
 非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリのみ。
 
 ## Run
@@ -27,4 +27,7 @@ Gemini is the only in-game generative provider; offline parsing is available wit
 ```sh
 python executive.py WORLD_ID --gemini-model gemini-3.5-flash-lite --backup-model gemini-3.1-flash-lite --rpm 12 --rpd 450
 ```
-/people lists speakers; /talk advisor QUESTION provides non-authoritative advice; /reconnect clears transient cooldown. Japanese approval is supported. No persistent conversation memory. Local quota limits are per model, not a billing guarantee. User Windows logs confirm 45/45 tests in 0.589 seconds and live adjusted dialogue. See docs/phase04.md. Phase 05 memory remains pending; live backup failover has not been verified.
+/people lists speakers; /talk advisor QUESTION provides non-authoritative advice; /reconnect clears transient cooldown. Japanese approval is supported. Persistent conversation memory is enabled by default. Local quota limits are per model, not a billing guarantee. User Windows logs confirm 45/45 tests in 0.589 seconds and live adjusted dialogue. See docs/phase04.md. Phase 05 memory baseline is validated; live backup failover has not been verified.
+
+## Phase 05 — validated memory baseline
+Windows acceptance: 75/75 tests in 1.802 s at code commit f6c152173c951fb7e3ee8965807a95cf50add518. Full dialogue archive term index, legacy backfill, scoped recall and invalidation. Back up the world DB with the game closed before first migration. /history SPEAKER, /recall SPEAKER QUERY, /memory-audit SPEAKER, /invalidate SPEAKER ID REASON (confirmation), /timeline [QUERY], /events START END [QUERY]. --no-memory disables dialogue memory; --profile-dialogue prints timing breakdown. python benchmark_memory.py uses synthetic in-memory worlds, no API. Oldest and newest targets retrieved at 100001 records; broad query median 989.61 ms. Official events still bounded to 2000; semantic search, summaries, factual verification and latency optimization deferred. Memory is plaintext and relevant history is sent to Gemini. No paid API changes. See docs/phase05.md.
