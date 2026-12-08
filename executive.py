@@ -7,6 +7,7 @@ from jp_core.memory import MemoryStore
 from jp_core.history import history
 from jp_core.dialogue import converse, speaker_context, interview
 from jp_core.permissions import candidate_context
+from jp_core.organization_memory import propose_note, approve_note, recall_notes
 from jp_core.relationships import inspect as inspect_relationship, proposal as relationship_proposal, approve as approve_relationship, LABELS
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -122,6 +123,22 @@ def main():
                     else:
                         for turn in memory.recent(args.world_id,speaker):
                             print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
+                    continue
+                if text.startswith('/org-note '):
+                    parts=text.split(maxsplit=2)
+                    if len(parts)!=3:
+                        print('使い方: /org-note ingen または部門ID 記録内容')
+                        continue
+                    request=propose_note(gateway,parts[1],parts[2])
+                    print(json.dumps({k:request[k] for k in ('scope','body')},ensure_ascii=False,indent=2))
+                    if input('組織記録として登録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(approve_note(gateway,request),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。状態変更なし。')
+                    continue
+                if text.startswith('/org-recall '):
+                    parts=text.split(maxsplit=2)
+                    print(json.dumps(recall_notes(gateway,parts[1],parts[2] if len(parts)==3 else ''),ensure_ascii=False,indent=2))
                     continue
                 if text.startswith('/relationship '):
                     parts=text.split()
