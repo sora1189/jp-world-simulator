@@ -9,7 +9,7 @@ def terms(text):
     result=set()
     for word in words:
         if word.isascii():
-            if len(word)>1: result.add(word)
+            result.add(word)
         else:
             result.update(word[i:i+2] for i in range(len(word)-1))
     return result
@@ -53,6 +53,29 @@ class MemoryStore:
             if 'correction' not in columns:
                 self.conn.execute('ALTER TABLE dialogue_memory ADD COLUMN correction TEXT')
             self.conn.execute("CREATE INDEX IF NOT EXISTS dialogue_scope ON dialogue_memory(world_id,speaker_id,id)")
+            self.conn.create_function('memory_terms_json',1,lambda text:json.dumps(sorted(terms(text))))
+            self.conn.execute("""CREATE TABLE IF NOT EXISTS memory_term(
+                memory_id INTEGER NOT NULL REFERENCES dialogue_memory(id) ON DELETE CASCADE,
+                term TEXT NOT NULL,
+                PRIMARY KEY(memory_id,term)
+            ) WITHOUT ROWID""")
+            self.conn.execute('CREATE INDEX IF NOT EXISTS memory_term_lookup ON memory_term(term,memory_id)')
+            self.conn.execute("""CREATE TABLE IF NOT EXISTS memory_index_state(
+                memory_id INTEGER PRIMARY KEY REFERENCES dialogue_memory(id) ON DELETE CASCADE
+            )""")
+            self.conn.execute("""CREATE TRIGGER IF NOT EXISTS memory_index_insert AFTER INSERT ON dialogue_memory BEGIN
+                INSERT INTO memory_term(memory_id,term) SELECT NEW.id,value FROM json_each(memory_terms_json(NEW.question||' '||NEW.reply));
+                INSERT INTO memory_index_state VALUES(NEW.id);
+            END""")
+            self.conn.execute("""CREATE TRIGGER IF NOT EXISTS memory_index_update AFTER UPDATE OF question,reply ON dialogue_memory BEGIN
+                DELETE FROM memory_term WHERE memory_id=NEW.id;
+                INSERT INTO memory_term(memory_id,term) SELECT NEW.id,value FROM json_each(memory_terms_json(NEW.question||' '||NEW.reply));
+                INSERT OR IGNORE INTO memory_index_state VALUES(NEW.id);
+            END""")
+            self.conn.execute("""INSERT OR IGNORE INTO memory_term(memory_id,term)
+                SELECT d.id,j.value FROM dialogue_memory d JOIN json_each(memory_terms_json(d.question||' '||d.reply)) j
+                WHERE NOT EXISTS(SELECT 1 FROM memory_index_state s WHERE s.memory_id=d.id)""")
+            self.conn.execute('INSERT OR IGNORE INTO memory_index_state SELECT id FROM dialogue_memory')
     def append(self,world_id,speaker,game_date,question,reply,model=None):
         if not 1<=len(question.strip())<=2000 or not 1<=len(reply.strip())<=1000:
             raise ValueError('Invalid memory length')
@@ -88,12 +111,25 @@ class MemoryStore:
         q=terms(query)
         if not q or len(query)>2000: return []
         phrase=normalized(query)
-        # Bounded scan, scoped before ranking; older records remain stored.
-        rows=self.conn.execute('SELECT id,game_date,question,reply,category,importance FROM dialogue_memory WHERE world_id=? AND speaker_id=? AND invalidated=0 AND game_date<=(SELECT w.current_date FROM worlds AS w WHERE w.world_id=dialogue_memory.world_id) ORDER BY id DESC LIMIT 2000 OFFSET ?',(world_id,speaker,exclude_recent))
+        # Indexed candidates across the whole archive; authoritative row filters apply before ranking.
+        cutoff=self.conn.execute("""SELECT id FROM dialogue_memory d WHERE world_id=? AND speaker_id=? AND invalidated=0
+            AND game_date<=(SELECT w.current_date FROM worlds w WHERE w.world_id=d.world_id)
+            ORDER BY id DESC LIMIT 1 OFFSET ?""",(world_id,speaker,exclude_recent-1)).fetchone() if exclude_recent else None
+        if exclude_recent and cutoff is None: return []
+        sql="""SELECT d.id,d.game_date,d.question,d.reply,d.category,d.importance
+            FROM memory_term t JOIN dialogue_memory d ON d.id=t.memory_id
+            WHERE t.term IN (SELECT value FROM json_each(?))
+            AND d.world_id=? AND d.speaker_id=? AND d.invalidated=0
+            AND d.game_date<=(SELECT w.current_date FROM worlds w WHERE w.world_id=d.world_id)"""
+        args=[json.dumps(sorted(q)),world_id,speaker]
+        if cutoff:
+            sql+=' AND d.id<?'
+            args.append(cutoff['id'])
+        rows=self.conn.execute(sql+' GROUP BY d.id',args)
         ranked=[]
         for row in rows:
             text=normalized(row['question']+' '+row['reply'])
-            exact=phrase in text
+            exact=phrase in text and (not phrase[-1:].isascii() or not phrase[-1:].isalnum() or re.search(re.escape(phrase)+r'(?![a-z0-9])',text) is not None)
             overlap=len(q & terms(text))
             if exact or (overlap>=max(1,(len(q)+1)//2)):
                 ranked.append((exact,overlap,row['importance'],row['id'],dict(row)))
