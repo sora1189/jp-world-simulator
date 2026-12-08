@@ -22,6 +22,7 @@ def main():
     p.add_argument('--rpd', type=int, default=450)
     p.add_argument('--backup-model', choices=['gemini-3.1-flash-lite'])
     p.add_argument('--no-memory', action='store_true', help='Disable dialogue history reads and writes')
+    p.add_argument('--profile-dialogue',action='store_true',help='Print context, model and save timing')
     p.add_argument('--json', action='store_true', help='Raw report output for debugging')
     args = p.parse_args()
     if args.backup_model and (args.gemini_model != 'gemini-3.5-flash-lite'):
@@ -126,10 +127,13 @@ def main():
                         continue
                     started=time.monotonic()
                     try:
-                        reply=converse(gateway,parser,parts[1],parts[2],memory)
+                        profile={} if args.profile_dialogue else None
+                        reply=converse(gateway,parser,parts[1],parts[2],memory,profile)
                         print('AI: '+parser.last_model)
                         print(reply['speaker']+'：'+reply['reply'])
                         print(f'応答処理時間: {time.monotonic()-started:.2f}秒')
+                        if profile is not None:
+                            print('処理内訳(ms): '+json.dumps(profile))
                     except GeminiError as exc:
                         print('会話を利用できません: '+str(exc))
                     continue
