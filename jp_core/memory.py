@@ -42,6 +42,10 @@ class MemoryStore:
                 self.conn.execute("ALTER TABLE dialogue_memory ADD COLUMN category TEXT NOT NULL DEFAULT 'conversation'")
             if 'importance' not in columns:
                 self.conn.execute('ALTER TABLE dialogue_memory ADD COLUMN importance INTEGER NOT NULL DEFAULT 1')
+            if 'invalidated' not in columns:
+                self.conn.execute('ALTER TABLE dialogue_memory ADD COLUMN invalidated INTEGER NOT NULL DEFAULT 0')
+            if 'correction' not in columns:
+                self.conn.execute('ALTER TABLE dialogue_memory ADD COLUMN correction TEXT')
             self.conn.execute("CREATE INDEX IF NOT EXISTS dialogue_scope ON dialogue_memory(world_id,speaker_id,id)")
     def append(self,world_id,speaker,game_date,question,reply,model=None):
         if not 1<=len(question.strip())<=2000 or not 1<=len(reply.strip())<=1000:
@@ -58,7 +62,7 @@ class MemoryStore:
     def recent(self,world_id,speaker,limit=6,max_bytes=6000):
         if type(limit) is not int or not 1<=limit<=20 or type(max_bytes) is not int or not 1<=max_bytes<=12000:
             raise ValueError('Invalid memory limits')
-        rows=self.conn.execute('SELECT game_date,question,reply FROM dialogue_memory WHERE world_id=? AND speaker_id=? ORDER BY id DESC LIMIT ?',(world_id,speaker,limit))
+        rows=self.conn.execute('SELECT id,game_date,question,reply FROM dialogue_memory WHERE world_id=? AND speaker_id=? AND invalidated=0 AND game_date<=(SELECT current_date FROM worlds WHERE world_id=dialogue_memory.world_id) ORDER BY id DESC LIMIT ?',(world_id,speaker,limit))
         result=[]
         for row in rows:
             item=dict(row)
@@ -74,7 +78,7 @@ class MemoryStore:
         q=terms(query)
         if not q: return []
         # Bounded scan, scoped before ranking; older records remain stored.
-        rows=self.conn.execute('SELECT id,game_date,question,reply,category,importance FROM dialogue_memory WHERE world_id=? AND speaker_id=? ORDER BY id DESC LIMIT 2000 OFFSET ?',(world_id,speaker,exclude_recent))
+        rows=self.conn.execute('SELECT id,game_date,question,reply,category,importance FROM dialogue_memory WHERE world_id=? AND speaker_id=? AND invalidated=0 AND game_date<=(SELECT current_date FROM worlds WHERE world_id=dialogue_memory.world_id) ORDER BY id DESC LIMIT 2000 OFFSET ?',(world_id,speaker,exclude_recent))
         ranked=[]
         for row in rows:
             overlap=len(q & terms(row['question']+' '+row['reply']))
@@ -83,8 +87,29 @@ class MemoryStore:
         ranked.sort(key=lambda x:x[:3],reverse=True)
         result=[]
         for _,_,_,item in ranked:
-            item.pop('id')
             if len(json.dumps(result+[item],ensure_ascii=False).encode('utf-8'))<=max_bytes:
                 result.append(item)
             if len(result)>=limit: break
         return result
+
+    def invalidate(self,world_id,speaker,memory_id,reason):
+        if type(memory_id) is not int or memory_id<1 or not 1<=len(reason.strip())<=500:
+            raise ValueError('Invalid memory correction')
+        with self.conn:
+            cur=self.conn.execute('UPDATE dialogue_memory SET invalidated=1,correction=? WHERE world_id=? AND speaker_id=? AND id=? AND invalidated=0',
+                                  (reason,world_id,speaker,memory_id))
+            if cur.rowcount!=1: raise ValueError('対象の有効な記憶がありません。')
+    def audit(self,world_id,speaker,limit=20):
+        if type(limit) is not int or not 1<=limit<=50: raise ValueError('Invalid audit limit')
+        return [dict(r) for r in self.conn.execute('SELECT id,game_date,question,reply,invalidated,correction FROM dialogue_memory WHERE world_id=? AND speaker_id=? ORDER BY id DESC LIMIT ?',(world_id,speaker,limit))]
+    def context_records(self,world_id,speaker,query):
+        recent=self.recent(world_id,speaker)
+        older=self.search(world_id,speaker,query,exclude_recent=0,limit=10,max_bytes=12000)
+        seen={r['id'] for r in recent}
+        selected=[]
+        for item in older:
+            if item['id'] in seen: continue
+            if len(json.dumps(selected+[item],ensure_ascii=False).encode())<=4000:
+                selected.append(item)
+            if len(selected)>=4: break
+        return recent,selected
