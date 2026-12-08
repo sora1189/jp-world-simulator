@@ -117,6 +117,14 @@ class Simulation:
                 # Accrue exact annual salary over twelve months, distributing
                 # each month's integer cents over its actual calendar days.
                 annual = state["staff_count"] * ANNUAL_SALARY
+                for person in entities.values():
+                    ps=person["state"]
+                    if (person["entity_type"]=="person" and person["entity_id"]!="player"
+                        and ps.get("employment")=="active" and ps.get("alive") is True
+                        and ps.get("organization_id")=="ingen" and "annual_salary_cents" in ps):
+                        salary=ps["annual_salary_cents"]
+                        self.positive(salary,"contract salary")
+                        annual += salary-ANNUAL_SALARY
                 monthly = annual * current.month // 12 - annual * (current.month-1) // 12
                 n = monthrange(current.year, current.month)[1]
                 payroll = monthly * current.day // n - monthly * (current.day-1) // n
