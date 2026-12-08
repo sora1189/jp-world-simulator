@@ -186,3 +186,13 @@ class MemoryTest(unittest.TestCase):
         with self.s.connection:
             self.s.connection.execute('DELETE FROM worlds WHERE world_id=?',(self.a,))
         self.assertEqual(self.s.connection.execute('SELECT COUNT(*) FROM memory_term WHERE memory_id=?',(mid,)).fetchone()[0],0)
+
+    def test_optional_dialogue_profile(self):
+        g=CommandGateway(self.s,self.a)
+        class Mock:
+            def generate(self,*args):
+                return '{"reply":"元気です。"}'
+        profile={}
+        converse(g,Mock(),'advisor','元気ですか？',self.m,profile)
+        self.assertEqual(set(profile),{'context_ms','model_ms','validation_save_ms'})
+        self.assertTrue(all(v>=0 for v in profile.values()))
