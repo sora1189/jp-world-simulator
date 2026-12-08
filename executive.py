@@ -8,6 +8,7 @@ from jp_core.history import history
 from jp_core.dialogue import converse, speaker_context, interview
 from jp_core.permissions import candidate_context
 from jp_core.organization_memory import propose_note, approve_note, recall_notes
+from jp_core.meetings import meeting, prepare, record_minutes
 from jp_core.relationships import inspect as inspect_relationship, proposal as relationship_proposal, approve as approve_relationship, LABELS
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -40,6 +41,7 @@ def main():
             primary = GeminiParser(args.gemini_model, usage, rpm=args.rpm, rpd=args.rpd)
             backup = GeminiParser(args.backup_model, usage, rpm=args.rpm, rpd=args.rpd) if args.backup_model else None
             parser = ResilientParser(primary, backup)
+        last_meeting=None
         print('InGen executive CLI / 終了: exit')
         while True:
             try:
@@ -123,6 +125,39 @@ def main():
                     else:
                         for turn in memory.recent(args.world_id,speaker):
                             print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
+                    continue
+                if text.startswith('/meeting '):
+                    parts=text.split(maxsplit=2)
+                    if len(parts)!=3:
+                        print('使い方: /meeting wu,hammond 議題')
+                        continue
+                    if not isinstance(parser,ResilientParser):
+                        print('会議にはGemini接続が必要です。')
+                        continue
+                    speakers=parts[1].split(',')
+                    prepare(gateway,speakers,parts[2])
+                    print('独立意見の収集：'+str(len(speakers))+'名（通常1名につき1回のAPI呼び出し）')
+                    last_meeting=None
+                    if input('会議を開始しますか？ (yes/はい)> ').strip().lower() not in ('yes','はい'):
+                        print('取消。')
+                        continue
+                    try:
+                        last_meeting=meeting(gateway,parser,speakers,parts[2])
+                        print(json.dumps({k:v for k,v in last_meeting.items() if k!='fingerprint'},ensure_ascii=False,indent=2))
+                    except GeminiError as exc:
+                        print('会議を完了できません: '+str(exc))
+                    continue
+                if text.startswith('/minutes '):
+                    parts=text.split(maxsplit=2)
+                    if len(parts)!=3 or last_meeting is None:
+                        print('会議を完了してから /minutes 組織ID 要約 を入力してください。')
+                        continue
+                    print('公開先: '+parts[1]+' / 共有内容: '+parts[2])
+                    if input('この要約を組織記憶に公開しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(record_minutes(gateway,last_meeting,parts[1],parts[2]),ensure_ascii=False))
+                        last_meeting=None
+                    else:
+                        print('取消。')
                     continue
                 if text.startswith('/org-note '):
                     parts=text.split(maxsplit=2)
