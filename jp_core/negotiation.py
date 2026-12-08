@@ -53,6 +53,7 @@ class Negotiation:
     def __init__(self,gateway):
         self.g=gateway
         self.pending=None
+        self.pending_event_id=None
     def history(self,speaker,limit=5):
         self.g.context()
         if type(limit) is not int or not 1<=limit<=20:
@@ -81,16 +82,17 @@ class Negotiation:
         return {**request,'counter_event_id':last['id']}
 
     def approve_counter(self,preview):
-        self.pending=None
+        self.cancel()
         with self.g.m.transaction():
             current=self.counter_preview(preview['person_id'])
             if current!=preview:
                 raise ValueError('対案が変更されました。')
             self.pending={k:v for k,v in current.items() if k!='counter_event_id'}
+            self.pending_event_id=current['counter_event_id']
             return self.approve(counter_event_id=current['counter_event_id'])
 
     def propose(self,parser,speaker,salary,signing,department):
-        self.pending=None
+        self.cancel()
         request,candidate=offer(self.g,speaker,salary,signing,department)
         candidate['offer']={'annual_salary_usd':dollars(salary),'signing_bonus_usd':dollars(signing),'role':request['role']}
         history=self.history(speaker)
@@ -116,15 +118,21 @@ class Negotiation:
                 'response':response,'fingerprint':request['fingerprint']})
         if response['decision']=='accept':
             self.pending=request.copy()
+            self.pending_event_id=self.history(speaker,1)[0]['id']
         return {'candidate':candidate['speaker'],'offer':{k:v for k,v in request.items() if k not in ('fingerprint','world_id')},**response}
     def cancel(self):
         self.pending=None
+        self.pending_event_id=None
     def approve(self,counter_event_id=None):
         if self.pending is None:
             raise ValueError('承諾済みの採用提案がありません。')
         request=self.pending
-        self.pending=None
+        event_id=self.pending_event_id
+        self.cancel()
         with self.g.m.transaction():
+            latest=self.history(request['person_id'],1)
+            if not latest or latest[0]['id']!=event_id:
+                raise ValueError('採用条件が更新されました。再交渉してください。')
             current,_=offer(self.g,request['person_id'],request['salary_cents'],request['signing_cents'],request['department'])
             if current!=request:
                 raise ValueError('世界状態または条件が変化しました。再交渉してください。')
