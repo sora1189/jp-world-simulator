@@ -62,7 +62,7 @@ class MemoryStore:
     def recent(self,world_id,speaker,limit=6,max_bytes=6000):
         if type(limit) is not int or not 1<=limit<=20 or type(max_bytes) is not int or not 1<=max_bytes<=12000:
             raise ValueError('Invalid memory limits')
-        rows=self.conn.execute('SELECT id,game_date,question,reply FROM dialogue_memory WHERE world_id=? AND speaker_id=? AND invalidated=0 AND game_date<=(SELECT current_date FROM worlds WHERE world_id=dialogue_memory.world_id) ORDER BY id DESC LIMIT ?',(world_id,speaker,limit))
+        rows=self.conn.execute('SELECT id,game_date,question,reply FROM dialogue_memory WHERE world_id=? AND speaker_id=? AND invalidated=0 AND game_date<=(SELECT w.current_date FROM worlds AS w WHERE w.world_id=dialogue_memory.world_id) ORDER BY id DESC LIMIT ?',(world_id,speaker,limit))
         result=[]
         for row in rows:
             item=dict(row)
@@ -78,7 +78,7 @@ class MemoryStore:
         q=terms(query)
         if not q: return []
         # Bounded scan, scoped before ranking; older records remain stored.
-        rows=self.conn.execute('SELECT id,game_date,question,reply,category,importance FROM dialogue_memory WHERE world_id=? AND speaker_id=? AND invalidated=0 AND game_date<=(SELECT current_date FROM worlds WHERE world_id=dialogue_memory.world_id) ORDER BY id DESC LIMIT 2000 OFFSET ?',(world_id,speaker,exclude_recent))
+        rows=self.conn.execute('SELECT id,game_date,question,reply,category,importance FROM dialogue_memory WHERE world_id=? AND speaker_id=? AND invalidated=0 AND game_date<=(SELECT w.current_date FROM worlds AS w WHERE w.world_id=dialogue_memory.world_id) ORDER BY id DESC LIMIT 2000 OFFSET ?',(world_id,speaker,exclude_recent))
         ranked=[]
         for row in rows:
             overlap=len(q & terms(row['question']+' '+row['reply']))
