@@ -59,6 +59,18 @@ def main():
                                 available='会話不可'
                             print(e['id']+': '+e['name']+' / '+available)
                     continue
+                if text.startswith('/recall '):
+                    parts=text.split(maxsplit=2)
+                    if len(parts)!=3:
+                        print('使い方: /recall advisor 検索語')
+                        continue
+                    speaker_context(gateway,parts[1])
+                    if memory is None:
+                        print('記憶機能は無効です。')
+                    else:
+                        matches=memory.search(args.world_id,parts[1],parts[2],exclude_recent=0)
+                        print(json.dumps(matches,ensure_ascii=False,indent=2) if matches else '関連する記憶はありません。')
+                    continue
                 if text.startswith('/history '):
                     speaker=text.split(maxsplit=1)[1]
                     speaker_context(gateway,speaker)
