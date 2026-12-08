@@ -165,6 +165,19 @@ def main():
                         except GeminiError as exc:
                             print('追加ラウンドを完了できません: '+str(exc))
                     continue
+                if text.startswith('/negotiation-history '):
+                    speaker=text.split(maxsplit=1)[1]
+                    print(json.dumps(negotiation.history(speaker),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/accept-counter '):
+                    speaker=text.split(maxsplit=1)[1]
+                    request=negotiation.counter_preview(speaker)
+                    print(json.dumps({k:v for k,v in request.items() if k!='fingerprint'},ensure_ascii=False,indent=2))
+                    if input('候補者の対案を承認して正式雇用しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(negotiation.approve_counter(request),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。雇用されていません。')
+                    continue
                 if text.startswith('/offer '):
                     negotiation.cancel()
                     parts=text.split()
@@ -182,6 +195,8 @@ def main():
                     try:
                         result=negotiation.propose(parser,parts[1],salary,signing,parts[4])
                         print(json.dumps(result,ensure_ascii=False,indent=2))
+                        if result['decision']=='counter':
+                            print('対案を承認する場合: /accept-counter '+parts[1])
                         if result['decision']=='accept':
                             if input('正式に雇用しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
                                 print(json.dumps(negotiation.approve(),ensure_ascii=False,indent=2))
