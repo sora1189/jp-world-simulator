@@ -1,4 +1,4 @@
-# JP World Simulator — v0.0.4
+# JP World Simulator — v0.0.5
 非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリのみ。
 
 ## Run
@@ -31,3 +31,6 @@ python executive.py WORLD_ID --gemini-model gemini-3.5-flash-lite --backup-model
 
 ## Phase 05 — validated memory baseline
 Windows acceptance: 75/75 tests in 1.802 s at code commit f6c152173c951fb7e3ee8965807a95cf50add518. Full dialogue archive term index, legacy backfill, scoped recall and invalidation. Back up the world DB with the game closed before first migration. /history SPEAKER, /recall SPEAKER QUERY, /memory-audit SPEAKER, /invalidate SPEAKER ID REASON (confirmation), /timeline [QUERY], /events START END [QUERY]. --no-memory disables dialogue memory; --profile-dialogue prints timing breakdown. python benchmark_memory.py uses synthetic in-memory worlds, no API. Oldest and newest targets retrieved at 100001 records; broad query median 989.61 ms. Official events still bounded to 2000; semantic search, summaries, factual verification and latency optimization deferred. Memory is plaintext and relevant history is sent to Gemini. No paid API changes. See docs/phase05.md.
+
+## Phase 06 — validated person and organization AI
+Windows acceptance: 132/132 tests in 2.724 s (2026-12-11 JST). Live test: negotiation counter accepted at $75,000 annual salary; 16 staff; research purchase, start and 30-day completion; exact remaining cash $9,735,370.97. See docs/phase06.md. Commands: /people, /permissions, /interview, /talk, /relationship, /relate, /org-note, /org-recall, /meeting, /meeting-next, /minutes, /offer, /negotiation-history, /accept-counter, /duties, /duty-review. Research-only duty detection and manual AI review; no background autonomy. Back up saves before migration. No billing changes.
