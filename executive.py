@@ -170,7 +170,7 @@ def main():
                             if input('業務提案を実行しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
                                 print(json.dumps(duties.approve(result['proposal_id']),ensure_ascii=False,indent=2))
                                 observation=autonomy.scan()
-                            activities.tick()
+                                activities.tick()
                                 if observation['changed']:
                                     print('自律観測を更新しました。 /autonomy-history で確認。')
                             else:
@@ -375,7 +375,7 @@ def main():
                         print(json.dumps(executed, ensure_ascii=False, indent=2))
                         if executed['action'] in ('advance','start','buy_stock','appoint'):
                             observation=autonomy.scan()
-                                activities.tick()
+                            activities.tick()
                             if observation['changed']:
                                 print('自律観測を更新しました。 /autonomy-history で確認。')
                             scan=duties.scan()
