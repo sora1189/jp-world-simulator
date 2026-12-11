@@ -16,6 +16,7 @@ from jp_core.activity_queue import ActivityQueue
 from jp_core.goals import Goals
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
+from jp_core.goal_cycle import GoalCycle
 from jp_core.relationships import inspect as inspect_relationship, proposal as relationship_proposal, approve as approve_relationship, LABELS
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -58,6 +59,8 @@ def main():
         activities.tick()
         personal=PlanActivities(gateway)
         personal.tick()
+        cycles=GoalCycle(gateway)
+        cycles.tick()
         print('InGen executive CLI / 終了: exit')
         while True:
             try:
@@ -142,6 +145,18 @@ def main():
                         for turn in memory.recent(args.world_id,speaker):
                             print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
                     continue
+                if text=='/goal-cycles':
+                    personal.tick()
+                    print(json.dumps(cycles.tick(),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/replan-requests':
+                    personal.tick()
+                    cycles.tick()
+                    print(json.dumps(cycles.requests(),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/goal-cycle-history '):
+                    print(json.dumps(cycles.history(text.split(maxsplit=1)[1]),ensure_ascii=False,indent=2))
+                    continue
                 if text=='/personal-activities':
                     print(json.dumps(personal.tick(),ensure_ascii=False,indent=2))
                     continue
@@ -154,11 +169,13 @@ def main():
                         autonomy.scan()
                         activities.tick()
                         personal.tick()
+                        cycles.tick()
                     continue
                 if text.startswith('/plan-reject '):
                     pid=text.split(maxsplit=1)[1]
                     if input('業務提案を却下しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
                         print(json.dumps(personal.reject(pid),ensure_ascii=False,indent=2))
+                        cycles.tick()
                     continue
                 if text.startswith('/plan-options '):
                     print(json.dumps(plan_options(gateway,text.split(maxsplit=1)[1]),ensure_ascii=False,indent=2))
@@ -181,6 +198,7 @@ def main():
                         try:
                             print(json.dumps(plans.propose(parser,speaker),ensure_ascii=False,indent=2))
                             personal.tick()
+                            cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
                     continue
@@ -227,6 +245,7 @@ def main():
                                 observation=autonomy.scan()
                                 activities.tick()
                                 personal.tick()
+                                cycles.tick()
                                 if observation['changed']:
                                     print('自律観測を更新しました。 /autonomy-history で確認。')
                             else:
@@ -438,10 +457,16 @@ def main():
                             for row in store.connection.execute("SELECT game_date,payload_json FROM events WHERE world_id=? AND id>? AND event_type='personal_activity_transition' ORDER BY id",(gateway.m.world_id,before_event)):
                                 p=json.loads(row['payload_json'])
                                 print('個人活動通知: '+row['game_date']+' '+p['person_id']+' '+p['to'])
+                        if executed['action']=='advance':
+                            for row in store.connection.execute("SELECT game_date,payload_json FROM events WHERE world_id=? AND id>? AND event_type='personal_cycle_changed' ORDER BY id",(gateway.m.world_id,before_event)):
+                                p=json.loads(row['payload_json'])
+                                if p['state']=='planning_required':
+                                    print('再計画通知: '+row['game_date']+' '+p['person_id']+' /replan-requests')
                         if executed['action'] in ('advance','start','buy_stock','appoint'):
                             observation=autonomy.scan()
                             activities.tick()
                             personal.tick()
+                            cycles.tick()
                             if observation['changed']:
                                 print('自律観測を更新しました。 /autonomy-history で確認。')
                             scan=duties.scan()
