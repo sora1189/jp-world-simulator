@@ -46,14 +46,20 @@ class ActivityQueue:
             day=self.g.context()['date']
             head=self._head()
             candidates=signals(self.g)
-            for row in self._rows():
+            rows=self._rows()
+            for row in rows:
                 if row['status'] not in ('pending','review_required'):
                     continue
                 if row['head_id']!=head:
                     self._transition(row,'cancelled',day,{'reason':'responsibility_changed'})
                 elif row['status']=='pending' and row['due_date']<=day:
-                    self._transition(row,'review_required' if candidates else 'completed',day,
-                        {'observed_date':day,'candidates':candidates})
+                    # Keep weekly audit records, but only one outstanding identical report.
+                    duplicate=next((r for r in rows if r['status']=='review_required' and r['head_id']==head
+                        and json.loads(r['payload_json'])['candidates']==candidates),None)
+                    payload={'observed_date':day,'candidates':candidates}
+                    if duplicate and candidates:
+                        payload['duplicate_of']=duplicate['task_id']
+                    self._transition(row,'review_required' if candidates and not duplicate else 'completed',day,payload)
                 elif row['status']=='review_required':
                     previous=json.loads(row['payload_json'])
                     if previous['candidates']!=candidates:
