@@ -1,6 +1,5 @@
 """07-02D: deterministic goal review and persistent replanning signals."""
 import json
-from datetime import date,timedelta
 from .goals import Goals
 from .plans import Plans,options
 from .personality import PROFILES
@@ -36,7 +35,6 @@ class GoalCycle:
                 status=r['status'] if r else None
         # Rejected plans are not retried unchanged. An explicit change of
         # available candidate or goal evidence is required to unblock them.
-        prior=self._prior(pid)
         ids=[c['id'] for c in choices]
         if not choices:
             state='waiting_for_conditions' if any(g['status']!='achieved' for g in goals) else 'goals_achieved'
