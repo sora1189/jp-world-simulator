@@ -60,12 +60,14 @@ class ActivityQueueTest(unittest.TestCase):
         rows=self.q.tick()
         self.assertTrue(any(t['status']=='cancelled' and t['head_id']=='wu' for t in rows))
         self.assertTrue(any(t['status']=='pending' and t['head_id']=='hammond' for t in rows))
-    def test_coalesced_missed_days(self):
+    def test_daily_reviews_without_duplicate_reports(self):
         self.staff()
         self.q.tick()
         self.g.m.advance(21)
         rows=self.q.tick()
-        self.assertEqual(len(rows),2)
+        self.assertEqual(len(rows),4)
+        self.assertEqual(sum(t['status']=='review_required' for t in rows),1)
+        self.assertEqual(sum(t['status']=='completed' for t in rows),2)
         self.assertEqual(next(t for t in rows if t['status']=='pending')['due_date'],'1985-01-29')
         self.assertEqual(rows,self.q.tick())
     def test_restart_and_world_isolation(self):
