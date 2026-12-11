@@ -14,6 +14,7 @@ from jp_core.duties import Duties
 from jp_core.autonomy import Autonomy
 from jp_core.activity_queue import ActivityQueue
 from jp_core.goals import Goals
+from jp_core.plans import Plans, options as plan_options
 from jp_core.relationships import inspect as inspect_relationship, proposal as relationship_proposal, approve as approve_relationship, LABELS
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -51,6 +52,7 @@ def main():
         duties=Duties(gateway)
         autonomy=Autonomy(gateway)
         goals=Goals(gateway)
+        plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
         print('InGen executive CLI / 終了: exit')
@@ -136,6 +138,29 @@ def main():
                     else:
                         for turn in memory.recent(args.world_id,speaker):
                             print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
+                    continue
+                if text.startswith('/plan-options '):
+                    print(json.dumps(plan_options(gateway,text.split(maxsplit=1)[1]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/plan-history '):
+                    print(json.dumps([{k:v for k,v in p.items() if k!='signature'} for p in plans.history(text.split(maxsplit=1)[1])],ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/plan-current '):
+                    print(json.dumps(plans.current(text.split(maxsplit=1)[1]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/plan-review '):
+                    speaker=text.split(maxsplit=1)[1]
+                    if not plan_options(gateway,speaker):
+                        print('現在、行動計画候補はありません。')
+                        continue
+                    if not isinstance(parser,ResilientParser):
+                        print('計画の生成にはGemini接続が必要です。')
+                        continue
+                    if input('人物に計画を求めますか？（通常最大1回の生成、業務実行なし） (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        try:
+                            print(json.dumps(plans.propose(parser,speaker),ensure_ascii=False,indent=2))
+                        except GeminiError as exc:
+                            print('計画を取得できません: '+str(exc))
                     continue
                 if text.startswith('/goals '):
                     print(json.dumps(goals.view(text.split(maxsplit=1)[1]),ensure_ascii=False,indent=2))
