@@ -1,0 +1,8 @@
+# Phase 07 — Autonomous world, v0.0.6-alpha
+Started 2026-12-11 JST from stable main e0d8dfea472cde6eca9671df107bc9748fd88019. Phase 06 accepted 132/132 in 2.724s, live exact balance $9,735,370.97. Keep main unchanged. Python/SQLite authoritative; Gemini sole in-game generative provider, free-tier billing disabled by operator, no new API requirement.
+
+## Roadmap
+07-01 deterministic observation/event foundation; 07-02 personal goals/plans; 07-03 organization activity; 07-04 game-time scheduling; 07-05 independent external society; 07-06 optimization; 07-07 release checks. Design remains provisional.
+
+## 07-01A
+Added autonomy.py, Autonomy.scan/history. Reuses validated research_options, compares deterministic hash of current candidate set with latest world-scoped observation, records changed sets (including cleared sets), no duplicate when unchanged across restart. No spending, project execution, changes to entities/date or AI calls; only audit events. /autonomy and /autonomy-history. CLI scans after approved ordinary advance/start/buy_stock/appoint and approved duty proposal. No startup scan or daily tick, no automatic approvals, no event replay of intermediate changes or direct manage.py/simulate.py hooks; manual scan reconciles final state. History defaults to 20, bounded 100. Observation is not a persistent executable queue. Candidate affordability still checked at approval. Hash ignores date alone; unchanged candidate set does not create daily duplicates. Research-only. Six new tests expected 138 total; Windows execution pending. No schema migration. Next 07-01B: explicit game-time triggers and durable pending work lifecycle, with approval boundary and restart/idempotence checks.
