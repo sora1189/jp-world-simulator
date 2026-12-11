@@ -71,6 +71,9 @@ class AtomicManagement(Management):
         if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='activity_tasks'").fetchone():
             from .activity_queue import ActivityQueue
             ActivityQueue(CommandGateway(self.store,self.world_id)).tick()
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_activities'").fetchone():
+            from .plan_activities import PlanActivities
+            PlanActivities(CommandGateway(self.store,self.world_id)).tick()
 
 
 class CommandGateway:
