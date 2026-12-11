@@ -378,6 +378,8 @@ def main():
                     print(json.dumps({k:v for k,v in request.items() if k!='fingerprint'},ensure_ascii=False,indent=2))
                     if input('関係変化を記録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
                         print(json.dumps(approve_relationship(gateway,request),ensure_ascii=False,indent=2))
+                        personal.tick()
+                        cycles.tick()
                     else:
                         print('取消。状態変更なし。')
                     continue
