@@ -66,6 +66,13 @@ class AtomicManagement(Management):
                 yield
 
 
+    def after_day(self):
+        # Enabled only when the activity table exists (legacy saves remain compatible).
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='activity_tasks'").fetchone():
+            from .activity_queue import ActivityQueue
+            ActivityQueue(CommandGateway(self.store,self.world_id)).tick()
+
+
 class CommandGateway:
     def __init__(self, store, world_id):
         self.m = AtomicManagement(store, world_id)
