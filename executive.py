@@ -12,6 +12,7 @@ from jp_core.meetings import meeting, prepare, record_minutes, followup
 from jp_core.negotiation import Negotiation, offer
 from jp_core.duties import Duties
 from jp_core.autonomy import Autonomy
+from jp_core.activity_queue import ActivityQueue
 from jp_core.relationships import inspect as inspect_relationship, proposal as relationship_proposal, approve as approve_relationship, LABELS
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -48,6 +49,8 @@ def main():
         negotiation=Negotiation(gateway)
         duties=Duties(gateway)
         autonomy=Autonomy(gateway)
+        activities=ActivityQueue(gateway)
+        activities.tick()
         print('InGen executive CLI / 終了: exit')
         while True:
             try:
@@ -132,6 +135,14 @@ def main():
                         for turn in memory.recent(args.world_id,speaker):
                             print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
                     continue
+                if text=='/activities':
+                    print(json.dumps(activities.tick(),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/activity-ack '):
+                    task_id=text.split(maxsplit=1)[1].strip()
+                    if input('報告を確認済みにしますか？（業務実行なし） (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(activities.acknowledge(task_id),ensure_ascii=False,indent=2))
+                    continue
                 if text=='/autonomy':
                     print(json.dumps(autonomy.scan(),ensure_ascii=False,indent=2))
                     continue
@@ -159,6 +170,7 @@ def main():
                             if input('業務提案を実行しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
                                 print(json.dumps(duties.approve(result['proposal_id']),ensure_ascii=False,indent=2))
                                 observation=autonomy.scan()
+                            activities.tick()
                                 if observation['changed']:
                                     print('自律観測を更新しました。 /autonomy-history で確認。')
                             else:
@@ -363,6 +375,7 @@ def main():
                         print(json.dumps(executed, ensure_ascii=False, indent=2))
                         if executed['action'] in ('advance','start','buy_stock','appoint'):
                             observation=autonomy.scan()
+                                activities.tick()
                             if observation['changed']:
                                 print('自律観測を更新しました。 /autonomy-history で確認。')
                             scan=duties.scan()
