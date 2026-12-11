@@ -98,6 +98,10 @@ class Simulation:
                         "daily_cost_cents":daily_cost_cents, "resource_units_per_day":resource_units_per_day})
             return dict(state)
 
+    def after_day(self):
+        """Optional trusted local extension; called inside the daily transaction."""
+        return None
+
     def advance(self, days):
         self.positive(days, "days")
         if days > MAX_ADVANCE_DAYS:
@@ -172,6 +176,7 @@ class Simulation:
                     self.event(next_day,"daily_accounting",{"payroll_cents":payroll,"maintenance_cents":maintenance,
                         "research_cents":research_cost,"construction_cents":construction_cost,
                         "total_cents":total,"cash_cents":state["cash_cents"], "resources_used":needs})
+                    self.after_day()
                     completed += 1
                     if finished:
                         stop = "project_completed"
