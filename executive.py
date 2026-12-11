@@ -11,6 +11,7 @@ from jp_core.organization_memory import propose_note, approve_note, recall_notes
 from jp_core.meetings import meeting, prepare, record_minutes, followup
 from jp_core.negotiation import Negotiation, offer
 from jp_core.duties import Duties
+from jp_core.autonomy import Autonomy
 from jp_core.relationships import inspect as inspect_relationship, proposal as relationship_proposal, approve as approve_relationship, LABELS
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -46,6 +47,7 @@ def main():
         last_meeting=None
         negotiation=Negotiation(gateway)
         duties=Duties(gateway)
+        autonomy=Autonomy(gateway)
         print('InGen executive CLI / 終了: exit')
         while True:
             try:
@@ -130,6 +132,12 @@ def main():
                         for turn in memory.recent(args.world_id,speaker):
                             print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
                     continue
+                if text=='/autonomy':
+                    print(json.dumps(autonomy.scan(),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/autonomy-history':
+                    print(json.dumps(autonomy.history(),ensure_ascii=False,indent=2))
+                    continue
                 if text=='/duties':
                     print(json.dumps(duties.scan(),ensure_ascii=False,indent=2))
                     continue
@@ -150,6 +158,9 @@ def main():
                         if result['status']=='approval_required':
                             if input('業務提案を実行しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
                                 print(json.dumps(duties.approve(result['proposal_id']),ensure_ascii=False,indent=2))
+                                observation=autonomy.scan()
+                                if observation['changed']:
+                                    print('自律観測を更新しました。 /autonomy-history で確認。')
                             else:
                                 duties.reject()
                                 print('取消。業務は実行されていません。')
@@ -351,6 +362,9 @@ def main():
                         executed=gateway.approve(token)
                         print(json.dumps(executed, ensure_ascii=False, indent=2))
                         if executed['action'] in ('advance','start','buy_stock','appoint'):
+                            observation=autonomy.scan()
+                            if observation['changed']:
+                                print('自律観測を更新しました。 /autonomy-history で確認。')
                             scan=duties.scan()
                             if scan['options']:
                                 print('研究部門からの業務候補: '+str(len(scan['options']))+'件。 /duties で確認、/duty-review で責任者の判断を取得。')
