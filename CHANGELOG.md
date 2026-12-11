@@ -1,3 +1,9 @@
+# v0.0.5 — 2026-12-11
+- Person and organization AI, scoped memories, directional relationships, bounded meetings, hiring negotiation and individual payroll.
+- Research duty detection, AI selection of validated options, executive approval and audit.
+- Windows regression: 132/132, 2.724 s. Live research/accounting matched expected balance exactly.
+- Known limits: no autonomous scheduler, full meeting transcript, semantic factual verification or all-department proposals. See docs/phase06.md.
+
 # Changelog
 ## v0.0.4 — 2026-12-08
 Phase 05 baseline: persistent per-world/person dialogue, short/long recall, official event summaries, explicit invalidation/audit, future-date exclusion, deduplication, full archive term index with legacy migration, and optional latency profiling. Windows 75/75 tests in 1.802 s; synthetic oldest/newest retrieval at 100001 records; live Phoenix retained, Dragon excluded, exact balance confirmed. Remaining: official event indexing, semantic retrieval, summaries, factual validation, latency optimization, live older-only Gemini isolation test. No billing changes.
