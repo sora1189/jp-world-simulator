@@ -23,8 +23,24 @@ def goal_view(entity,entities):
         specs=[('custom_'+str(i+1),label,50,'manual_evidence') for i,label in enumerate(state['personal_goals'])]
     else:
         specs=CATALOG[pid]
+    # Import locally: relationships uses permissions, which imports goals.
+    from .relationships import scores
+    relation=scores(entity,'player')
+    strained=relation['conflict']>=60 or relation['trust']<30 or relation['satisfaction']<25
+    cooperative=relation['trust']>=75 and relation['satisfaction']>=60 and relation['conflict']<60
+    # A relationship goal is situational, not a permanent personality trait.
+    if strained:
+        specs=[*specs,('relationship_repair','経営責任者との関係・協力条件を改善する',100,'relationship_repair')]
     result=[]
     for gid,label,priority,criterion in specs:
+        base_priority=priority
+        if gid!='relationship_repair':
+            if strained:
+                priority=max(0,priority-15)
+                if gid=='compensation':
+                    priority=min(100,base_priority+15)
+            elif cooperative and gid!='compensation':
+                priority=min(100,priority+5)
         row={'goal_id':gid,'title':label,'priority':priority,'criterion':criterion,
              'progress':None,'status':'unmeasured','provenance':'game-original / provisional'}
         if criterion=='research_completion':
@@ -43,6 +59,13 @@ def goal_view(entity,entities):
                 raise ValueError('Invalid contract salary')
             row.update(progress=min(100,100*salary//7500000),status='achieved' if salary>=7500000 else 'active',
                        evidence={'annual_salary_usd':salary/100,'target_usd':75000})
+        if criterion=='relationship_repair':
+            row.update(status='active',evidence={'assessment':'relationship_strained',
+                'triggered_by':[k for k,condition in (
+                    ('conflict',relation['conflict']>=60),('trust',relation['trust']<30),
+                    ('satisfaction',relation['satisfaction']<25)) if condition]})
+        if priority!=base_priority:
+            row.update(base_priority=base_priority,priority_reason='relationship_strained' if strained else 'relationship_cooperative')
         result.append(row)
     return sorted(result,key=lambda r:(-r['priority'],r['goal_id']))
 
