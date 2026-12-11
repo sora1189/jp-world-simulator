@@ -46,7 +46,7 @@ class GoalCycle:
                    'cancelled':'cancelled_hold'}.get(status,'plan_available' if selected else 'no_recommendation')
         elif status=='rejected' and selected in choices:
             state='rejected_hold'
-        elif status in ('draft_prepared','discussion_requested') and selected in choices:
+        elif status in ('draft_prepared','discussion_requested') and selected in choices and not any(c['priority']>selected['priority'] for c in choices):
             state='draft_ready' if status=='draft_prepared' else 'discussion_pending'
         else:
             state='planning_required'
