@@ -33,3 +33,6 @@ User reported unittest OK for 06-06; exact count/time not pasted. Live research 
 
 ### 06-07 live acceptance — 2026-12-11 JST
 User supplied live log: Wu selected start_research_specimen, executive approved; 30 days advanced to 1985-01-31 with project_completed, specimen progress 100%, cash 973537097 cents exactly matches predicted accounting including Nedry contracted salary. Next candidate stock_research_ancient_dna quantity 270 cost 2700000 cents. Live end-to-end gate satisfied. User prefixed OK but exact 132-test summary is not shown; keep draft PR #3 and stable main v0.0.4 until exact regression output is confirmed. No additional simulation code changed.
+
+### Final regression acceptance — 2026-12-11 JST
+User supplied `Ran 132 tests in 2.724s` / `OK`. Both release gates satisfied. Documentation-only version updates follow; PR #3 prepared for merge. No further simulation code changes. Known limitations remain as documented above.
