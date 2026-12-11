@@ -13,6 +13,7 @@ from jp_core.negotiation import Negotiation, offer
 from jp_core.duties import Duties
 from jp_core.autonomy import Autonomy
 from jp_core.activity_queue import ActivityQueue
+from jp_core.goals import Goals
 from jp_core.relationships import inspect as inspect_relationship, proposal as relationship_proposal, approve as approve_relationship, LABELS
 from jp_core.world import WorldStore
 from jp_core.commands import CommandGateway
@@ -49,6 +50,7 @@ def main():
         negotiation=Negotiation(gateway)
         duties=Duties(gateway)
         autonomy=Autonomy(gateway)
+        goals=Goals(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
         print('InGen executive CLI / 終了: exit')
@@ -134,6 +136,12 @@ def main():
                     else:
                         for turn in memory.recent(args.world_id,speaker):
                             print('#'+str(turn['id'])+' / '+turn['game_date']+' / '+turn['question']+'\n  '+turn['reply'])
+                    continue
+                if text.startswith('/goals '):
+                    print(json.dumps(goals.view(text.split(maxsplit=1)[1]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/goal-review '):
+                    print(json.dumps(goals.review(text.split(maxsplit=1)[1]),ensure_ascii=False,indent=2))
                     continue
                 if text=='/activities':
                     print(json.dumps(activities.tick(),ensure_ascii=False,indent=2))
