@@ -371,8 +371,13 @@ def main():
                             break
                         print('yes / no / はい / いいえ を入力してください。')
                     if answer in ('yes','はい'):
+                        before_event=store.connection.execute('SELECT COALESCE(MAX(id),0) FROM events WHERE world_id=?',(gateway.m.world_id,)).fetchone()[0]
                         executed=gateway.approve(token)
                         print(json.dumps(executed, ensure_ascii=False, indent=2))
+                        if executed['action']=='advance':
+                            for row in store.connection.execute("SELECT game_date,payload_json FROM events WHERE world_id=? AND id>? AND event_type='activity_transition' ORDER BY id",(gateway.m.world_id,before_event)):
+                                p=json.loads(row['payload_json'])
+                                print('活動通知: '+row['game_date']+' '+p['task_id']+' '+p['to'])
                         if executed['action'] in ('advance','start','buy_stock','appoint'):
                             observation=autonomy.scan()
                             activities.tick()
