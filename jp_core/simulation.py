@@ -237,6 +237,8 @@ class Simulation:
                     discover(self, next_day)
                     from .dinosaur_observations import daily_observations
                     daily_observations(self, next_day)
+                    from .dinosaur_care_cases import daily_cases
+                    daily_cases(self, next_day)
                     completed += 1
                     if finished:
                         stop = "project_completed"

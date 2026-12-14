@@ -52,6 +52,7 @@ from jp_core.ecosystem_interactions import report as ecosystem_report
 from jp_core.dinosaur_personality import report as personality_report
 from jp_core.dinosaur_social_dynamics import report as social_dynamics_report
 from jp_core.dinosaur_observations import report as observation_report
+from jp_core.dinosaur_care_cases import DinosaurCareCases
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -116,6 +117,7 @@ def main():
         dinosaur_lifecycle=DinosaurLifecycle(gateway)
         dinosaur_care=DinosaurCare(gateway)
         dinosaur_welfare=DinosaurWelfare(gateway)
+        dinosaur_care_cases=DinosaurCareCases(gateway)
         welfare_cases=WelfareCases(gateway)
         welfare_followup=WelfareFollowup(gateway)
         paddocks=PaddockOperations(gateway)
@@ -266,6 +268,21 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/dinosaur-care-cases':
+                    print(json.dumps(dinosaur_care_cases.status(),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dinosaur-care-case '):
+                    parts=text.split(maxsplit=4)
+                    if len(parts)!=5:
+                        print('使い方: /dinosaur-care-case 案件番号 assign|resolve 職員ID 根拠')
+                    else:
+                        try:
+                            print(json.dumps(dinosaur_care_cases.decide(
+                                int(parts[1]),parts[2],parts[3],parts[4]),
+                                ensure_ascii=False,indent=2))
+                        except ValueError as exc:
+                            print(str(exc))
                     continue
                 if text=='/dinosaur-observations' or text.startswith('/dinosaur-observations '):
                     parts=text.split()

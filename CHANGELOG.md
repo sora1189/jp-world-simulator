@@ -1,3 +1,6 @@
+## Phase 08-23 — animal care case workflow (pending)
+08-22 Windows 1007/1007 PASS (22.658s). Staff-observation-triggered administrative cases, no automatic clinical interventions. 24 new tests; 1031 expected.
+
 ## Phase 08-22 — staff observations (pending)
 08-21 Windows 981/981 PASS (22.453s). Per-animal staff observation logs and suggestions without new spending, clinical diagnosis or unauthorized action. 26 new tests, 1007 expected.
 
