@@ -264,3 +264,26 @@ py -X utf8 -u verify_phase08_09.py
 ```
 
 想定出力：`Ran 707 tests`、`OK`、`[PASS] Phase 08-09 acceptance: 707 tests passed.`。**合格ログを確認するまでは08-09受入れ待ち**。合格したらユーザーの指示に従い確認を挟まず次工程へ進む。
+
+## Phase 08-10 — 飼育上の警告案件台帳・担当者の判断管理（2026-12-14 JST）
+
+### 08-09合格
+ユーザーが自宅Windowsで `git pull --ff-only` により `68750c7..c60c9ba` をFast-forward、`py -X utf8 -u verify_phase08_09.py` の結果は **707/707件合格、13.817秒、失敗0・エラー0**。08-09の飼育状態と給餌・健康記録の読取スクリーニングを正式受入れ完了。08-10は`feature/autonomous-world`に実装済み・Windows受入れ待ち。mainは変更していない。
+
+### 追加実装
+- `jp_core/welfare_cases.py`：`WelfareCases`。08-09 `DinosaurWelfare.review()` が根拠にする既存の恐竜個体・健康・給餌履歴・餌在庫・研究施設を再利用。**経営者が明示的に実行する`capture()`操作だけ**が`dinosaur_welfare_cases`テーブルへ警告案件を登録し、世界ID・恐竜個体ID・警告種別・初回確認ゲーム日・状態を保存する。
+- 同じ世界線・恐竜個体・警告種別に対し、**未解決の案件は1件だけ**。SQLiteの部分ユニークインデックスで重複を防ぎ、連続キャプチャも冪等。ただし案件が解決された後に同じ警告が再発した場合は、**新しい案件として再登録**して過去の解決記録も保存する。
+- 状態は`open`、`acknowledged`、`resolved`。`decide(case_id,acknowledge,assignee_id,note)`で生存する現役InGen社員へ対応記録を割当てる。`resolve`には**現在の08-09全島レポートから当該警告が消えていること**が必要。まだ発生中なら解決を拒否。案件番号の重複無し、他の世界線とは分離、SQLite再起動後も履歴は保持。
+- 新規`welfare_case_opened`と`welfare_case_decision`監査イベントを記録。**案件の作成・担当者の割当て・解決の台帳処理のみ**で、給餌・在庫購入・治療・恐竜の健康悪化や死亡・移動・経営支出などを自動実行しない。飼育警告は仮のゲーム上の記録しきい値であり、獣医学的診断や栄養の適正を意味しない。
+- ゲーム内の`executive.py`の`指示>`で、`/welfare-cases`、`/welfare-capture [nublar|sorna] [確認間隔]`、`/welfare-decision 案件番号 acknowledge|resolve 担当者ID 判断根拠`を追加。書込時は`yes/はい`の確認が必須。**日付経過での自動収集はデフォルトOFF**。将来の日次管理自動化を行う場合も、記録作成と実際の行動権限を分離する。
+
+### 検証・引継ぎ
+`tests/test_welfare_cases.py`に新規**17件**。空・無変更世界、対象個体と警告の作成、二重登録拒否、担当者への割当て、同一判断の冪等、警告が存在する限り解決拒否、実際の餌購入で警告が消えた後の解決、再発案件の新規発番、動物状態無変更、非雇用社員・異常入力拒否、別世界線分離、読取専用、SQLiteの再開、時間経過による自動介入なしなど。既存707件＋新規17件＝**予定724件**のオフライン全体回帰。
+
+```cmd
+cd /d "C:\Users\suzuk\OneDrive\デスクトップ\趣味\jpsim"
+git pull --ff-only
+py -X utf8 -u verify_phase08_10.py
+```
+
+期待：`Ran 724 tests`、`OK`、`[PASS] Phase 08-10 acceptance: 724 tests passed.`。本機でのテスト実行はまだできていないので、**08-10はWindows受入れ待ち**。合格確認後はユーザーの希望に従い確認なしで次の工程へ進む。
