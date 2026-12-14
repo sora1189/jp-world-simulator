@@ -133,3 +133,29 @@ py -X utf8 -u verify_phase08_04.py
 ### Phase 08-04 正式受入れ完了（2026-12-14 JST）
 
 ユーザーのWindows端末で `git pull --ff-only` が `b943d53..fcc4459` Fast-forward。`py -X utf8 -u verify_phase08_04.py` の出力は **`Ran 589 tests in 12.085s`、`OK`、`[PASS] Phase 08-04 acceptance: 589 tests passed.`**。589件全件成功、失敗0・エラー0。汎用研究技術と種別の書類上のDNAマイルストーン確認の今回実装スコープを正式受入れ完了。胚・個体生成や実際の孵化は含まれない。ユーザーの方針に従い確認なしで08-05へ進む。main未変更。
+
+## Phase 08-05 — 胚バッチの研究・作製計画台帳（2026-12-14 JST）
+
+### 前提
+ユーザーのWindowsで08-04は **589/589件合格（12.085秒）**。08-04の6段階・種別DNA書類レビューの今回実装範囲は正式受入れ済み。08-05は開発ブランチ`feature/autonomous-world`に実装済み、Windows検証前。mainは未変更。
+
+### 実装したモデル
+- `jp_core/embryo_batches.py`に`EmbryoBatches`を追加。独立した世界線ごとの`embryo_batch_plans`（計画ID、種、島、研究施設、担当科学者、計画数量、目的、日付、状態）を必要時にSQLiteへ追加。**初期データには胚・実個体を一切追加しない。**
+- 研究計画を`draft`で登録、経営者の明示確認による`approve`で`approved`、または`cancel`で`cancelled`。確定後の異なる判断への書き換えは禁止。同じ判断は冪等。登録自体も同一世界内の計画ID重複を拒否。
+- 作成・承認時の条件：対象の`species`がシナリオに存在、`DinoResearch.species()['pre_hatching_dossier_complete']`が真、担当科学者が現役で生存しているInGen社員、`nublar`または`sorna`島内に実在する`park_role='lab'`の稼働中研究施設。記録直後に対象研究技術・人員・施設の条件が失効していれば**承認時点で再評価して拒否**。数量は1～1000（ゲーム運用上の暫定上限）の整数。世界線間で設定を隔離する。
+- 登録と判断を監査イベント`embryo_batch_plan_created`、`embryo_batch_plan_decided`に保存。実ゲーム上の`species.population`、`ingen.dinosaur_count`、`research.progress`、施設稼働・経営資金は変えない。計画の`quantity`は**実際に保有する胚数ではない**。`physical_embryos_verified=0`と`living_dinosaurs_created=0`を区別し、実態の証明なしに生物が存在すると扱わない。自動孵化・繁殖・給餌・飼育・物理事件・外部AI呼出しなし。
+- ゲーム内の`executive.py` `指示>`に`/embryo-plans [計画ID]`、`/embryo-plan 計画ID 種ID nublar|sorna 研究施設ID 研究者ID 数量 計画目的`、`/embryo-decide 計画ID approve|cancel`を追加。変更は明示的な`yes/はい`確認後だけ実行。WindowsのCMD/PowerShellではなくゲーム内CLIで入力する。
+- **重要な制約**：`lab_initial`は1985年シナリオでは`research_base`にあるので、ヌブラル島またはソルナ島の研究施設と混同してはいけない。新たに島内の`park_role='lab'`施設が稼働していることは、ユーザーの施設建設・シナリオデータを通じて正式に記録される必要がある。08-05は自動建設しない。
+
+### 回帰テストと未完了事項
+- `tests/test_embryo_batches.py`：新規**26件**。初期無変更、書類・研究室・サイト・研究者の必須条件、draft/approve/cancel各状態、承認冪等と確定済みの再判断拒否、承認時の再評価、失効後の取消、入力形式・数量/根拠制限、複数バッチの計画数量合算、世界線分離、監査イベント、権限確認、読取無変更、SQLite再起動後の永続化など。
+- 既存589件＋新規26件＝**予定615件**。実セーブとGemini APIは使用せず、一時/メモリ内の世界線だけで全体回帰する。
+- **08-05のWindowsテストは未実施。**期待ログ：`Ran 615 tests`、`OK`、`[PASS] Phase 08-05 acceptance: 615 tests passed.`。
+
+```cmd
+cd /d "C:\Users\suzuk\OneDrive\デスクトップ\趣味\jpsim"
+git pull --ff-only
+py -X utf8 -u verify_phase08_05.py
+```
+
+合格を確認したらユーザーの指示に従い即座に08-06へ進み、動物個体台帳の**正式な生成条件**、研究施設と実際のインキュベーション事象の区別、個体ごとの健康・所在・収容の整合性、繁殖・孵化・権限承認などを慎重に追加する。
