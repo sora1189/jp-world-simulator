@@ -140,3 +140,19 @@ CLI: `/dept-staff 部門ID`, `/dept-work-propose 部門ID step-番号 職員ID` 
 ユーザーのPowerShell実行で `Ran 234 tests in 6.166s / OK`（既存223＋新規11）。実世界線 `2ae1c535-d859-4fd7-b130-8fceb5cc8a10` の1985-06-06において、`/dept-staff dept_research` は先行07-03B計画 `9fb81a11945d41c0beb3465a050d1d49` を参照し、ウーの計画から3ステップ（調達リスト作成、実験環境整備、安全性・再現性確認）をすべて `proposed_only` として表示。候補には実名のハモンド、マルドゥーン、ネドリー、ウーを列挙。ウーは `current_head`、他3名は `candidate_only`。全員の個人稼働時間 `unknown`、正式部門所属 `not_recorded` と表示。
 
 `/dept-work-propose dept_research step-1 wu` を経営者が yes 承認し、`discussion_recorded` / `record_id=89de0fccb0bc41729bd472d99511d6c2` / `action_executed=false` を確認。`/dept-work-history dept_research` でイベント277、部門と作業・担当候補・元計画IDを保持していることを確認。新しいAPI生成0回。配属、支出、研究、業務実行は行っていない。07-03Cの基礎を受入れ、次は07-03D部門間の依頼・連携。main変更なし。
+
+## 07-03D — 部門間の連携・依頼（2026-12-14 JST）
+
+07-03CはユーザーのPowerShellで234/234件（6.166秒）成功。実ゲームのイベント277にウーの検討分担案を `action_executed=false` で保存・再読込できた。
+
+### 実装
+
+新規 `jp_core/department_requests.py` の `DepartmentRequests` により、稼働中の依頼元部門が保存済みの有効な07-03B部門計画から1つの作業ステップを選び、別の稼働中の部門に情報提供・調整を依頼する。依頼元責任者と計画の最新性を検証し、依頼先の状態を確認。権限外情報・支出コマンド・個人の関係や契約は依頼文に含めない。AI APIなしで、全て決定論的な読み取り・イベント保存。
+
+状態は `pending` → `accepted` / `declined` / `stale` の履歴。依頼先の部門が稼働中でも責任者不在なら `awaiting_head` として保留し、現在有効な責任者が任命されるまで回答不可。依頼先の現責任者だけが応諾・辞退の名義になる。依頼元の計画・役職・関連作業が変化した場合、回答時に `stale` として処理し、古い依頼を実行可能な承認へ転換しない。重複の同一計画・同一作業・同一相手先への依頼は再作成せず、日付だけで失効しない。履歴は既存 `events` の `department_request_sent` / `department_request_response` を世界線別・ゲーム日時別で収集。永続テーブル追加なし。
+
+CLI追加：`/dept-request-preview 依頼元 依頼先 step-番号`, `/dept-request-send 依頼元 依頼先 step-番号`（経営者のyes確認）、`/dept-requests [部門ID] [件数]`, `/dept-request-respond 依頼ID accept|decline`（経営者のyes確認）。受領の `accepted` は情報共有・協議への同意**のみ**。研究・資材購入・部門の仕事開始・新規採用・人員配属・予算執行を意味せず、部門間の依頼や回答をAIに勝手に実行させない。07-03Eで正式な予算・経営承認のフローを別設計する。
+
+### 検証予定
+
+`tests/test_department_requests.py` に12件：計画なし拒否、データ漏洩防止、依頼先無責任者からの後日受諾、辞退と二重回答拒否、重複防止、元計画・元責任者の変更時失効、不正範囲・作業・回答拒否、改ざんプレビュー拒否、依頼送信前の責任者変更拒否、世界線分離・履歴制限、SQLite再起動・日付経過を確認。全テスト期待件数246件（234＋12）。**本ターンのローカルPython実行とゲーム内での実試験は未実施**。ユーザーのPowerShellで結果を取得してから受入れを判断。main未変更。
