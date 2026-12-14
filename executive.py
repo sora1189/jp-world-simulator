@@ -36,6 +36,7 @@ from jp_core.containment import Containment
 from jp_core.dino_research import DinoResearch
 from jp_core.embryo_batches import EmbryoBatches
 from jp_core.embryo_inventory import EmbryoInventory
+from jp_core.dinosaur_lifecycle import DinosaurLifecycle
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -97,6 +98,7 @@ def main():
         dino_research=DinoResearch(gateway)
         embryo_batches=EmbryoBatches(gateway)
         embryo_inventory=EmbryoInventory(gateway)
+        dinosaur_lifecycle=DinosaurLifecycle(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -244,6 +246,44 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/dinosaurs' or text.startswith('/dinosaurs '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /dinosaurs [個体ID]')
+                    else:
+                        result=dinosaur_lifecycle.status()
+                        if len(parts)==2:
+                            result['dinosaurs']=[d for d in result['dinosaurs']
+                                if d['dinosaur_id']==parts[1]]
+                        print(json.dumps(result,ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dinosaur-hatch '):
+                    parts=text.split(maxsplit=4)
+                    if len(parts)!=5:
+                        print('使い方: /dinosaur-hatch 胚ID 新個体ID 研究担当者ID 孵化確認根拠')
+                    else:
+                        print('孵化を経営者が明示申告し、生きたゲーム内個体を隔離研究施設に登録します。')
+                        print('孵化・安全認定の自動化や囲いへの移送は行いません。')
+                        if input('個体生成と種別個体数増加を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(dinosaur_lifecycle.hatch(
+                                parts[1],parts[2],parts[3],parts[4]),
+                                ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
+                    continue
+                if text.startswith('/dinosaur-health '):
+                    parts=text.split(maxsplit=4)
+                    if len(parts)!=5:
+                        print('使い方: /dinosaur-health 個体ID unknown|stable|needs_care|critical|deceased 担当者ID 根拠')
+                    else:
+                        print('個体の健康状態を申告更新します。deceased指定は種別個体数を1減らす不可逆処理です。')
+                        if input('健康記録を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(dinosaur_lifecycle.health(
+                                parts[1],parts[2],parts[3],parts[4]),
+                                ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
                     continue
                 if text=='/embryo-specimens' or text.startswith('/embryo-specimens '):
                     parts=text.split()
