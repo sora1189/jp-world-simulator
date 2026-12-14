@@ -196,6 +196,35 @@ class StaffWellbeing:
         return {'enabled':self.enabled(),'game_date':day,'employees':result,
                 'api_calls':0,'action_executed':False}
 
+    def reconcile_reassignment(self,person_id,day,worked):
+        """Correct same-day fatigue when a desk task changes hands after
+        attendance was calculated. Repeated identical correction is a no-op.
+        Must run inside the active world/day transaction.
+        """
+        if not self.enabled() or not _exists(self.m,'staff_attendance'):
+            return False
+        row=self.m.conn.execute("""SELECT status,fatigue_before,fatigue_after
+            FROM staff_attendance WHERE world_id=? AND person_id=?
+            AND game_date=?""",(self.m.world_id,person_id,day)).fetchone()
+        if not row:
+            return False
+        should_work=bool(worked and row['status']=='working')
+        target=(min(100,row['fatigue_before']+WORK_FATIGUE) if should_work
+                else max(0,row['fatigue_before']-RECOVERY))
+        if target==row['fatigue_after']:
+            return False
+        self.m.conn.execute("""UPDATE staff_attendance SET fatigue_after=?
+            WHERE world_id=? AND person_id=? AND game_date=?""",
+            (target,self.m.world_id,person_id,day))
+        self.m.conn.execute("""UPDATE staff_wellbeing_state SET fatigue=?
+            WHERE world_id=? AND person_id=? AND updated_date=?""",
+            (target,self.m.world_id,person_id,day))
+        self.m.event(day,'staff_attendance_reconciled',{
+            'person_id':person_id,'worked':should_work,
+            'fatigue_before':row['fatigue_before'],'fatigue_after':target,
+            'reason':'same_day_internal_handoff','action_executed':False})
+        return True
+
     def attendance_history(self,person_id,limit=30):
         self.g.context()
         if type(person_id) is not str or not person_id:
