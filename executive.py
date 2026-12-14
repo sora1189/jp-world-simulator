@@ -18,6 +18,7 @@ from jp_core.organization_goals import OrganizationGoals
 from jp_core.department_plans import DepartmentPlans
 from jp_core.work_allocation import WorkAllocation
 from jp_core.department_requests import DepartmentRequests
+from jp_core.budget_requests import BudgetRequests
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -62,6 +63,7 @@ def main():
         department_plans=DepartmentPlans(gateway)
         work_allocation=WorkAllocation(gateway)
         department_requests=DepartmentRequests(gateway)
+        budget_requests=BudgetRequests(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -209,6 +211,47 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/budget-requests' or text.startswith('/budget-requests '):
+                    parts=text.split()
+                    if len(parts)>3:
+                        print('使い方: /budget-requests [部門ID] [件数1～100]')
+                    else:
+                        scope=parts[1] if len(parts)>=2 else None
+                        limit=int(parts[2]) if len(parts)==3 else 20
+                        print(json.dumps(budget_requests.list(scope,limit),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/budget-preview '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /budget-preview 部門ID')
+                    else:
+                        print(json.dumps(budget_requests.preview(parts[1]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/budget-submit '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /budget-submit 部門ID')
+                        continue
+                    draft=budget_requests.preview(parts[1])
+                    print(json.dumps(draft,ensure_ascii=False,indent=2))
+                    print('これは予算要求の提出記録のみです。引当・購入・支出は行いません。')
+                    if input('この予算要求を提出しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(budget_requests.submit(draft),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text.startswith('/budget-decision '):
+                    parts=text.split(maxsplit=3)
+                    if len(parts)<3:
+                        print('使い方: /budget-decision 要求ID approve|reject [理由]')
+                        continue
+                    request_id,decision=parts[1:3]
+                    print('承認は予算審査の記録のみです。資金は引き当てず、支出も実行しません。')
+                    if input('この判断を記録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(budget_requests.decide(request_id,decision,parts[3] if len(parts)==4 else ''),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
                     continue
                 if text=='/dept-requests' or text.startswith('/dept-requests '):
                     parts=text.split()
