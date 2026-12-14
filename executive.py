@@ -28,6 +28,7 @@ from jp_core.staff_handoff import StaffHandoff
 from jp_core.staff_optimizer import StaffOptimizer
 from jp_core.staff_demand import StaffDemand
 from jp_core.world_incidents import WorldIncidents
+from jp_core.causal_history import CausalHistory
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -81,6 +82,7 @@ def main():
         staff_optimizer=StaffOptimizer(gateway)
         staff_demand=StaffDemand(gateway)
         world_incidents=WorldIncidents(gateway)
+        causal_history=CausalHistory(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -228,6 +230,56 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/causal-history' or text.startswith('/causal-history '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /causal-history [件数1～100]')
+                    else:
+                        print(json.dumps(causal_history.status(
+                            int(parts[1]) if len(parts)==2 else 30),
+                            ensure_ascii=False,indent=2))
+                    continue
+                if text in ('/causal-on','/causal-off'):
+                    enabled=text.endswith('-on')
+                    print('因果イベントの観測を'+('有効化' if enabled else '停止')+'します。')
+                    print('歴史分岐は記録上の選択のみで、資金支出や施設への実害はありません。')
+                    if input('設定を変更しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(causal_history.set_enabled(enabled),
+                                         ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text=='/causal-timeline' or text.startswith('/causal-timeline '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /causal-timeline [件数1～100]')
+                    else:
+                        print(json.dumps(causal_history.timeline(
+                            int(parts[1]) if len(parts)==2 else 30),
+                            ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/causal-paths '):
+                    parts=text.split()
+                    if len(parts)!=4:
+                        print('使い方: /causal-paths 種別 対象ID 発生回数')
+                    else:
+                        print(json.dumps(causal_history.branches(
+                            parts[1],parts[2],int(parts[3])),
+                            ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/causal-choose '):
+                    parts=text.split()
+                    if len(parts)!=5:
+                        print('使い方: /causal-choose 種別 対象ID 発生回数 monitor|prioritize_review')
+                    else:
+                        print('これは物理的な対応指示ではなく、歴史上の方針を記録します。')
+                        if input('選択を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(causal_history.choose(
+                                parts[1],parts[2],int(parts[3]),parts[4]),
+                                ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
                     continue
                 if text=='/world-events' or text.startswith('/world-events '):
                     parts=text.split()
