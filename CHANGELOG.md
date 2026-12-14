@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-08 — 2026-12-14 JST (implemented, Windows acceptance pending)
+
+Added world-isolated, paid feed stock and per-dinosaur feed consumption ledger, integrating existing cash-transaction accounting and explicit executive approvals. Species diets are provisional game categories, with no automatic health effect. Same-island active laboratory quarantine transfers are allowed after direct approval; paddock release and cross-island transfers remain blocked. 27 new offline tests, 689 expected total. Main unchanged.
+
+## Phase 08-07 — 2026-12-14 JST (accepted)
+
+User verified `py -X utf8 -u verify_phase08_07.py`: **662/662 passed in 13.188 seconds**, zero failures/errors. Explicit game-birth and animal health/population ledger accepted within scope.
+
 ## Phase 08-07 — 2026-12-14 JST (implemented, Windows acceptance pending)
 
 Added executive-attested in-game dinosaur hatching from a recorded viable-review embryo, one-hatch-per-embryo ledger, atomic population and individual state, mandatory initial lab quarantine and evidence-backed health/death transitions. Explicit confirmation in CLI; no automatic hatch, release into enclosure, biological physics, AI actions or safety certification. 24 new offline tests; 662 total regression pending. Stable main unchanged.
