@@ -29,3 +29,7 @@ py -X utf8 -u verify_phase08_01.py
 ```
 
 期待結果：`Ran 501 tests`、`OK`、`[PASS] Phase 08-01 acceptance: 501 tests passed.`。**未実施のテストを合格済みと扱わないこと。**合格ログ確認後、ユーザーの希望に従い確認を挟まず08-02に進む。
+
+### 08-01 正式受入れ完了（2026-12-14 JST）
+
+ユーザー自宅Windowsの `C:\Users\suzuk\OneDrive\デスクトップ\趣味\jpsim` で `git pull --ff-only` を実行し `02aa371..c93eae4` Fast-forward後、`py -X utf8 -u verify_phase08_01.py` を実行。ユーザー提示ログは **`Ran 501 tests in 11.815s` / `OK` / `[PASS] Phase 08-01 acceptance: 501 tests passed.`**。501/501、失敗0・エラー0。島別インフラ準備状況の読取モデル（今回の実装範囲）を正式受入れ完了。電力容量の実測、建設、自動開園、恐竜関連の物理シミュレーション完成は意味しない。ユーザーの指示により、確認を待たずPhase 08-02に着手。mainは変更しない。
