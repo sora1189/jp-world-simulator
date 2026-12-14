@@ -207,6 +207,19 @@ class WorldIncidentTests(unittest.TestCase):
         self.assertLess(inc['evidence']['estimated_days_cover'],14)
         self.assertTrue(self.g.m.snapshot()[1]['ingen']['state']['cash_cents']>0)
 
+    def test_continuing_incident_evidence_updates_without_duplicate_open(self):
+        self.engine.set_enabled(True)
+        self.alter('ingen',{'cash_cents':1500000})
+        self.g.m.advance(1)
+        first=self.incident('cash_runway_pressure')['evidence']['cash_cents']
+        self.g.m.advance(1)
+        current=self.incident('cash_runway_pressure')['evidence']['cash_cents']
+        self.assertLess(current,first)
+        self.assertEqual(self.incident('cash_runway_pressure')['opened_date'],
+                         '1985-01-02')
+        self.assertEqual(len([e for e in self.events('world_incident_opened')
+                              if e['payload']['rule_id']=='cash_runway_pressure']),1)
+
     def test_acknowledgement_is_not_repair_and_is_idempotent(self):
         self.engine.set_enabled(True)
         self.g.m.advance(1)
