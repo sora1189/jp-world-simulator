@@ -134,3 +134,9 @@ CLI: `/dept-staff 部門ID`, `/dept-work-propose 部門ID step-番号 職員ID` 
 ### 制約・次工程
 
 実際の配属・部門所属・個人別稼働時間・同時稼働競合の管理は現行データモデルにないため、03Cでは推測も確定も行わない。03Dでは部門間の承認を伴う依頼、03Eでは予算・人員の正式な承認、03Fで総合試験を実装する。07-03Cの記録は**配置完了ではなく提案の履歴**である。
+
+### 07-03C 受入れ試験成功（2026-12-14 JST）
+
+ユーザーのPowerShell実行で `Ran 234 tests in 6.166s / OK`（既存223＋新規11）。実世界線 `2ae1c535-d859-4fd7-b130-8fceb5cc8a10` の1985-06-06において、`/dept-staff dept_research` は先行07-03B計画 `9fb81a11945d41c0beb3465a050d1d49` を参照し、ウーの計画から3ステップ（調達リスト作成、実験環境整備、安全性・再現性確認）をすべて `proposed_only` として表示。候補には実名のハモンド、マルドゥーン、ネドリー、ウーを列挙。ウーは `current_head`、他3名は `candidate_only`。全員の個人稼働時間 `unknown`、正式部門所属 `not_recorded` と表示。
+
+`/dept-work-propose dept_research step-1 wu` を経営者が yes 承認し、`discussion_recorded` / `record_id=89de0fccb0bc41729bd472d99511d6c2` / `action_executed=false` を確認。`/dept-work-history dept_research` でイベント277、部門と作業・担当候補・元計画IDを保持していることを確認。新しいAPI生成0回。配属、支出、研究、業務実行は行っていない。07-03Cの基礎を受入れ、次は07-03D部門間の依頼・連携。main変更なし。
