@@ -247,6 +247,17 @@ def main():
                     else:
                         print('取消。')
                     continue
+                if text.startswith('/staff-task-cancel '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /staff-task-cancel 計画ID step-番号')
+                        continue
+                    print('進行中の内部文書作業を中止します。費用や外部業務には作用しません。')
+                    if input('作業を中止しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(staff_operations.cancel_task(parts[1],parts[2]),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
                 if text=='/staff-tasks' or text.startswith('/staff-tasks '):
                     parts=text.split()
                     if len(parts)>3:
