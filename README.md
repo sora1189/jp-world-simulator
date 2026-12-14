@@ -30,7 +30,7 @@
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_18.py
+py -X utf8 -u verify_phase08_19.py
 ```
 
 既存829件＋新規22件で**合計851件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
@@ -129,3 +129,6 @@ python executive.py WORLD_ID --gemini-model gemini-3.5-flash-lite --backup-model
 
 ### Phase 08-18
 08-17受入れ済み：875/875件 PASS、19.288秒。恐竜の自律活動・社会性・縄張り・未発見の自然個体に限定した野生採餌。/dinosaur-behavior。追加29件・904件予定、Windows受入れ待ち。
+
+### Phase 08-19
+Phase08-18 Windows 904/904 PASS in 18.966 seconds. Nonfatal predator/prey pressure, herd defense, territorial resource competition and hidden-individual information isolation. /ecosystem. 28 new tests; 932 expected; Windows acceptance pending.

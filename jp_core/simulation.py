@@ -226,6 +226,8 @@ class Simulation:
                     daily_veterinary(self, next_day, care_busy)
                     from .dinosaur_behavior import daily_behavior
                     daily_behavior(self, next_day)
+                    from .ecosystem_interactions import daily_ecosystem
+                    daily_ecosystem(self, next_day)
                     from .reproduction import daily_reproduction, discover
                     daily_reproduction(self, next_day)
                     discover(self, next_day)

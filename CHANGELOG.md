@@ -1,3 +1,7 @@
+## Phase 08-19 — ecosystem interaction (acceptance pending)
+
+Phase08-18 accepted in Windows: 904/904 PASS (18.966s). New deterministic nonfatal predator/prey encounters, herd mitigation and resource competition; 28 tests, 932 expected. No real predation or automatic kills.
+
 ## Phase 08-18 hotfix — forage outcome precedence
 
 Prevent successful hidden-offspring foraging from being overwritten by territorial aggression in the same daily tick; add 2 regression tests. Windows re-acceptance pending, expected 904 total.
