@@ -126,6 +126,29 @@ class StaffOperations:
                 'person_id':person_id,'scope':existing['scope']})
             return {'status':'released','person_id':person_id}
 
+    def cancel_task(self, plan_id, step_id):
+        """Explicit executive cancellation; the same plan step is not restarted."""
+        if (type(plan_id) is not str or not plan_id or type(step_id) is not str
+                or not step_id.startswith('step-')):
+            raise ValueError('有効な内部作業IDを指定してください。')
+        with self.g.m.transaction():
+            self.g.context()
+            task = next((t for t in self._rows()
+                         if t['plan_id']==plan_id and t['step_id']==step_id),None)
+            if not task or task['status']!='running':
+                raise ValueError('進行中の作業がありません。')
+            day = self.g.context()['date']
+            self.g.m.conn.execute("""UPDATE internal_staff_tasks
+                SET status='cancelled',finished_date=?
+                WHERE world_id=? AND plan_id=? AND step_id=?""",
+                (day,self.g.m.world_id,plan_id,step_id))
+            self.g.m.event(day,'internal_staff_task_cancelled',{
+                'plan_id':plan_id,'step_id':step_id,
+                'person_id':task['person_id'],'reason':'executive_cancelled',
+                'external_work_executed':False,'action_executed':False})
+            return {'status':'cancelled','plan_id':plan_id,'step_id':step_id,
+                    'action_executed':False}
+
     def roster(self, scope=None):
         self.g.context()
         if scope is not None and (type(scope) is not str or scope not in CATALOG or scope=='ingen'):
