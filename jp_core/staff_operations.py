@@ -174,6 +174,43 @@ class StaffOperations:
                  'work_type':'internal_plan_documentation',
                  'external_work_executed':False} for r in result[:limit]]
 
+    def completed_reports(self, limit=100):
+        """Completed internal-work reports awaiting executive acknowledgement."""
+        self.g.context()
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError('件数は1～100の整数です。')
+        reviewed = set()
+        for row in self.g.m.conn.execute("""SELECT payload_json FROM events WHERE world_id=?
+            AND game_date<=? AND event_type='internal_staff_task_reviewed'""",
+            (self.g.m.world_id,self.g.context()['date'])):
+            p=json.loads(row['payload_json'])
+            reviewed.add((p['plan_id'],p['step_id']))
+        return [{**task,'report_type':'internal_plan_documentation',
+                 'research_project_completed':False}
+                for task in self.tasks(limit=100)
+                if task['status']=='completed'
+                and (task['plan_id'],task['step_id']) not in reviewed][:limit]
+
+    def acknowledge(self, plan_id, step_id):
+        """Acknowledge internal desk work report without approving an external action."""
+        if (type(plan_id) is not str or not plan_id or type(step_id) is not str
+                or not step_id.startswith('step-')):
+            raise ValueError('有効な内部作業IDを指定してください。')
+        with self.g.m.transaction():
+            item=next((t for t in self._rows()
+                       if t['plan_id']==plan_id and t['step_id']==step_id),None)
+            if item is None or item['status']!='completed':
+                raise ValueError('完了済みの内部作業がありません。')
+            if not any(t['plan_id']==plan_id and t['step_id']==step_id
+                       for t in self.completed_reports()):
+                raise ValueError('この内部作業報告はすでに確認されています。')
+            self.g.m.event(self.g.context()['date'],'internal_staff_task_reviewed',{
+                'plan_id':plan_id,'step_id':step_id,'person_id':item['person_id'],
+                'scope':item['scope'],'external_work_executed':False,
+                'action_executed':False})
+            return {'status':'reviewed','plan_id':plan_id,'step_id':step_id,
+                    'external_work_executed':False,'action_executed':False}
+
     def _schedule_on(self):
         if not self.g.m.conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE type='table' AND name='organization_schedule'"
@@ -285,6 +322,6 @@ class StaffOperations:
                                           'step_id':sid})
                 busy.add(member['person_id'])
             # Keep events meaningful: no daily event for idle worlds with no staff.
-            if members or result['cancelled'] or result['started']:
+            if any(result[key] for key in ('started','progressed','completed','cancelled')):
                 self.g.m.event(day,'internal_staff_daily_cycle',result)
             return result
