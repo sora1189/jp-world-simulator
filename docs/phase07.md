@@ -30,3 +30,53 @@ Live 01A: observation 57 deduplicated; purchase 270 supplies for $27,000, cash $
 
 ## 07-02E
 02D hotfix accepted 184/184 in 4.859s; live Wu sequence stock plan b171b6957c0d475fb2871e5dbf59380f saved, due Jun 7, pending, 270 units $27,000. Added deterministic own-player relationship feedback to goal priorities. Strain (conflict >=60, trust <30 or satisfaction <25) adds temporary relationship_repair goal priority100, ordinary goals -15, compensation +15 capped100; cooperation (trust>=75, satisfaction>=60, conflict<60) ordinary goals +5 capped100. Default scores preserve prior goal structure and plan signatures. Repair goal disappears when strain clears; discussion only, no automatic relationship or salary changes. Existing /relate approvals reconcile activities and cycles, stale pending proposals cancelled, historical outlines retained, higher-priority new candidates trigger replan. No changes to actual research authorization, no automatic API, no psychological claims; thresholds provisional. Eight new tests expected 192 total, not run here. No schema change. Main unchanged. Relationship only toward player influences goals; other relationships and automatic feedback from actions deferred. Next Phase 07-03 after acceptance.
+
+## 07-03A — 組織目標・部門目標の管理（2026-12-14 JST）
+
+07-02Eの過去チャットに192件成功の報告あり。このローカル作業でも変更前192件が7.111秒で成功したことを確認した上で開発。
+
+### 実装
+
+- `organization_goals.py` にInGenの全社目標3件と9部門の目標各1件を定義。タイトル・優先度・上位目標・達成条件・状態・根拠を返す。目標と優先度はゲーム独自の暫定カタログであり、史実や実際に採択された経営方針の断定ではない。
+- 全社目標は恐竜復元事業の実現可能性、経営基盤、安全なパーク運営の準備。各部門の目標は全社目標のいずれかを参照する。子目標の達成から親目標の達成を自動推定しない。
+- 研究部門は指定6件（標本・古代DNA・配列・ゲノム・胚・孵化）の研究状態から完了数を集計。`progress` は件数ベースの整数百分率で、工数・技術的実現性の評価ではない。無関係な追加研究は分母に含めない。必要レコードが欠ける場合は未測定とする。
+- その他の目標にはまだ機械判定できる達成条件がないため、`progress: null` / `unmeasured` とする。組織ノートやAIの発言を達成の根拠にしない。
+- 組織非稼働、部門未稼働、責任者不在・退職・死亡などを `blocked` と理由で表す。条件不足になっても完了済み研究の証拠は保持する。目標を表示・評価しても、部門設立・任命・研究・支出は実行しない。
+- `/org-goals [SCOPE]` は現在の一覧または指定組織を表示。`/org-goal-review SCOPE` は現在の評価を観測として保存。`/org-goal-history SCOPE [LIMIT]` は既定20件、最大100件の履歴を表示。
+- 評価は既存 `events` に `organization_goal_review` としてトランザクション内で記録。状態が同じなら日付だけが進んでも重複しない。責任者・目標の状態・根拠が変われば新しい評価を記録。世界線とゲーム内日付を分離し、未来の評価は参照しない。
+- 通常会話で経営補佐には全目標、在職人物には全社目標と現在責任者を務める稼働部門だけを供給。役職交代で旧責任者の部門情報へのアクセスを解除。仮面談・定型挨拶には追加しない。
+- 目標は会話処理で追加し、個人計画が再利用する `speaker_context` は維持。導入だけで既存個人計画を失効させない。目標の計画候補への反映は07-03B以降。
+
+### 検証
+
+新規18件：階層、読み取り時の無変更、未設立部門、実任命、研究完了・欠落、親目標の過大評価防止、ノートとの区別、担当者失効、非稼働会社、閲覧制限、入力検証、評価の重複防止、世界線・未来日付の分離、書込み失敗時のロールバック、会話コンテキスト、個人計画互換性、再起動、オフラインCLI。
+
+```text
+python -X utf8 -u -m unittest discover -s tests -v
+Ran 210 tests in 13.529s
+OK
+```
+
+テストはメモリ内または一時DBで実施。Gemini実接続は行っておらず、会話連携は模擬AIでのコンテキスト検証。開発ログは `dev-progress.log`（Git除外）へ追記。
+
+### 範囲と次工程
+
+この工程は暫定目標の参照・評価・履歴基盤。任意の目標作成・編集・廃止、優先度編集、組織目標の日次自動評価、部門への予算・人員配分、部門間依頼、AIの自動計画生成は未実装。評価履歴の検索にはSQLite JSON1を使用し、大規模履歴への専用索引は未追加。DBスキーマ変更なし、目標操作のAPI呼出し0回。
+
+次は **07-03B：部門の業務計画と活動候補**。その後、07-03C人員・業務配分、07-03D部門間連携、07-03E意思決定・予算要求、07-03F統合検証を予定。
+
+実装時点のローカルフォルダには `.git` がなく、変更はローカルに保存した。後述のGitHub更新では接続済みGitHubツールを使い、既存の開発ブランチに反映する。mainへの統合は別工程。
+
+### 07-03A 実Gemini検証準備
+
+2026-12-14 JST、ユーザーのターミナルでモデル一覧の取得成功を確認。`gemini-3.5-flash-lite` を含む応答を確認したが、一覧取得だけでは生成や07-03Aの意味的な応答の正しさは未確認。
+
+`verify_gemini_0703a.py` を追加。キーを設定済みのターミナルから起動し、メモリ内の一時世界で研究1件完了（6件中1件、16%）を用意する。研究責任者、未任命職員、責任者交代後の旧責任者の順で3回だけ通常会話を呼び出し、JSON形式・供給情報の範囲・世界状態の無変更を確認する。回答と確認基準はJSONレポートと開発ログに保存。意味的な妥当性は実際の回答を読んで判断し、スクリプトの終了コードだけで完全成功とはしない。
+
+既存の利用量台帳と上限を使用し、エラー時は停止する。セーブDBは開かない。検証スクリプトの模擬テスト2件成功（0.076秒）。直前の本体回帰試験210件とは別に実施。
+
+### GitHub更新時の検証（2026-12-14 JST）
+
+ユーザーの依頼により `sora1189/jp-world-simulator` の `feature/autonomous-world` を更新対象とした。確認時点の先頭は `aa41e7c81ef9a62a96b406050177a8360bdba965`（07-02E）。DB、APIキー、実行ログ、実Gemini応答レポートは公開対象に含めない。
+
+検証スクリプト追加後の全回帰試験：`Ran 212 tests in 9.440s` / `OK`。Geminiの認証・モデル一覧取得は成功しているが、3回の実生成による07-03A検証結果は未取得のため、実応答検証済みとは扱わない。

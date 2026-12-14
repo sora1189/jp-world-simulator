@@ -14,6 +14,7 @@ from jp_core.duties import Duties
 from jp_core.autonomy import Autonomy
 from jp_core.activity_queue import ActivityQueue
 from jp_core.goals import Goals
+from jp_core.organization_goals import OrganizationGoals
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -54,6 +55,7 @@ def main():
         duties=Duties(gateway)
         autonomy=Autonomy(gateway)
         goals=Goals(gateway)
+        organization_goals=OrganizationGoals(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -201,6 +203,29 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/org-goals' or text.startswith('/org-goals '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /org-goals [ingen または部門ID]')
+                    else:
+                        result=organization_goals.list() if len(parts)==1 else organization_goals.view(parts[1])
+                        print(json.dumps(result,ensure_ascii=False,indent=2))
+                    continue
+                if text=='/org-goal-review' or text.startswith('/org-goal-review '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /org-goal-review ingen または部門ID（評価記録のみ）')
+                    else:
+                        print(json.dumps(organization_goals.review(parts[1]),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/org-goal-history' or text.startswith('/org-goal-history '):
+                    parts=text.split()
+                    if len(parts) not in (2,3):
+                        print('使い方: /org-goal-history ingen または部門ID [件数1～100]')
+                    else:
+                        result=organization_goals.history(parts[1],int(parts[2]) if len(parts)==3 else 20)
+                        print(json.dumps(result,ensure_ascii=False,indent=2))
                     continue
                 if text.startswith('/goals '):
                     print(json.dumps(goals.view(text.split(maxsplit=1)[1]),ensure_ascii=False,indent=2))
