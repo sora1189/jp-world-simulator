@@ -430,3 +430,7 @@ Windowsの初回一括試験では339件中338件成功、`test_weekend_suppress
 2. `test_company_shortfall_is_explicit_and_recruitment_only_advisory`：研究部門の有効計画は職員数・研究候補の変動によって失効し得る。テストで事業人数枠を1名へ縮小すると研究部門の計画が失効し、部署の未開始作業1件分が消えていた。会社全体の不足人数を調べるテストでは、実際の候補変化に左右されない**財務部門・管理部門**の既存の社内文書計画2件を準備し、職員枠1に対する必要2・不足1、計画の有効性、採用が提案のみであることを検証するよう変更。
 
 変更は `tests/test_staff_demand.py` と本開発記録のみ。**397件の再受入れ試験はユーザーのWindowsで未実施**。`git pull --ff-only` と `python -X utf8 -u verify_phase07_11.py` で一括検証する。main未変更。
+
+### 07-11 正式受入れ完了（2026-12-14 JST）
+
+ユーザーがGitクローン `jp-world-simulator-git` で `git pull --ff-only` を実行し、コミット `fd65dbc` までの最新実装・修正テストを取り込んだ上で `python -X utf8 -u verify_phase07_11.py` を実行。結果は **Ran 397 tests in 14.906s / OK**、**[PASS] Phase 07-11 acceptance: 397 tests passed.**。全397件成功、失敗0・エラー0につき、Phase 07-11「人員需要予測・採用提案・部署間の人員不足分析」を正式受入れ完了とする。07-06～07-11の職員関連機能は一括回帰で確認済み。雇用・異動・解雇・資金使用等の経営判断は引き続き明示的な経営者の承認対象。次工程候補は07-12自律イベント発生エンジン。main未変更。
