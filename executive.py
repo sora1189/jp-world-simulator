@@ -39,6 +39,7 @@ from jp_core.embryo_inventory import EmbryoInventory
 from jp_core.dinosaur_lifecycle import DinosaurLifecycle
 from jp_core.dinosaur_care import DinosaurCare
 from jp_core.dinosaur_welfare import DinosaurWelfare
+from jp_core.welfare_cases import WelfareCases
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -103,6 +104,7 @@ def main():
         dinosaur_lifecycle=DinosaurLifecycle(gateway)
         dinosaur_care=DinosaurCare(gateway)
         dinosaur_welfare=DinosaurWelfare(gateway)
+        welfare_cases=WelfareCases(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -250,6 +252,36 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/welfare-cases':
+                    print(json.dumps(welfare_cases.status(),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/welfare-capture' or text.startswith('/welfare-capture '):
+                    parts=text.split()
+                    if len(parts)>3:
+                        print('使い方: /welfare-capture [nublar|sorna] [確認間隔日数]')
+                    else:
+                        print('現在の記録にある警告を案件台帳へ保存します。給餌・治療などは実行しません。')
+                        if input('警告を記録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(welfare_cases.capture(
+                                parts[1] if len(parts)>=2 else None,
+                                int(parts[2]) if len(parts)==3 else 7),
+                                ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
+                    continue
+                if text.startswith('/welfare-decision '):
+                    parts=text.split(maxsplit=4)
+                    if len(parts)!=5:
+                        print('使い方: /welfare-decision 案件番号 acknowledge|resolve 担当者ID 判断根拠')
+                    else:
+                        print('警告の担当者・判断を記録します。対応の実行や健康の自動変更は行いません。')
+                        if input('案件の判断を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(welfare_cases.decide(
+                                int(parts[1]),parts[2],parts[3],parts[4]),
+                                ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
                     continue
                 if text=='/dinosaur-welfare' or text.startswith('/dinosaur-welfare '):
                     parts=text.split()
