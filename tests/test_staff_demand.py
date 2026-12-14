@@ -195,6 +195,40 @@ class StaffDemandTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.d.proposal_history(n)
 
+    def test_company_shortfall_is_explicit_and_recruitment_only_advisory(self):
+        self.setup_research()
+        # Emulate an overcommitted scenario following future attrition:
+        # only one company employee seat remains for two plan demands.
+        self.g.m.hire('hammond',0,'hire-hammond')
+        self.g.m.appoint('hammond','dept_finance')
+        self.ops.enroll('hammond','dept_finance','analysis',2)
+        DepartmentPlans(self.g).propose(Model(),'dept_finance')
+        with self.g.m.transaction():
+            _,entities=self.g.m.snapshot()
+            company=entities['ingen']
+            company['state']['staff_count']=2  # 1 player + 1 available seat
+            self.g.m.save(company)
+        before=self.g.m.snapshot()
+        report=self.d.analyze(3)
+        self.assertEqual(report['company']['additional_pending_desk_slots'],2)
+        self.assertEqual(report['company']['estimated_simultaneous_required_slots'],2)
+        self.assertEqual(report['company']['estimated_additional_people'],1)
+        hire=report['proposals'][0]
+        self.assertEqual(hire['kind'],'review_recruitment')
+        self.assertEqual(hire['minimum_people'],1)
+        self.assertTrue(hire['requires_executive_approval'])
+        self.assertEqual(self.g.m.snapshot(),before)
+
+    def test_report_is_stable_and_future_estimate_never_creates_events(self):
+        self.setup_research()
+        self.w.set_enabled(True)
+        before=len(self.store.get_events(self.g.m.world_id))
+        first=self.d.analyze(30)
+        self.assertEqual(first,self.d.analyze(30))
+        self.assertEqual(len(self.research(first)['calendar']),30)
+        self.assertEqual(len(self.store.get_events(self.g.m.world_id)),before)
+        self.assertEqual(self.d.proposal_history(),[])
+
     def test_multiworld_isolation(self):
         self.setup_research(with_staff=False)
         self.d.record_proposal()
