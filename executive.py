@@ -43,6 +43,7 @@ from jp_core.welfare_cases import WelfareCases
 from jp_core.welfare_followup import WelfareFollowup
 from jp_core.paddock_operations import PaddockOperations
 from jp_core.dinosaur_biology import report as biology_report
+from jp_core.autonomous_care import assign_site as care_assign_site, report as care_staff_report
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -257,6 +258,18 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/care-staff':
+                    print(json.dumps(care_staff_report(gateway),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/care-staff-site '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /care-staff-site 職員ID nublar|sorna')
+                    elif input('飼育業務の担当島を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(care_assign_site(gateway,parts[1],parts[2]),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
                     continue
                 if text=='/dinosaur-biology':
                     print(json.dumps(biology_report(gateway),ensure_ascii=False,indent=2))

@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 08-14 — daily delegated care (acceptance pending)
+
+Site-assigned care employees issue paid rations within attendance, staffing and capacity limits, prioritizing poor condition. Daily reports and vet review requests; no autonomous purchasing or clinical treatment. 22 tests added; 807 expected.
+
+## Phase 08-13 — accepted
+
+Windows 785/785 PASS in 24.029 seconds.
+
+
 ## Phase 08-13 — standard dinosaur biology (acceptance pending)
 
 Daily species-specific game growth, ration accounting, nutrition, hunger, stress and physical condition. Standard feature, not opt-in; no automatic deaths or feeding. 22 tests added, 785 expected.

@@ -167,10 +167,11 @@ class Simulation:
                     # 07-08: attendance is calculated once per successful
                     # game day before project and internal work progress.
                     from .staff_wellbeing import StaffWellbeing
-                    from .project_staffing import assignments
+                    from .project_staffing import assignments, active_desk
                     wellbeing = StaffWellbeing(type('WorldGateway', (), {'m':self})())
                     wellbeing.daily_tick(next_day)
                     daily_assignments = assignments(self)
+                    care_busy = active_desk(self) | {a['person_id'] for a in daily_assignments}
                     finished = []
                     from .project_staffing import bonus, release
                     for e in projects:
@@ -217,6 +218,8 @@ class Simulation:
                     from .dinosaur_biology import daily_biology
                     daily_biology(self, next_day)
                     self.after_day()
+                    from .autonomous_care import daily_care
+                    daily_care(self, next_day, care_busy)
                     completed += 1
                     if finished:
                         stop = "project_completed"
