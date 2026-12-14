@@ -93,7 +93,6 @@ class WorldIncidentTests(unittest.TestCase):
         self.engine.set_enabled(True)
         self.g.m.advance(1)
         self.g.m.hire('muldoon',0,'security-leader')
-        self.g.m.appoint('muldoon','dept_security') if False else None
         # A not-yet-established department must first be explicitly prepared.
         self.alter('dept_security',{'status':'preparing'})
         self.g.m.appoint('muldoon','dept_security')
