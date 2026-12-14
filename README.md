@@ -1,4 +1,4 @@
-# JP World Simulator — v0.0.7-alpha / Phase 08-05
+# JP World Simulator — v0.0.7-alpha / Phase 08-06
 
 非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリ中心。
 
@@ -12,17 +12,18 @@
 - **Phase 08-02：正式受入れ済み（532/532件 PASS、11.987秒）**。島別の計画電力容量・施設需要・供給元の接続設定をSQLiteに監査可能な形で登録し、負荷超過・停止設備を保守的に検知。実通電や開園、安全認定は行わない。ゲーム内で `/power-status`, `/power-site`, `/power-generator`, `/power-connect`, `/power-disconnect` を追加。
 - **Phase 08-03：正式受入れ済み（563/563件 PASS、12.054秒）**。囲い施設の点検を現役InGen担当者・具体的根拠付きで自己申告記録、7ゲーム日の有効期限と警備/電力計画/囲い稼働を照合。すべて成立しても実物の安全承認・通電・恐竜の放出はしない。ゲーム内で `/containment-status`, `/containment-site`, `/containment-inspect` を追加。
 - **Phase 08-04：正式受入れ済み（589/589件 PASS、12.085秒）**。既存6段階の汎用研究を、種別の証拠つき書類確認と段階的に連携する。研究者と根拠を明示した人間の判断だけを記録し、胚・恐竜個体の生成や実研究の完了はしない。
-- **Phase 08-05：GitHub実装済み・受入れ待ち**。種別DNA研究書類の全6段階と島内の実在する稼働中研究施設を条件に、胚作製の計画バッチを登録・承認・取消する。全判断は人間が確定し、実際の胚・恐竜・研究進捗・支出は作らない。ゲーム内で `/embryo-plans`, `/embryo-plan`, `/embryo-decide` を追加。
+- **Phase 08-05：正式受入れ済み（615/615件 PASS、12.291秒）**。種別DNA研究書類の全6段階と島内の実在する稼働中研究施設を条件に、胚作製の計画バッチを登録・承認・取消する。全判断は人間が確定し、実際の胚・恐竜・研究進捗・支出は作らない。ゲーム内で `/embryo-plans`, `/embryo-plan`, `/embryo-decide` を追加。
+- **Phase 08-06：GitHub実装済み・受入れ待ち**。承認された胚バッチの数量を上限に、世界線内で一意の胚識別ID、担当科学者、場所、自己申告根拠と段階的な培養状態を監査可能に記録。物理的な胚・孵化・恐竜個体数・支出には作用しない。
 - [docs/phase07.md](docs/phase07.md) に07系統、[docs/phase08.md](docs/phase08.md) に08系統の範囲と制限を記録。
 
 **Windows新PCの一括オフライン受入れ試験**
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_05.py
+py -X utf8 -u verify_phase08_06.py
 ```
 
-既存589件＋新規26件で**合計615件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
+既存615件＋新規23件で**合計638件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
 
 **ゲーム内CLI**（CMDではなく `executive.py` の `指示>` に入力）：
 
@@ -52,6 +53,9 @@ py -X utf8 -u verify_phase08_05.py
 /embryo-plans
 /embryo-plan batch-001 velociraptor nublar nublar_lab wu 3 研究計画
 /embryo-decide batch-001 approve
+/embryo-specimens
+/embryo-register specimen-001 batch-001 wu 培養台帳に記録
+/embryo-stage specimen-001 incubating wu 培養状況を確認
 ```
 
 `/causal-on` は07-12の `/world-events-on` を自動で有効化しない。いずれも本番世界で初回有効化する前にセーブのバックアップを推奨。実DB・APIキーを公開GitHubに登録しない。
