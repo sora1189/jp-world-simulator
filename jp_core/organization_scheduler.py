@@ -11,6 +11,7 @@ from .department_plans import DepartmentPlans
 from .department_requests import DepartmentRequests
 from .budget_requests import BudgetRequests
 from .department_desk_work import DepartmentDeskWork
+from .staff_operations import StaffOperations
 
 INTERVAL_DAYS = 7
 MAX_INBOX = 100
@@ -147,6 +148,13 @@ class OrganizationScheduler:
                 continue
             items.append({'category':'department_draft_review','scope':row['scope'],
                           'priority':55,'reference':row['plan_id']+':'+row['step_id'],
+                          'review_only':True})
+
+        for item in StaffOperations(self.g).completed_reports(limit=100):
+            items.append({'category':'internal_staff_work_report',
+                          'scope':item['scope'], 'priority':60,
+                          'reference':item['plan_id']+':'+item['step_id'],
+                          'person_id':item['person_id'],
                           'review_only':True})
 
         items.sort(key=lambda x: (-x['priority'],x['scope'],x['category'],x['reference']))
