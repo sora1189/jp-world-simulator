@@ -539,3 +539,7 @@ py -X utf8 -u verify_phase07_14.py
 修正：`tests/test_world_audit.py` の当該1件のみ、`(rule_id, subject_id, occurrence)`で監査対象Arcを固定検索し、保存前・DB再オープン直後・15ゲーム日追加進行後の全3時点で`choice='prioritize_review'`と同一`choice_event_id`の永続性を検証。さらに後から新しい`maintenance_review_due`が発生することを明示的に検査。ゲーム本体コードの動作・セーブ形式・世界台帳・本番データは変更しない。
 
 テスト修正はGitHub開発ブランチに保存済み。**477件再検証は未実施**で、正式受入れは保留。自宅Windowsでは `git pull --ff-only` → `py -X utf8 -u verify_phase07_14.py` で再確認する。
+
+### Phase 07-14 正式受入れ完了（2026-12-14 JST）
+
+ユーザーの自宅Windowsにて `git pull --ff-only` が `ed1575a..02aa371` Fast-forward、`py -X utf8 -u verify_phase07_14.py` は `Ran 477 tests in 11.942s`、`OK`、`[PASS] Phase 07-14 acceptance: 477 tests passed.` を報告。**477/477合格、失敗0・エラー0**。初回不合格の履歴参照テストを安定キーに修正した後の受入れ成功。Phase 07-14で実装した読取監査と長期回帰の範囲を正式受入れ完了とする。実際の世界の物理的リスクモデルの完成を意味しない。ユーザーは合格後に確認を待たず次工程へ進むよう指示しているので、Phase 08-01へ着手。mainは変更せず。
