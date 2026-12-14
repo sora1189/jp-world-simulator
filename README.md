@@ -1,38 +1,36 @@
-# JP World Simulator — v0.0.6-alpha / Phase 07-03A
-非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリのみ。
+# JP World Simulator — v0.0.6-alpha / Phase 07-13
+
+非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリ中心。
 
 ## 現在の開発状況（2026-12-14 JST）
-Phase 07-03A「組織目標・部門目標の管理」の基礎実装。InGenと9部門の暫定目標、全社目標との関連、優先度、根拠に基づく研究進捗、手動評価の履歴を表示します。全212件の自動テスト成功（9.440秒、07-03Aの18件＋実接続検証スクリプトの模擬テスト2件を追加）。
 
-`executive.py` の `指示>` で利用できます。これらのコマンドにGemini接続は不要です。
+- **安定版 `main`：Phase 06（132/132件合格）**。未許可の統合はしない。
+- **開発版 `feature/autonomous-world`：Phase 07-12正式受入れ済み**。2026年12月14日の自宅Windows Python 3.14.11にて **423/423件 PASS、10.863秒**。
+- **最新Phase 07-13：GitHub実装済み・受入れ試験待ち**。条件に基づいて発生した07-12インシデントを正式イベントIDで追跡し、確認が必要な事象へ2ゲーム日で遷移。元の問題が解消すればArcを終了し、再発は別Arcで保持。経営者の選択は`monitor`／`prioritize_review`の履歴を保存するだけで、修理・支出・研究・採用を自動実行しない。分岐プレビューは仮想経路であり、プレイ可能な別世界線ではない。新機能は世界ごとに初期OFF。
+- Phase 07の完全な実装経緯と制限は [docs/phase07.md](docs/phase07.md) を正とする。
+
+**Windows新PCの一括オフライン受入れ試験**
+
+```powershell
+git pull --ff-only
+py -X utf8 -u verify_phase07_13.py
+```
+
+既存423件＋新規29件で**合計452件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
+
+**ゲーム内CLI**（CMDではなく `executive.py` の `指示>` に入力）：
 
 ```text
-/org-goals
-/org-goals ingen
-/org-goals dept_research
-/org-goal-review dept_research
-/org-goal-history dept_research 10
+/world-events
+/world-events-on
+/causal-on
+/causal-history
+/causal-timeline
+/causal-paths security_coverage_gap ingen 1
+/causal-choose security_coverage_gap ingen 1 monitor
 ```
 
-一覧・表示は読み取りのみ。評価は変化した観測結果だけを既存イベント表に記録します。研究進捗は指定6件の完了数による値で、工数の割合ではありません。他の目標の達成条件は未定義で「未測定」、未設立・責任者不在などの場合は「条件不足」として扱います。目標・優先度の編集、部門の業務計画・自動実行・日次評価は今後の工程です。
-
-人物との通常会話には全社目標と現在の担当部門の目標を渡します。候補者面談・挨拶には追加せず、既存の個人計画の署名も変更しません。会話への連携は模擬AIで検証済み、実Geminiでの今回の応答確認は未実施です。詳細と制約は [docs/phase07.md](docs/phase07.md) を参照してください。
-
-実Geminiの確認は、`GEMINI_API_KEY` を設定したターミナルで次を実行します。
-
-```powershell
-python -X utf8 -u verify_gemini_0703a.py
-```
-
-指定モデル（既定 `gemini-3.5-flash-lite`）の一覧取得後、最大3回の生成で研究責任者・未任命職員・交代後の旧責任者への応答を確認します。試験世界はメモリ内のみ。既存の `gemini_usage.db` に利用量を記録し、既存の上限を適用します。自動再試行・モデル切替はありません。実行結果は `gemini_0703a_check.json` と開発ログに保存し、回答内容の妥当性は別途確認します。APIキーは出力・保存しません。
-
-開発中の出力は `dev-progress.log` に追記しています。PowerShellで表示するには：
-
-```powershell
-Get-Content .\dev-progress.log -Encoding UTF8 -Tail 30 -Wait
-```
-
-以下のPhase 02～04の説明・テスト件数は当時の記録です。
+`/causal-on` は07-12の `/world-events-on` を自動で有効化しない。いずれも本番世界で初回有効化する前にセーブのバックアップを推奨。実DB・APIキーを公開GitHubに登録しない。
 
 ## Run
 ```sh
