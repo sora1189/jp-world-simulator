@@ -129,6 +129,19 @@ class ReproductionTests(unittest.TestCase):
         self.assertNotIn(aid,[r['dinosaur_id'] for r in DinosaurLifecycle(self.g).status()['dinosaurs']])
         self.assertNotIn(aid,[r['dinosaur_id'] for r in DinosaurCare(self.g).status()['animals']])
 
+    def test_hidden_id_direct_lookup_does_not_reveal(self):
+        aid=self.hatch()
+        status=DinosaurLifecycle(self.g).status(aid)
+        self.assertEqual(status['dinosaurs'],[])
+        self.assertEqual(status['living_count'],0)
+
+    def test_public_views_show_newborn_after_observation(self):
+        aid=self.hatch()
+        self.observe()
+        self.assertIn(aid,[r['dinosaur_id'] for r in DinosaurLifecycle(self.g).status()['dinosaurs']])
+        self.assertIn(aid,[r['dinosaur_id'] for r in biology_report(self.g)['animals']])
+        self.assertIn(aid,[r['dinosaur_id'] for r in DinosaurCare(self.g).status()['animals']])
+
     def test_discovery_requires_observation(self):
         aid=self.hatch()
         with self.m.transaction():

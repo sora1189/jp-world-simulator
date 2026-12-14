@@ -204,7 +204,7 @@ class DinosaurLifecycle:
                     'origin_embryo_id':e['definition'].get('origin_embryo_id'),
                     'state':public_state(e['state'])}
                    for e in entities.values()
-                   if e['entity_type']=='dinosaur'
+                   if e['entity_type']=='dinosaur' and visible(e)
                    and (dinosaur_id is None or e['entity_id']==dinosaur_id)]
         dinosaurs.sort(key=lambda r:r['dinosaur_id'])
         return {'date':self.g.context()['date'],

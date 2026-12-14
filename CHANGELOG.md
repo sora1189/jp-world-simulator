@@ -1,3 +1,7 @@
+## Phase 08-17 hotfix — hidden offspring access control
+
+Filter undiscovered dinosaurs in lifecycle list and direct-ID reports; add two regression tests. Expected full suite: 875.
+
 # Changelog
 
 ## Phase 08-16 — veterinary care and survival (acceptance pending)

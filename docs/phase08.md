@@ -355,3 +355,6 @@ Windows: git pull --ff-only → py -X utf8 -u verify_phase08_12.py
 
 ## 08-17 — 想定外の自然繁殖
 人工孵化は雌を標準とし、暫定遺伝特性を持つ成体の一部が低頻度で性転換。健全な同種成体の同一区画に限定して産卵・孵化。未発見個体を内部Entityとして保持し、既知個体数・通常飼育・給餌調達・診療報告から除外。職員の当日飼育記録を発見条件とし、発覚時に既知個体数を更新。未発見個体は通常給餌を受けず、死亡可能。野生採餌・詳細遺伝子・卵管理対策・完全な情報境界監査は後続。/reproduction-reports、開発者用 --json /debug-reproduction。22件追加、873件予定、Windows未確認。
+
+### Phase 08-17 修正: 未発見個体一覧の漏洩
+Windows初回受入れ873件中1件失敗（test_public_views_hide_newborn）。DinosaurLifecycle.status の一覧・ID指定双方に visible(e) を適用。発見後の表示および未発見個体ID直接指定への回帰テスト2件追加。受入れ予定875件。修正後Windows試験未実施。
