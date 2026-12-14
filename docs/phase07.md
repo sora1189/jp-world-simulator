@@ -198,3 +198,7 @@ CLIを4種追加：`/budget-preview 部門ID`、`/budget-submit 部門ID`（確�
 追加した `verify_phase07_03f.py` はこの8件だけを個別に実行する専用ランナー。**Gemini API・ネットワーク・本番セーブDBへのアクセスなし**。すべてメモリまたはOSの一時ディレクトリに作成したテスト世界線を使用。現行の07-03A〜EのモデルやCLI実装の変更はなく、既存ユーザーの `jp_org_test.db` は触らない。実Gemini生成を改めて行わないのは、07-03A/07-03Bでそれぞれ実接続検証済みであり、今回の焦点を部門横断の権限と状態整合性に限定するため。
 
 PowerShell：`python -X utf8 -u -m unittest discover -s tests` で266件を確認し、`python -X utf8 -u verify_phase07_03f.py` で8件専用結果を確認。**2026-12-14時点では新しいテストのWindowsローカル実行結果は未受領**。全件合格後に07-03Fおよび07-03全体を受入れ、次工程07-04へ進む。main未変更。
+
+### 07-03F 専用統合テスト合格（2026-12-14 JST）
+
+ユーザーのWindows PowerShellにて `python -X utf8 -u verify_phase07_03f.py` の結果 `Ran 8 tests in 0.835s / OK`、`[PASS] 07-03F: all 8 integrated checks passed.` を確認。07-03A〜Eの一時世界線での横断検証8ケースがすべて成功。Gemini API不要、本番・既存試験セーブを操作しない。07-03Fの専用テストは合格。**ただし新規追加後の全266件の回帰試験ログは未受領**のため、07-03全体の最終受入れは全件回帰の確認後とする。main未変更。
