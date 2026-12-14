@@ -64,7 +64,7 @@ def reserve(m, project_id, kind, staff, entities, day):
     # Keep the original owner's place reserved for returning from a
     # temporary internal handoff; project staffing cannot silently take
     # that person while the substitute is completing their document task.
-    if _exists(m,'staff_task_owners'):
+    if _exists(m,'staff_task_owners') and _exists(m,'internal_staff_tasks'):
         desk |= {row['owner_id'] for row in m.conn.execute(
             """SELECT o.owner_id FROM staff_task_owners o
             JOIN internal_staff_tasks t
