@@ -258,6 +258,16 @@ def main():
                     else:
                         print('取消。')
                     continue
+                if text=='/staff-reports':
+                    print(json.dumps(staff_operations.completed_reports(),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/staff-report-ack '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /staff-report-ack 計画ID step-番号')
+                    else:
+                        print(json.dumps(staff_operations.acknowledge(parts[1],parts[2]),ensure_ascii=False,indent=2))
+                    continue
                 if text=='/staff-tasks' or text.startswith('/staff-tasks '):
                     parts=text.split()
                     if len(parts)>3:
