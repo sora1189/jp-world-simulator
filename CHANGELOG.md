@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-01 — 2026-12-14 JST (implementation, pending acceptance)
+
+Read-only, grounded Isla Nublar / Isla Sorna park infrastructure readiness from authoritative facility and security staffing states; reports power facility presence but never claims verified capacity, operating fences, animal safety or automatic opening. Executive CLI /park-status and /park-site added. 24 new offline tests; full regression 501 pending Windows verification. See docs/phase08.md. Stable main unchanged.
+
+## Phase 07-14 — 2026-12-14 JST (accepted)
+
+User verified Windows py -X utf8 -u verify_phase07_14.py: **477/477 passed in 11.942 seconds**. One earlier test selected the wrong (newer) arc; corrected to a stable incident key and reverified. No failures/errors. Scope limited to integrity audit and long-run regression, not physical park systems.
+
 ## Phase 07-14 — 2026-12-14 JST (implementation, pending acceptance)
 
 Added world-scoped, read-only integrity audit (jp_core/world_audit.py), available via game CLI /world-audit. Detects invalid finance/inventory/project capacity, duplicate daily cycles, future events, broken causal references (including cross-world references), and inconsistent causal arc roots/resolutions/choices. Added 25 temporary/in-memory stress and regression tests including 365-day deterministic progression, split-vs-single runs, SQLite restart, multi-world isolation and atomic rollback after injected hook failures. Full regression target 477, offline. No automatic fixes, AI requests or gameplay-save access. Main not modified.
