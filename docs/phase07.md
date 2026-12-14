@@ -337,3 +337,7 @@ Windowsの初回一括試験では339件中338件成功、`test_weekend_suppress
 `jp_core/simulation.py` で**技能4以上の適格者が実際に勤務した累積日数**`qualified_work_days`をプロジェクト状態に保持し、技能ボーナスを3適格勤務日ごとに発生するよう変更。休日・休暇・疲労回復の日はカウントしない。機能OFF時は毎日勤務可能のため従来の07-07の3日周期と同じ動作。既存進行中プロジェクトで新フィールドがない場合はゼロから計測開始（累積の過去勤務日は推測しない）。`tests/test_staff_wellbeing.py` に休暇・週末後の3勤務日目にだけボーナスが発生する新規回帰テストを追加し、**全体340件**に変更。
 
 **修正後の受入れ試験はユーザー実行待ち**。前回の339件のうち338件成功だけでは合格扱いにしない。新しいGitHub変更は`simulation.py`、`tests/test_staff_wellbeing.py`、`verify_phase07_08.py`、本開発記録の4ファイルのみ。main未変更。
+
+### 07-08 受入れ完了（2026-12-14 JST）
+
+ユーザーが新規Gitクローン `jp-world-simulator-git` 上で `python -X utf8 -u verify_phase07_08.py` を実行し、**Ran 340 tests in 14.645s / OK** および **[PASS] Phase 07-08 acceptance: 340 tests passed.** を報告。07-08の勤務・休暇・疲労管理と旧機能全340件の回帰が合格、正式受入れ完了。今後のローカル更新は開発ブランチ `feature/autonomous-world` を `git pull --ff-only` で同期する。以前のZIP展開フォルダと既存セーブ・API設定は自動移行していないため、移行時に別途保護する。main未変更。
