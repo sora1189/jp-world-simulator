@@ -226,6 +226,15 @@ class WorldIncidents:
                                  'action_executed':False}
                         self.m.event(now,'world_incident_escalated',payload)
                         result['escalated'].append(payload)
+                    elif json.loads(old['evidence_json'])!=ob['evidence']:
+                        # A continuing incident's live evidence must remain
+                        # current, even when severity is unchanged. Do not
+                        # manufacture a second "incident opened" event.
+                        self.m.conn.execute("""UPDATE world_incidents SET
+                            updated_date=?,evidence_json=?
+                            WHERE world_id=? AND rule_id=? AND subject_id=?""",
+                            (now,json.dumps(ob['evidence'],ensure_ascii=False),
+                             self.m.world_id,*key))
                     continue
                 occurrences=old['occurrences']+1 if old else 1
                 self.m.conn.execute("""INSERT INTO world_incidents
