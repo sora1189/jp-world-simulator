@@ -88,6 +88,11 @@ class AtomicManagement(Management):
         if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='world_incident_config'").fetchone():
             from .world_incidents import WorldIncidents
             WorldIncidents(CommandGateway(self.store,self.world_id)).tick()
+        # Phase 07-13: derived causal arcs run AFTER Phase 07-12 incident
+        # transitions. Disabled by default; existing saves remain unchanged.
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='causal_history_config'").fetchone():
+            from .causal_history import CausalHistory
+            CausalHistory(CommandGateway(self.store,self.world_id)).tick()
 
 
 class CommandGateway:
