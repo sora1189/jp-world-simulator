@@ -33,6 +33,7 @@ from jp_core.world_audit import WorldAudit
 from jp_core.park_operations import ParkOperations
 from jp_core.power_grid import PowerGrid
 from jp_core.containment import Containment
+from jp_core.dino_research import DinoResearch
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -91,6 +92,7 @@ def main():
         park_operations=ParkOperations(gateway)
         power_grid=PowerGrid(gateway)
         containment=Containment(gateway)
+        dino_research=DinoResearch(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -238,6 +240,29 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/dna-status':
+                    print(json.dumps(dino_research.overview(),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dna-species '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /dna-species 種ID')
+                    else:
+                        print(json.dumps(dino_research.species(parts[1]),
+                                         ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dna-review '):
+                    parts=text.split(maxsplit=4)
+                    if len(parts)!=5:
+                        print('使い方: /dna-review 種ID specimen|ancient_dna|sequence|genome|embryo|hatch_preparation 研究者ID 根拠')
+                    else:
+                        print('研究段階の書類上の確認のみを記録します。胚・恐竜の生成、研究の自動完了、支出は行いません。')
+                        if input('種別研究記録を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(dino_research.record(parts[1],
+                                parts[2],parts[3],parts[4]),ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
                     continue
                 if text=='/containment-status':
                     print(json.dumps(containment.overview(),ensure_ascii=False,indent=2))
