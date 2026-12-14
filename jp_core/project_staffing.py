@@ -112,7 +112,7 @@ def release(m, project_id, day):
     return members
 
 
-def bonus(m, project_id):
+def bonus(m, project_id, day=None):
     """Small game-balance bonus: qualified named worker +1 every 3rd day.
 
     A completed project gets no extra work; salary/costs follow normal actual
@@ -127,6 +127,11 @@ def bonus(m, project_id):
             WHERE world_id=? AND person_id=? AND scope=?""",
             (m.world_id,record['person_id'],record['scope'])).fetchone()
         if row and row['skill']==PREFERRED_SKILL[record['scope']] and row['level']>=4:
+            if day is not None:
+                from .staff_wellbeing import StaffWellbeing
+                wellbeing=StaffWellbeing(type('WorldGateway', (), {'m':m})())
+                if not wellbeing.status_for(record['person_id'],day)['can_work']:
+                    continue
             return True
     return False
 
