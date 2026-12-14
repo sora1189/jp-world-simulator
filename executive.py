@@ -32,6 +32,7 @@ from jp_core.causal_history import CausalHistory
 from jp_core.world_audit import WorldAudit
 from jp_core.park_operations import ParkOperations
 from jp_core.power_grid import PowerGrid
+from jp_core.containment import Containment
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -89,6 +90,7 @@ def main():
         world_audit=WorldAudit(gateway)
         park_operations=ParkOperations(gateway)
         power_grid=PowerGrid(gateway)
+        containment=Containment(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -236,6 +238,29 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/containment-status':
+                    print(json.dumps(containment.overview(),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/containment-site '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /containment-site nublar|sorna')
+                    else:
+                        print(json.dumps(containment.site(parts[1]),
+                                         ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/containment-inspect '):
+                    parts=text.split(maxsplit=5)
+                    if len(parts)!=6:
+                        print('使い方: /containment-inspect 囲いID barrier|gate|backup|emergency_access pass|fail 担当社員ID 点検根拠')
+                    else:
+                        print('点検結果を自己申告として記録します。物理的安全認証・通電・恐竜の移動は実施しません。')
+                        if input('点検記録を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(containment.record(parts[1],parts[2],
+                                parts[3],parts[4],parts[5]),ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
                     continue
                 if text=='/power-status':
                     print(json.dumps(power_grid.overview(),ensure_ascii=False,indent=2))
