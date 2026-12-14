@@ -90,7 +90,9 @@ def daily_behavior(m,day):
             mode='searching_for_food'
         elif score(day,aid,'activity')<40:
             mode='exploring'
-        if (environment and species in TERRITORIAL_SPECIES
+        # A successful forage is this day's primary activity: a second
+        # territory roll must not replace the forage outcome or add injuries.
+        if (environment and not forage and species in TERRITORIAL_SPECIES
             and s.get('life_stage')=='adult' and rivals):
             # Approx. 8% / game-day chance per animal, deterministic.
             if score(day,aid,'territory')<8:

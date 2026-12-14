@@ -110,6 +110,24 @@ class DinosaurBehaviorTests(unittest.TestCase):
         self.assertEqual(self.state('hidden')['nutrition'],68)
         self.assertEqual(self.state('hidden')['hunger'],32)
 
+    def test_hidden_foraging_is_not_overwritten_by_territory(self):
+        self.animal('hidden',origin='natural',discovered=False,
+                    nutrition=60,hunger=50,physical_condition=90)
+        self.tick(0)
+        self.assertEqual(self.state('hidden')['behavior_mode'],'foraging')
+        self.assertTrue(self.state('hidden')['foraging_success'])
+        self.assertEqual(self.state('hidden')['physical_condition'],90)
+        self.assertEqual(self.state('hidden')['territory_stress'],0)
+
+    def test_hidden_foraging_with_multiple_rivals(self):
+        self.animal('b')
+        self.animal('hidden',origin='natural',discovered=False,
+                    nutrition=60,hunger=50)
+        self.tick(0)
+        self.assertEqual(self.state('hidden')['behavior_mode'],'foraging')
+        self.assertEqual(self.state('hidden')['nutrition'],68)
+        self.assertEqual(self.state('hidden')['stress'],0)
+
     def test_foraging_no_stock_use(self):
         self.animal('hidden',origin='natural',discovered=False,nutrition=60)
         before=self.g.context()['cash_cents']

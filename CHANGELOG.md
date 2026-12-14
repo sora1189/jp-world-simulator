@@ -1,3 +1,7 @@
+## Phase 08-18 hotfix — forage outcome precedence
+
+Prevent successful hidden-offspring foraging from being overwritten by territorial aggression in the same daily tick; add 2 regression tests. Windows re-acceptance pending, expected 904 total.
+
 ## Phase 08-18 — autonomous dinosaur behavior (acceptance pending)
 
 Deterministic paddock activity and social behavior, small territorial conflicts, environmental stress, and hidden-offspring-only forage. Reports exclude undiscovered individuals. 27 tests added, expected 902; 08-17 Windows 875/875 PASS (19.288s).
