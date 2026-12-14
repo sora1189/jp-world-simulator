@@ -216,3 +216,36 @@ class TestStaffOperations(unittest.TestCase):
         for ids in ((None,'step-1'),('x',1),('','step-1')):
             with self.assertRaises(ValueError):self.ops.cancel_task(*ids)
         self.assertEqual(self.ops.tasks(),[])
+
+    def test_completed_internal_work_reporting_and_acknowledgement(self):
+        plan=self.setup_work(level=5)
+        self.g.m.advance(3)
+        report=self.ops.completed_reports()
+        self.assertEqual(len(report),1)
+        self.assertEqual(report[0]['status'],'completed')
+        self.assertFalse(report[0]['research_project_completed'])
+        self.assertTrue(any(x['category']=='internal_staff_work_report'
+                            for x in self.scheduler.inbox()['items']))
+        res=self.ops.acknowledge(plan['plan_id'],'step-1')
+        self.assertEqual(res['status'],'reviewed')
+        self.assertFalse(res['external_work_executed'])
+        self.assertFalse(self.ops.completed_reports())
+        self.assertFalse(any(x['category']=='internal_staff_work_report'
+                             for x in self.scheduler.inbox()['items']))
+        with self.assertRaises(ValueError):
+            self.ops.acknowledge(plan['plan_id'],'step-1')
+
+    def test_does_not_complete_research_or_buy_stock(self):
+        self.setup_work(level=5)
+        old=self.g.m.snapshot()[1]
+        money=self.g.context()['cash_cents']
+        self.g.m.advance(3)
+        new=self.g.m.snapshot()[1]
+        self.assertEqual(old['research_specimen']['state']['status'],
+                         new['research_specimen']['state']['status'])
+        self.assertEqual(old['research_sequence']['state']['status'],
+                         new['research_sequence']['state']['status'])
+        self.assertEqual(old['ingen']['state']['inventory'],
+                         new['ingen']['state']['inventory'])
+        self.assertLess(self.g.context()['cash_cents'],money)  # Existing payroll only.
+        self.assertEqual(len(self.ops.completed_reports()),1)
