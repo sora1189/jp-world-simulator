@@ -1,3 +1,6 @@
+## 2026-12-14 — Full phase-by-phase README rewrite
+Expanded the README into an implementation handbook covering Phase 00–06, every major Phase 07 step, all 27 Phase 08 steps, observed regression results and the planned Phase 09 UI. Clarified the GitHub main-vs-feature branch selector shown in the user's screenshot. Documentation-only; no runtime changes or new acceptance claims.
+
 ## 2026-12-14 — Pre-09-02 documentation handover and UX decision
 Replaced stale README status with verified 08-26 Windows 1098 PASS; clarified 08-27/09-01 testing gaps. Recorded the frozen Phase 08 scope, Phase 00–08 development summary, and the Phase 09 decision: Nublar central control room, individual AI staff chats, Sorna reports/communications only (no Sorna map). This commit is documentation-only; 09-02 not implemented.
 
