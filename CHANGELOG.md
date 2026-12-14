@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-03 — 2026-12-14 JST (implemented, pending Windows acceptance)
+
+Added world-scoped containment inspection declarations from an active InGen employee with recorded evidence, pass/fail and a 7-game-day expiry, linked to power planning and security staff evidence. Expiry, stale personnel, inactive enclosures and power plan overload block a planning review. No inspection declaration certifies real energized fences, physical containment, dinosaur presence, animal transfer or safety approval. Added explicit confirmation CLI and 31 offline tests; 563 total expected. Main not modified.
+
+## Phase 08-02 — 2026-12-14 JST (accepted)
+
+User-confirmed `py -X utf8 -u verify_phase08_02.py`: **532/532 tests passed in 11.987s** after correcting the shared load-comprehension NameError. Failures 0, errors 0. Planning-only electrical model accepted within its documented scope.
+
 ## Phase 08-02 — 2026-12-14 JST (implementation, pending acceptance)
 
 Added opt-in-by-explicit-configuration, world-scoped power source and load planning (jp_core/power_grid.py). Executive may record provisional generator nameplate capacity and facility demand/source mapping after CLI confirmation. Read-only diagnostics detect overload, disconnected/inactive facilities and unavailable sources; planning data does not claim physical supply or electrical safety. 31 new offline tests; 532 total regression expected. No cash, construction, power switching or opening effects. Stable main unchanged; see docs/phase08.md.
