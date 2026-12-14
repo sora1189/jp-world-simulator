@@ -163,6 +163,13 @@ class Simulation:
                     if inventory:
                         state["inventory"] = inventory
                     self.save(company)
+                    # 07-08: attendance is calculated once per successful
+                    # game day before project and internal work progress.
+                    from .staff_wellbeing import StaffWellbeing
+                    from .project_staffing import assignments
+                    wellbeing = StaffWellbeing(type('WorldGateway', (), {'m':self})())
+                    wellbeing.daily_tick(next_day)
+                    daily_assignments = assignments(self)
                     finished = []
                     from .project_staffing import bonus, release
                     for e in projects:
@@ -170,9 +177,15 @@ class Simulation:
                         p["elapsed_days"] += 1
                         # Existing projects and anonymous staffing retain the
                         # original exactly-one-work-unit-per-calendar-day rule.
-                        extra = (1 if p["elapsed_days"] % 3 == 0
-                                 and bonus(self, e["entity_id"]) else 0)
-                        units = p.get("effective_work_units", p["elapsed_days"]-1) + 1 + extra
+                        named=[a['person_id'] for a in daily_assignments
+                               if a['project_id']==e['entity_id']]
+                        anonymous=max(0,p.get('assigned_staff',0)-len(named))
+                        active_named=(not wellbeing.enabled() or any(
+                            wellbeing.status_for(pid,next_day)['can_work'] for pid in named))
+                        base_work=(1 if anonymous or active_named else 0)
+                        extra = (1 if base_work and p["elapsed_days"] % 3 == 0
+                                 and bonus(self, e["entity_id"],next_day) else 0)
+                        units = p.get("effective_work_units", p["elapsed_days"]-1) + base_work + extra
                         p["effective_work_units"] = units
                         p["progress"] = min(100, 100*units//p["duration_days"])
                         if extra:
