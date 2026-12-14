@@ -96,6 +96,7 @@ class Simulation:
                             world["current_date"])
             state.update(status="running" if research else "building", duration_days=days,
                          elapsed_days=0, effective_work_units=0,
+                         qualified_work_days=0,
                          daily_cost_cents=daily_cost_cents,
                          assigned_staff=staff, progress=0, resource_units_per_day=resource_units_per_day)
             self.save(e)
@@ -183,8 +184,13 @@ class Simulation:
                         active_named=(not wellbeing.enabled() or any(
                             wellbeing.status_for(pid,next_day)['can_work'] for pid in named))
                         base_work=(1 if anonymous or active_named else 0)
-                        extra = (1 if base_work and p["elapsed_days"] % 3 == 0
-                                 and bonus(self, e["entity_id"],next_day) else 0)
+                        # The skill bonus is earned every third *qualified
+                        # workday*, not every third calendar day. Weekends and
+                        # leave do not accumulate bonus credit.
+                        qualified_today = bool(base_work and bonus(self, e["entity_id"], next_day))
+                        qualified_days = p.get("qualified_work_days", 0) + int(qualified_today)
+                        p["qualified_work_days"] = qualified_days
+                        extra = int(qualified_today and qualified_days % 3 == 0)
                         units = p.get("effective_work_units", p["elapsed_days"]-1) + base_work + extra
                         p["effective_work_units"] = units
                         p["progress"] = min(100, 100*units//p["duration_days"])
