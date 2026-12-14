@@ -20,6 +20,7 @@ from jp_core.work_allocation import WorkAllocation
 from jp_core.department_requests import DepartmentRequests
 from jp_core.budget_requests import BudgetRequests
 from jp_core.organization_scheduler import OrganizationScheduler
+from jp_core.department_desk_work import DepartmentDeskWork
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -66,6 +67,7 @@ def main():
         department_requests=DepartmentRequests(gateway)
         budget_requests=BudgetRequests(gateway)
         organization_scheduler=OrganizationScheduler(gateway)
+        desk_work=DepartmentDeskWork(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -213,6 +215,22 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/desk-work' or text.startswith('/desk-work '):
+                    parts=text.split()
+                    if len(parts)>3:
+                        print('使い方: /desk-work [部門ID] [件数1～100]')
+                    else:
+                        scope=parts[1] if len(parts)>=2 else None
+                        limit=int(parts[2]) if len(parts)==3 else 30
+                        print(json.dumps(desk_work.list(scope,limit),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/desk-ack '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /desk-ack 計画ID step-番号')
+                    else:
+                        print(json.dumps(desk_work.acknowledge(parts[1],parts[2]),ensure_ascii=False,indent=2))
                     continue
                 if text=='/org-schedule-status':
                     print(json.dumps(organization_scheduler.status(),ensure_ascii=False,indent=2))
