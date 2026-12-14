@@ -114,3 +114,23 @@ CLIに `/dept-plan-options 部門ID`, `/dept-plan-review 部門ID`, `/dept-plan-
 ### 07-03B 受入れ試験成功（2026-12-14 JST）
 
 ユーザーのWindows PowerShellで `python -X utf8 -u -m unittest discover -s tests` を実行し、**Ran 223 tests in 12.145s / OK**。ゲーム内1985-06-06、研究責任者wu、既存の6研究のうち2件完了33%。`/dept-plan-options dept_research` が配列解析の研究資材270個・$27,000の候補 `dept_research:stock_research_sequence` を正しく提示。Gemini `gemini-3.5-flash-lite` による `/dept-plan-review dept_research` は1 API呼び出しで同候補を選択し、理由と仮想ステップ3件を生成。イベントに `plan_id=9fb81a11945d41c0beb3465a050d1d49` を保存。`/dept-plan-current dept_research` はイベント276、`status=proposed`, `stale=false`。資材購入や研究開始は自動実行せず、承認権限・既存個人計画は維持。07-03Bを受入れ、次は07-03C部門内の人員・業務配分。実Geminiでの同一案再利用は未実行（自動テストで確認）。main未変更。
+
+## 07-03C — 部門内の人員・業務配分候補（2026-12-14 JST）
+
+07-03BはユーザーPowerShellで223/223件（12.145秒）合格し、実Geminiから研究部門の在庫不足270個・$27,000に対する計画を1回のAPI呼び出しで生成、`stale=false`で保存。07-03Cはその**既存の部門計画を情報源**として、提案ステップ単位の実名職員の検討候補と責任者を読み取り、経営者が任意に非拘束の分担案を記録できるようにする。
+
+### 実装
+
+`jp_core/work_allocation.py`: `WorkAllocation.options(scope)` は有効な `DepartmentPlans.current(scope)` がある部門のみAI生成済みのステップを `proposed_only` で列挙。未選択・未任命・旧計画・現在の計画が失効している場合は `plan_required`。在職・生存・InGen所属の**実名人物のみ**を候補表示し、他の稼働部門の責任者は除外（勝手な引抜防止）。今の部門責任者は `current_head`、その他は `candidate_only` として区別し、利用可能な稼働時間・正式な部門所属はいずれも `unknown/not_recorded` と明記。ゲーム内社員総数だけから個人を創作せず、AIの文章を実行済みの作業と解釈しない。人物の基礎専門領域は暫定 `personality` 定義のみ使用し、他者の個人目標・関係・交渉内容は出さない。
+
+`WorkAllocation.preview(scope,step-id,person-id)` は実際の計画・候補を再計算し、ハッシュ署名付きの**相談用プレビュー**を返す。`record(preview)` は経営者が確認した後に世界線別 `department_allocation_proposal` イベントだけを保存する。対象の作業・職員・責任者・候補プールが変わっていたら拒否。重複の直近案は再保存せず、単なる日付経過では無効にならない。**配属・契約・人員予約・研究開始・支出・進捗は変更しない**。専用DB表・DB移行・Gemini生成は不要で、利用0API。
+
+CLI: `/dept-staff 部門ID`, `/dept-work-propose 部門ID step-番号 職員ID` （yes/はいで記録のみ）、`/dept-work-history 部門ID [件数]`。既存の `/dept-plan-*` と並列で動作し、旧個人計画や研究承認には介入しない。
+
+### 検証
+
+`tests/test_work_allocation.py` に11件のテストを追加。計画なし、架空人員の排除、他部門責任者の除外、非拘束・重複排除、現責任者の区分、異動・採用による旧プレビュー失効、改ざん拒否、世界線分離、日付単独の非失効、再起動後の履歴を検査。期待自動テスト総数 **234件**（既存223＋新規11）。**GitHub上で実装済み、ユーザーのPowerShellでの回帰試験待ち**。main変更なし。
+
+### 制約・次工程
+
+実際の配属・部門所属・個人別稼働時間・同時稼働競合の管理は現行データモデルにないため、03Cでは推測も確定も行わない。03Dでは部門間の承認を伴う依頼、03Eでは予算・人員の正式な承認、03Fで総合試験を実装する。07-03Cの記録は**配置完了ではなく提案の履歴**である。
