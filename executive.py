@@ -34,6 +34,7 @@ from jp_core.park_operations import ParkOperations
 from jp_core.power_grid import PowerGrid
 from jp_core.containment import Containment
 from jp_core.dino_research import DinoResearch
+from jp_core.embryo_batches import EmbryoBatches
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -93,6 +94,7 @@ def main():
         power_grid=PowerGrid(gateway)
         containment=Containment(gateway)
         dino_research=DinoResearch(gateway)
+        embryo_batches=EmbryoBatches(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -240,6 +242,39 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/embryo-plans' or text.startswith('/embryo-plans '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /embryo-plans [計画ID]')
+                    else:
+                        print(json.dumps(embryo_batches.status(parts[1]
+                            if len(parts)==2 else None),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/embryo-plan '):
+                    parts=text.split(maxsplit=7)
+                    if len(parts)!=8:
+                        print('使い方: /embryo-plan 計画ID 種ID nublar|sorna 研究施設ID 研究者ID 数量 計画目的')
+                    else:
+                        print('これは胚の製造計画の登録のみであり、生体や胚は生成しません。')
+                        if input('計画を登録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(embryo_batches.create(parts[1],parts[2],
+                                 parts[3],parts[4],parts[5],int(parts[6]),parts[7]),
+                                 ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
+                    continue
+                if text.startswith('/embryo-decide '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /embryo-decide 計画ID approve|cancel')
+                    else:
+                        print('計画の承認または取消だけを確定します。胚の作製や孵化は実行しません。')
+                        if input('この判断を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(embryo_batches.decide(parts[1],parts[2]),
+                                             ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
                     continue
                 if text=='/dna-status':
                     print(json.dumps(dino_research.overview(),ensure_ascii=False,indent=2))
