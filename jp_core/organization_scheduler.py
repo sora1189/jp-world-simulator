@@ -97,19 +97,19 @@ class OrganizationScheduler:
                 continue
             data = item['request']
             target = goals.view(data['target'])
-            if not target['responsible_person_id']:
-                category = 'coordination_waiting_for_head'
-                priority = 75
+            try:
+                latest = requests.preview(data['source'], data['target'], data['task_id'])
+                fresh = all(latest[k] == data[k] for k in (
+                    'source','target','source_head_id','source_plan_id',
+                    'source_goal_id','task_id','task_title','request_kind'))
+            except ValueError:
+                fresh = False
+            if not fresh:
+                category, priority = 'coordination_recheck', 85
+            elif not target['responsible_person_id']:
+                category, priority = 'coordination_waiting_for_head', 75
             else:
-                try:
-                    latest = requests.preview(data['source'], data['target'], data['task_id'])
-                    fresh = all(latest[k] == data[k] for k in (
-                        'source','target','source_head_id','source_plan_id',
-                        'source_goal_id','task_id','task_title','request_kind'))
-                except ValueError:
-                    fresh = False
-                category = 'coordination_response_required' if fresh else 'coordination_recheck'
-                priority = 70 if fresh else 85
+                category, priority = 'coordination_response_required', 70
             items.append({'category':category, 'scope':data['target'],
                           'priority':priority, 'reference':item['request_id'],
                           'review_only':True})
