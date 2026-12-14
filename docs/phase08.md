@@ -159,3 +159,26 @@ py -X utf8 -u verify_phase08_05.py
 ```
 
 合格を確認したらユーザーの指示に従い即座に08-06へ進み、動物個体台帳の**正式な生成条件**、研究施設と実際のインキュベーション事象の区別、個体ごとの健康・所在・収容の整合性、繁殖・孵化・権限承認などを慎重に追加する。
+
+## Phase 08-06 — 胚識別台帳・培養状態の管理基盤（2026-12-14 JST）
+
+前提：ユーザーWindowsで `py -X utf8 -u verify_phase08_05.py` が **615/615件PASS、12.291秒、失敗0・エラー0**。Phase 08-05の**胚作製計画の記録スコープ**は正式受入れ完了。Phase 08-06は開発ブランチで実装済み、Windowsでの受入れは未実施。main未変更。
+
+### 追加した機能
+- `jp_core/embryo_inventory.py` の`EmbryoInventory`と、初回登録時だけ作成する`embryo_specimen_records`テーブル。ユーザーが実ゲーム内で申告した**胚識別ID、承認済みバッチID、種ID、島、研究施設、担当研究者、証拠文字列、登録日・更新日、状態**を世界線単位で保存。既存セーブの参照ではテーブルを作らず、状態を勝手に変更しない。
+- 新規個体台帳は**承認済みバッチ**からしか登録できず、バッチ内の登録済み胚ID数は`approved`計画の数量以下に制限（非生存状態になった記録も累計登録数として数える）。島内で稼働している`park_role='lab'`施設、現役InGen研究者、現在有効な種別DNA書類レビューが必要。
+- 状態は`registered`（申告登録）→`incubating`（培養中の申告）→`viability_review`（生存可能性の書類確認待ち）の順。各状態から必要に応じて`nonviable`（非生存の申告）への遷移を許可し、`nonviable`から復帰不可。途中段階を飛ばせず、同じ状態への再指定は冪等。非生存の申告は研究施設が停止しても可能。担当研究者は各状態遷移時に再確認。
+- ゲーム内CLI `/embryo-specimens [バッチID]`、`/embryo-register 胚ID バッチID 研究者ID 根拠`、`/embryo-stage 胚ID incubating|viability_review|nonviable 研究者ID 根拠`。登録・状態遷移は経営者が`yes/はい`で明示確認後のみ。イベント`embryo_specimen_attested`/`embryo_specimen_state_attested`が証拠と判断を監査可能に保持。
+- **厳格な意味の区別**：現状は人が申告した**ゲーム内の胚サンプル登録**であり、現実の生物学的証明・細胞の実在・胚の作製作業そのものを自動シミュレーションするものではない。実際の孵化・恐竜個体の誕生・個体数増加・移動・給餌・飼育・電気柵通電・来園者安全許可を実行しない。既存`species.population`、`ingen.dinosaur_count`、研究進捗と資金は変更しない。外部API呼び出しなし。
+
+### 検証と受入れ
+`tests/test_embryo_inventory.py` **新規23件**で、初期読み取り・承認必須・個体識別と数量上限・重複ID・許可された状態遷移・非生存終端・段階飛ばし拒否・冪等・施設停止・書類無効化・現役研究者・世界線隔離・監査履歴・読み取り非変更・SQLite再起動後の保存確認・経営者権限などを試験。
+全体回帰は既存615件＋23件＝**638件**。実セーブ・Geminiを利用せず一時/メモリ内の世界だけで実施。
+
+```cmd
+cd /d "C:\Users\suzuk\OneDrive\デスクトップ\趣味\jpsim"
+git pull --ff-only
+py -X utf8 -u verify_phase08_06.py
+```
+
+期待ログ：`Ran 638 tests`、`OK`、`[PASS] Phase 08-06 acceptance: 638 tests passed.`。現時点では**08-06実装済み・ユーザーWindows受入れ待ち**。合格後は確認を挟まず08-07へ進む。
