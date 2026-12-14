@@ -56,6 +56,7 @@ from jp_core.dinosaur_care_cases import DinosaurCareCases
 from jp_core.dinosaur_care_workplans import DinosaurCareWorkplans
 from jp_core.dinosaur_care_work_reports import DinosaurCareWorkReports
 from jp_core.dinosaur_care_followup import DinosaurCareFollowup
+from jp_core.dinosaur_care_audit import audit as dinosaur_care_audit
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -274,6 +275,18 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/dinosaur-care-audit' or text.startswith('/dinosaur-care-audit '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /dinosaur-care-audit [停滞判定日数 0～365]')
+                    else:
+                        try:
+                            days=int(parts[1]) if len(parts)==2 else 7
+                            print(json.dumps(dinosaur_care_audit(gateway,days),
+                                ensure_ascii=False,indent=2))
+                        except ValueError as exc:
+                            print(str(exc))
                     continue
                 if text=='/dinosaur-care-followup':
                     print(json.dumps(dinosaur_care_followup.status(),ensure_ascii=False,indent=2))

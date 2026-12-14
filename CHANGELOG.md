@@ -1,3 +1,6 @@
+## Phase 08-27 — dinosaur care case audit (pending acceptance)
+08-26 Windows accepted: 1098/1098 PASS, 22.632s. Read-only management risk listing for overdue, stalled, unassigned and follow-up-pending cases. 20 new tests; expected 1118.
+
 ## Phase 08-26 — verified case follow-up (pending)
 08-25 accepted on Windows: 1075/1075, 31.414s. Added independent post-work normal observation validation and explicitly verified case closure while retaining legacy workflow. 23 new tests; 1098 expected.
 
