@@ -1,3 +1,7 @@
+## Phase 08-18 — autonomous dinosaur behavior (acceptance pending)
+
+Deterministic paddock activity and social behavior, small territorial conflicts, environmental stress, and hidden-offspring-only forage. Reports exclude undiscovered individuals. 27 tests added, expected 902; 08-17 Windows 875/875 PASS (19.288s).
+
 ## Phase 08-17 hotfix — hidden offspring access control
 
 Filter undiscovered dinosaurs in lifecycle list and direct-ID reports; add two regression tests. Expected full suite: 875.

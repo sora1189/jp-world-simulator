@@ -30,7 +30,7 @@
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_17.py
+py -X utf8 -u verify_phase08_18.py
 ```
 
 既存829件＋新規22件で**合計851件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
@@ -126,3 +126,6 @@ python executive.py WORLD_ID --gemini-model gemini-3.5-flash-lite --backup-model
 
 ### Phase 08-17
 08-16 Windows 851/851 PASS (18.761s). Unexpected reproduction and delayed staff discovery; 873 tests expected, acceptance pending. /reproduction-reports. Debug truth: --json /debug-reproduction.
+
+### Phase 08-18
+08-17受入れ済み：875/875件 PASS、19.288秒。恐竜の自律活動・社会性・縄張り・未発見の自然個体に限定した野生採餌。/dinosaur-behavior。追加27件・902件予定、Windows受入れ待ち。

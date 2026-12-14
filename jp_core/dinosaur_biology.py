@@ -120,7 +120,7 @@ def daily_biology(management, day):
             management.event(day, 'dinosaur_growth_stage_changed', {
                 'dinosaur_id': aid, 'from': previous_stage, 'to': stage,
                 'age_days': age, 'game_balance': True})
-        # No automatic death, diagnosis, reproduction or purchasing in 08-13.
+        # Other daily subsystems handle diagnosis, mortality and reproduction.
 
 
 def report(gateway):

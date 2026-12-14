@@ -32,6 +32,7 @@ def public_state(s):
     result.pop('sex_change_trait',None)
     result.pop('resilience',None)
     result.pop('last_clutch_date',None)
+    # World truth about a hidden individual's identity is not included in reports.
     result['sex']=result.get('observed_sex','unknown')
     return result
 
