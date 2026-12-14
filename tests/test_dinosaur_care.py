@@ -229,7 +229,7 @@ class DinosaurCareTests(unittest.TestCase):
         self.state('player',alive=False)
         with self.assertRaises(ValueError):
             self.buy()
-        self.assertEqual(self.care.status('nublar')['stock'],[])
+        self.assertEqual(self.care._stocks('nublar'),[])
 
     def test_feed_event_is_audited(self):
         self.prepare()
