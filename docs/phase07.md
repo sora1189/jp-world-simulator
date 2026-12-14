@@ -249,3 +249,7 @@ PowerShell：`python -X utf8 -u -m unittest discover -s tests` で266件を確�
 ### 境界・次段階
 
 本工程は**計画の下書き準備の自律化**であって研究の実行・施設建設・個人への実際の割当ではない。資料の内容は既存のAI計画から安全に引用するだけで、部門責任者の独自判断を毎週Geminiで生成するものではない。今後の実質的な実務自律化は、人員稼働・部門所属・予算予約などの実体データモデルが整ってから、費用発生しない内部作業と経営者の承認を要する外部作業を区別した上で進める。
+
+### 07-05 一括受入れ成功（2026-12-14 JST）
+
+ユーザーのPowerShellで `Ran 283 tests in 20.493s / OK`、`[PASS] Phase 07-05 acceptance: 283 tests passed.` を確認。既存275件＋新規8件がすべて合格。07-05は一括受入れ完了。ユーザーがPowerShellの `PS ...>` プロンプトで `/desk-ack 計画ID step-1` を実行したところPowerShell標準の `CommandNotFoundException` が発生したが、これはCLI独自コマンドをゲーム外で実行したためであり、Pythonコード内の不具合を示すものではない。`/desk-ack` は `python executive.py --db jp_org_test.db <world_id> --no-memory` 起動後の `指示>` でのみ使用する。さらに下書き確認はスケジューラーON後、ゲーム内7日以上の経過により作成された既存の `draft_prepared` が必要であり、`計画ID` は実際の `plan_id` に置換する。開発方針に従い追加手動試験は要求しない。main未変更。
