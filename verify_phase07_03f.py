@@ -15,8 +15,7 @@ def main():
     root = Path(__file__).resolve().parent
     loader = unittest.TestLoader()
     suite = loader.discover(str(root / 'tests'),
-                            pattern='test_phase07_integration.py',
-                            top_level_dir=str(root))
+                            pattern='test_phase07_integration.py')
     count = suite.countTestCases()
     print('[START] 07-03F offline integrated validation; test worlds only.', flush=True)
     print(f'[INFO] {count} integration tests; no Gemini requests and no gameplay saves.', flush=True)
