@@ -162,3 +162,21 @@ CLI追加：`/dept-request-preview 依頼元 依頼先 step-番号`, `/dept-requ
 ユーザーのPowerShellで `Ran 246 tests in 7.958s / OK` を確認（既存234件＋新規12件）。実データベース `jp_org_test.db` を `jp_org_test_before_0703D.db` にバックアップ後、世界線 `2ae1c535-d859-4fd7-b130-8fceb5cc8a10` でオフラインCLIを起動。ゲーム内1985-06-06に `/dept-request-preview dept_research dept_finance step-1` がウー（研究開発部）から財務部門への「不足している研究資材の調達リストを作成する」という依頼候補を表示。財務部門の責任者不在につき `recipient_head_id=null` / `delivery=awaiting_head` を正しく返した。
 
 `/dept-request-send dept_research dept_finance step-1` をユーザーがyesで承認し、`status=pending`、`request_id=2cfd5923f6aa47e1a8eb30e5f0420b03`、`action_executed=false` の保存結果を確認。`/dept-requests` でイベント278を読み戻し、依頼内容・ゲーム内日付・依頼元計画ID `9fb81a11945d41c0beb3465a050d1d49`・`response=null` を確認。今回の実地試験で受諾・辞退は未実行（自動テストでは検証）。API生成・支出・資材購入・研究・人員配置は行わず。07-03Dの基礎機能を受入れ、次工程は07-03E経営判断・予算要求。main未変更。
+
+## 07-03E — 経営判断・予算要求（2026-12-14 JST）
+
+07-03D受入れ：ユーザーのWindows環境で246/246件（7.958秒）成功し、研究部から財務部へ情報共有依頼（イベント278、ID `2cfd5923f6aa47e1a8eb30e5f0420b03`）をpending / awaiting_headで保存、支出・実行なし。
+
+### 実装
+
+新規 `jp_core/budget_requests.py` の `BudgetRequests` は、既存の有効な部門計画から `executive_request` という定量的な経営承認候補を取り出し、事前定義の費用だけで予算要求を組み立てる。`draft_only` の部門計画から架空の金額を作らない。責任者・部門稼働・現在計画・候補の種類・金額を確認してからプレビューを返す。米ドルとセントを区別し、現時点の会社残高と必要額を表示。これは資金繰りの一時点の確認で、予算を取り置かず、別支出への排他制御も行わない。
+
+経営者のCLI確認操作だけで `department_budget_requested` を保存、`pending` として管理。`/budget-decision ID approve|reject [理由]` の再確認により承認・却下を `department_budget_decided` イベントに記録し、過去の決定を保持。現時点で責任者または対象計画・候補が変わった場合は `stale`、承認時の会社残高が不足する場合は拒否して `pending` を維持する。重複の同一計画・候補の要求は重複作成しない。日付だけでは失効しない。世界線別・ゲーム日時別に既存イベントテーブルへ保存するので、DBマイグレーションなし。API呼出し0回。
+
+**重要**：`approved` は「予算要求を経営者が審査し了承したという記録」のみ。`reservation_cents=0` / `action_executed=false`、現金残高・在庫・研究・雇用を一切変更せず、将来の支出可能性も保証しない。実際の資材購入・プロジェクト開始には従前どおり別途コマンドゲートウェイでの明示的な承認が必要。部門への金額別予算口座・資金拘束・予算執行権の委任はこの工程ではしない。
+
+CLIを4種追加：`/budget-preview 部門ID`、`/budget-submit 部門ID`（確認後に依頼を記録）、`/budget-requests [部門ID] [1～100]`、`/budget-decision ID approve|reject [理由]`（確認後に審査結果を記録）。
+
+### テスト・受入れ条件
+
+`tests/test_budget_requests.py` に12件追加。未任命・無計画拒否、既存の研究費用根拠、非支出の提出/承認、却下/二重判断防止、同一要求の重複防止、金額未定義の草案拒否、計画・責任者変化時の失効、残高不足時の承認拒否、入力改ざんと残高変更時の旧プレビュー拒否、世界線・入力検証、再起動・日付だけでの非失効を確認する。期待テスト総数**258件**（既存246件＋新規12件）。**新規コードのローカルPython実行と実ゲーム試験はまだ行っていない**。ユーザーのPowerShellでテストと承認／残高不変確認を実施してから受入れ判断する。main未変更。次は07-03F総合検証。
