@@ -1,4 +1,12 @@
 # Changelog
+## Phase 07-13 — 2026-12-14 JST (implementation, pending acceptance)
+
+Added an independent, default-off, world-scoped causal history engine (jp_core/causal_history.py) that consumes real Phase 07-12 incident-opened/resolved event IDs, derives bounded review implications, records two-day review due transitions, links closures to authentic resolution events, and separates repeated incident occurrences. Recorded human-selected `monitor` / `prioritize_review` narrative paths are idempotent and immutable; no money, personnel, research or facility operations occur. Counterfactual paths are read-only previews, not playable world forks. CLI commands `/causal-history`, `/causal-on`, `/causal-off`, `/causal-timeline`, `/causal-paths`, and `/causal-choose` require the existing authority/context checks and confirmation for mutations. 29 offline tests added, planned full regression 452; Windows acceptance pending. Stable main unchanged.
+
+## Phase 07-12 — 2026-12-14 JST (accepted)
+
+Cause-based, opt-in 07-12 warning/event lifecycle from real research, facilities, financial, department and explicit weather state. User's home Windows Python 3.14.11 confirmed 423/423 tests OK in 10.863 seconds. No physical damage, auto spending, auto hiring or external AI. See `docs/phase07.md` for exact scope and audit trail.
+
 ## v0.0.6-alpha / Phase 07-03A — 2026-12-14 JST
 Added provisional InGen/department goal catalog, parent-goal links, responsibility/availability checks, measured research progress, explicit deduplicated review events and bounded world/date-scoped history. Added /org-goals, /org-goal-review and /org-goal-history, plus scoped current goals in ordinary dialogue. Saved personal plan input signatures remain unchanged. No schema migration, automatic economic execution or new API calls for goal operations. Added a three-conversation live-check script using an in-memory world and the existing shared quota ledger. All 212 tests passed locally in 9.440s (18 goal tests and 2 checker tests added). Gemini authentication/model listing succeeded; live 07-03A response verification remains pending. Updates target feature/autonomous-world; main integration is deferred. Save databases, API credentials and local execution logs are excluded.
 
