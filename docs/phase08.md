@@ -237,3 +237,7 @@ py -X utf8 -u verify_phase08_08.py
 ```
 
 期待：`Ran 689 tests`、`OK`、`[PASS] Phase 08-08 acceptance: 689 tests passed.`。**現在は実装済み、Windows受入れ待ち**。合格したらユーザーの希望どおり自動的に次の工程へ進む。mainは変更しない。
+
+### Phase 08-08 正式受入れ完了（2026-12-14 JST）
+
+ユーザーのWindows環境で `git pull --ff-only` は `Already up to date.`、続く `py -X utf8 -u verify_phase08_08.py` のログは **`Ran 689 tests in 13.768s` / `OK` / `[PASS] Phase 08-08 acceptance: 689 tests passed.`**。689件合格、失敗・エラーともに0件。給餌在庫・経営資金との照合・同じ島の研究施設間の隔離移送を対象とする今回の実装範囲について、08-08の正式受入れを記録。自動の疾病判定・実際の電気柵承認・パドック移送は含まれない。ユーザーの合格後継続方針に従いPhase 08-09に着手。安定版mainは変更しない。
