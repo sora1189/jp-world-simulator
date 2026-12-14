@@ -133,6 +133,41 @@ class StaffOptimizerTests(unittest.TestCase):
         self.optimizer.set_enabled(True)
         self.assertEqual(self.optimizer.ordered_scopes(before)[0],'dept_finance')
 
+    def test_goal_priority_changes_actual_cross_department_start_order(self):
+        self.g.m.hire('wu',0,'hire-wu')
+        self.g.m.appoint('wu','dept_research')
+        self.staff.enroll('wu','dept_research','analysis',2)
+        self.g.m.hire('hammond',0,'hire-hammond')
+        self.g.m.appoint('hammond','dept_security')
+        self.staff.enroll('hammond','dept_security','operations',2)
+        DepartmentPlans(self.g).propose(Model(),'dept_research')
+        DepartmentPlans(self.g).propose(Model(),'dept_security')
+        OrganizationScheduler(self.g).set_enabled(True)
+        self.optimizer.set_enabled(True)
+        ranked=self.optimizer.status()['scope_order']
+        self.assertLess(ranked.index('dept_security'),ranked.index('dept_research'))
+        self.g.m.advance(1)
+        starts=[e['payload']['scope'] for e in self.store.get_events(self.g.m.world_id)
+                if e['event_type']=='internal_staff_task_started']
+        self.assertEqual(starts,['dept_security','dept_research'])
+
+    def test_manual_department_priority_overrides_goal_priority(self):
+        self.g.m.hire('wu',0,'hire-wu')
+        self.g.m.appoint('wu','dept_research')
+        self.staff.enroll('wu','dept_research','analysis',2)
+        self.g.m.hire('hammond',0,'hire-hammond')
+        self.g.m.appoint('hammond','dept_security')
+        self.staff.enroll('hammond','dept_security','operations',2)
+        DepartmentPlans(self.g).propose(Model(),'dept_research')
+        DepartmentPlans(self.g).propose(Model(),'dept_security')
+        OrganizationScheduler(self.g).set_enabled(True)
+        self.optimizer.set_enabled(True)
+        self.handoff.set_priority('dept_research',5)
+        self.g.m.advance(1)
+        starts=[e['payload']['scope'] for e in self.store.get_events(self.g.m.world_id)
+                if e['event_type']=='internal_staff_task_started']
+        self.assertEqual(starts,['dept_research','dept_security'])
+
     def test_scheduler_off_blocks_readonly_recommendation(self):
         self.g.m.hire('wu',0,'hire-wu')
         self.g.m.appoint('wu','dept_research')
