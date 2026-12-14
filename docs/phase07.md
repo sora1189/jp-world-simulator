@@ -529,3 +529,13 @@ py -X utf8 -u verify_phase07_14.py
 ```
 
 期待ログ：`Ran 477 tests`、`OK`、`[PASS] Phase 07-14 acceptance: 477 tests passed.`。ログ確認までは**GitHub実装済み、07-14は受入れ検証待ち**とする。既存ゲームの本番用SQLiteセーブやGemini APIをこの検証では使用しない。長期ストレスの物理事故・外部社会AI・恐竜孵化・独立ワールド複製は07-14の対象外であり、次のPhase 08以降の設計対象として区別する。Phase 07の完全完了判断は、当初構想のうち未実装の自律世界機能が残る点を明示したうえで行う。
+
+### 07-14 初回Windows受入れ・失敗1件の調査と修正（2026-12-14 JST）
+
+自宅Windows `C:\Users\suzuk\OneDrive\デスクトップ\趣味\jpsim` で `git pull --ff-only` が `baf2e2b..ed1575a` に更新し、`py -X utf8 -u verify_phase07_14.py` を実行。**477件・11.763秒、失敗1、エラー0**。失敗は `test_world_audit.WorldAuditTests.test_persistence_and_continuation_after_reopen` の最終比較（期待値`prioritize_review`、実際`None`）。
+
+原因はテストが `CausalHistory.status()['arcs'][0]` を固定参照していたこと。`status()` は新しいArcから列挙するため、保存再開後に15ゲーム日進行すると「設備点検期限」による新規Arcが先頭に追加される。期待した`security_coverage_gap/ingen/occurrence=1`と異なるArcを検査していた。**現時点で、この失敗が選択履歴の保存破損を示す証拠はない**。
+
+修正：`tests/test_world_audit.py` の当該1件のみ、`(rule_id, subject_id, occurrence)`で監査対象Arcを固定検索し、保存前・DB再オープン直後・15ゲーム日追加進行後の全3時点で`choice='prioritize_review'`と同一`choice_event_id`の永続性を検証。さらに後から新しい`maintenance_review_due`が発生することを明示的に検査。ゲーム本体コードの動作・セーブ形式・世界台帳・本番データは変更しない。
+
+テスト修正はGitHub開発ブランチに保存済み。**477件再検証は未実施**で、正式受入れは保留。自宅Windowsでは `git pull --ff-only` → `py -X utf8 -u verify_phase07_14.py` で再確認する。
