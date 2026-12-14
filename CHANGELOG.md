@@ -1,4 +1,12 @@
 # Changelog
+## Phase 07-14 — 2026-12-14 JST (implementation, pending acceptance)
+
+Added world-scoped, read-only integrity audit (jp_core/world_audit.py), available via game CLI /world-audit. Detects invalid finance/inventory/project capacity, duplicate daily cycles, future events, broken causal references (including cross-world references), and inconsistent causal arc roots/resolutions/choices. Added 25 temporary/in-memory stress and regression tests including 365-day deterministic progression, split-vs-single runs, SQLite restart, multi-world isolation and atomic rollback after injected hook failures. Full regression target 477, offline. No automatic fixes, AI requests or gameplay-save access. Main not modified.
+
+## Phase 07-13 — 2026-12-14 JST (accepted)
+
+User verified full Windows run py -X utf8 -u verify_phase07_13.py: **452/452 tests passed, 10.793 seconds**, no failures or errors. Event-chain and executive-decision-history foundation accepted within its documented scope; physical accidents and playable world forks remain pending.
+
 ## Phase 07-13 — 2026-12-14 JST (implementation, pending acceptance)
 
 Added an independent, default-off, world-scoped causal history engine (jp_core/causal_history.py) that consumes real Phase 07-12 incident-opened/resolved event IDs, derives bounded review implications, records two-day review due transitions, links closures to authentic resolution events, and separates repeated incident occurrences. Recorded human-selected `monitor` / `prioritize_review` narrative paths are idempotent and immutable; no money, personnel, research or facility operations occur. Counterfactual paths are read-only previews, not playable world forks. CLI commands `/causal-history`, `/causal-on`, `/causal-off`, `/causal-timeline`, `/causal-paths`, and `/causal-choose` require the existing authority/context checks and confirmation for mutations. 29 offline tests added, planned full regression 452; Windows acceptance pending. Stable main unchanged.
