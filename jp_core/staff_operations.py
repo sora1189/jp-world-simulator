@@ -185,7 +185,11 @@ class StaffOperations:
         rows = self._rows()
         result = [r for r in rows if scope is None or r['scope']==scope]
         result.sort(key=lambda r:(r['started_date'],r['scope'],r['step_id']),reverse=True)
+        from .staff_handoff import StaffHandoff
+        handoff=StaffHandoff(self.g)
         return [{**r,'percent':100*r['progress_units']//r['required_units'],
+                 'owner_id':handoff.owner(r),
+                 'temporarily_assigned':handoff.owner(r)!=r['person_id'],
                  'work_type':'internal_plan_documentation',
                  'external_work_executed':False} for r in result[:limit]]
 
@@ -259,7 +263,9 @@ class StaffOperations:
                       'completed':[],'cancelled':[],'action_executed':False,'api_calls':0}
             from .project_staffing import assignments, available_slots
             from .staff_wellbeing import StaffWellbeing
+            from .staff_handoff import StaffHandoff
             wellbeing=StaffWellbeing(self.g)
+            handoff=StaffHandoff(self.g)
             project_people = {r['person_id'] for r in assignments(self.g.m)}
             busy = {r['person_id'] for r in rows if r['status']=='running'} | project_people
             # Process only departments with registered staff or open tasks.
@@ -267,8 +273,8 @@ class StaffOperations:
             relevant = {m['scope'] for m in members} | {
                 r['scope'] for r in rows if r['status']=='running'
             }
-            for scope in CATALOG:
-                if scope == 'ingen' or scope not in relevant:
+            for scope in handoff.ordered_scopes():
+                if scope not in relevant:
                     continue
                 current = self.plans.current(scope)
                 eligible = (current is not None and not current['stale']
@@ -296,11 +302,19 @@ class StaffOperations:
                                                      'step_id':task['step_id']})
                         busy.discard(task['person_id'])
                         continue
-                    # Weekends, approved leave and fatigue recovery pause
-                    # the existing assignment rather than cancelling it.
-                    if not wellbeing.status_for(task['person_id'],day)['can_work']:
+                    # 07-09: on absence, a qualified free colleague in
+                    # the same department may cover the internal document.
+                    # The original owner returns when next available.
+                    worker,transition=handoff.consider(
+                        task,members,entities,busy,wellbeing,day)
+                    if transition:
+                        busy.discard(task['person_id'])
+                        busy.add(worker)
+                        task['person_id']=worker
+                        result.setdefault('handed_off',[]).append(transition)
+                    if not wellbeing.status_for(worker,day)['can_work']:
                         continue
-                    member = next(m for m in members if m['person_id']==task['person_id'])
+                    member = next(m for m in members if m['person_id']==worker)
                     # Skills are explicitly recorded gameplay ratings, not AI opinions.
                     rate = (1 + (member['level']-1)//2
                             if member['skill']==task['skill'] else 1)
