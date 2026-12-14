@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-10 — 2026-12-14 JST (implemented, Windows acceptance pending)
+
+Added explicitly captured and world-scoped dinosaur welfare warning case ledger. Open/acknowledged/resolved cases are auditable and assigned to named active InGen employees. Active duplicates are disallowed; resolution requires the currently observed flag to have disappeared, while recurrence opens a fresh case. No automatic warning collection, feeding, treatment, health changes, dinosaur movement, or expense. 17 new offline tests, 724 total pending. Main unchanged.
+
+## Phase 08-09 — 2026-12-14 JST (accepted)
+
+User verified `py -X utf8 -u verify_phase08_09.py`: **707/707 tests passed in 13.817 seconds**, zero errors/failures. Read-only dinosaur care screening accepted within scope.
+
 ## Phase 08-09 — 2026-12-14 JST (implemented, Windows acceptance pending)
 
 Read-only per-dinosaur welfare attention list based on existing health reports, paid feed inventory, feeding recency and active quarantine facility. Provisional configurable 7-game-day feed-record review threshold; never diagnoses malnutrition, starvation or health risk automatically, and never changes animal states, inventory or funds. 18 new offline tests, 707 total pending. Main unchanged.
