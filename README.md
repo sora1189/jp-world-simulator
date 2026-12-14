@@ -30,7 +30,7 @@
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_21.py
+py -X utf8 -u verify_phase08_22.py
 ```
 
 既存829件＋新規22件で**合計851件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
@@ -138,3 +138,6 @@ Phase08-18 Windows 904/904 PASS in 18.966 seconds. Nonfatal predator/prey pressu
 
 ### Phase 08-21
 08-20 Windows 956/956 PASS, 21.674s. Temperament and group hierarchy now influence daily stress responses to socializing, agitated behavior, exploring, searching for food and competition. /dinosaur-social. 25 tests added, 981 expected, Windows acceptance pending.
+
+### Phase 08-22
+08-21 Windows 981/981 PASS in 22.453s. Staff-attested individual daily observations and nonbinding management review suggestions. /dinosaur-observations. 26 tests added, expected total 1007. Windows acceptance pending.

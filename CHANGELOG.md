@@ -1,3 +1,6 @@
+## Phase 08-22 — staff observations (pending)
+08-21 Windows 981/981 PASS (22.453s). Per-animal staff observation logs and suggestions without new spending, clinical diagnosis or unauthorized action. 26 new tests, 1007 expected.
+
 ## Phase 08-21 — social behavior and temperament integration (pending)
 08-20 Windows 956/956 PASS (21.674s). Added deterministic stress modulation from individual temperament, hierarchy and observed daily behavior, separate from treatment and feeding. 25 additional tests; 981 expected.
 
