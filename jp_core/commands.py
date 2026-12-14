@@ -82,6 +82,12 @@ class AtomicManagement(Management):
             OrganizationScheduler(CommandGateway(self.store,self.world_id)).tick()
             from .staff_operations import StaffOperations
             StaffOperations(CommandGateway(self.store,self.world_id)).tick()
+        # Phase 07-12 is independent of the optional organization scheduler.
+        # Enabled incidents observe the committed day's authoritative state,
+        # still within this same advance transaction for atomic rollback.
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='world_incident_config'").fetchone():
+            from .world_incidents import WorldIncidents
+            WorldIncidents(CommandGateway(self.store,self.world_id)).tick()
 
 
 class CommandGateway:
