@@ -249,3 +249,23 @@ class TestStaffOperations(unittest.TestCase):
                          new['ingen']['state']['inventory'])
         self.assertLess(self.g.context()['cash_cents'],money)  # Existing payroll only.
         self.assertEqual(len(self.ops.completed_reports()),1)
+
+    def test_prefer_matching_skill_over_unmatched_higher_level(self):
+        self.setup_research()
+        self.g.m.hire('hammond',0,'hammond')
+        self.ops.enroll('wu','dept_research','technical',5)
+        self.ops.enroll('hammond','dept_research','analysis',1)
+        self.scheduler.set_enabled(True)
+        self.g.m.advance(1)
+        self.assertEqual(self.ops.tasks()[0]['person_id'],'hammond')
+        self.assertEqual(self.ops.tasks()[0]['skill'],'analysis')
+
+    def test_unmatched_skill_can_help_but_uses_baseline_rate(self):
+        self.setup_research()
+        self.ops.enroll('wu','dept_research','technical',5)
+        self.scheduler.set_enabled(True)
+        self.g.m.advance(3)
+        task=self.ops.tasks()[0]
+        self.assertEqual(task['status'],'running')
+        self.assertEqual(task['progress_units'],2)
+        self.assertEqual(task['skill'],'analysis')
