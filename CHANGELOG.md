@@ -1,3 +1,6 @@
+## Phase 08-24 — care case work plans (pending acceptance)
+08-23 Windows accepted 1031/1031 (20.935s). Staff/department/site-bound administrative planning, attendance readiness, deadline priority and blocking diagnostics. 24 new tests, 1055 expected.
+
 ## Phase 08-23 — animal care case workflow (pending)
 08-22 Windows 1007/1007 PASS (22.658s). Staff-observation-triggered administrative cases, no automatic clinical interventions. 24 new tests; 1031 expected.
 
