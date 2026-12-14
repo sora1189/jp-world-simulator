@@ -10,6 +10,7 @@ from .organization_goals import CATALOG, OrganizationGoals
 from .department_plans import DepartmentPlans
 from .department_requests import DepartmentRequests
 from .budget_requests import BudgetRequests
+from .department_desk_work import DepartmentDeskWork
 
 INTERVAL_DAYS = 7
 MAX_INBOX = 100
@@ -137,6 +138,17 @@ class OrganizationScheduler:
                           'priority':priority, 'reference':item['request_id'],
                           'review_only':True})
 
+        # Only active, unreviewed draft outlines belong in the executive inbox.
+        for row in DepartmentDeskWork(self.g).list(limit=100):
+            if row['state'] != 'draft_prepared':
+                continue
+            current = plans.current(row['scope'])
+            if not current or current['stale'] or current['plan_id'] != row['plan_id']:
+                continue
+            items.append({'category':'department_draft_review','scope':row['scope'],
+                          'priority':55,'reference':row['plan_id']+':'+row['step_id'],
+                          'review_only':True})
+
         items.sort(key=lambda x: (-x['priority'],x['scope'],x['category'],x['reference']))
         return {'game_date':self.g.context()['date'], 'total':len(items),
                 'items':items[:limit], 'truncated':len(items)>limit,
@@ -151,6 +163,8 @@ class OrganizationScheduler:
                 return {'status':'disabled',**self.status()}
             if now < row['next_review_date']:
                 return {'status':'not_due',**self.status()}
+            # Draft internal work is part of the same weekly cycle.
+            desk = DepartmentDeskWork(self.g).tick()
             inbox = self.inbox(MAX_INBOX)
             # Date-based interval; coalesce missed cycles into a single review.
             next_due = (date.fromisoformat(now)+timedelta(days=INTERVAL_DAYS)).isoformat()
@@ -162,6 +176,8 @@ class OrganizationScheduler:
                 'scheduled_for':row['next_review_date'],
                 'reviewed_at':now, 'inbox_count':inbox['total'],
                 'items':inbox['items'], 'truncated':inbox['truncated'],
+                'desk_drafts_prepared':desk['drafts_prepared'],
+                'desk_drafts_cancelled':desk['drafts_cancelled'],
                 'api_calls':0, 'action_executed':False,
             })
             return {'status':'reviewed', 'inbox_count':inbox['total'],
