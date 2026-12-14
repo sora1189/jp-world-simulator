@@ -186,3 +186,15 @@ CLIを4種追加：`/budget-preview 部門ID`、`/budget-submit 部門ID`（確�
 ユーザーのWindows PowerShellで `Ran 258 tests in 7.539s / OK`（既存246＋新規12）を確認。`jp_org_test.db` を `jp_org_test_before_0703E.db` にバックアップしてゲーム内世界線 `2ae1c535-d859-4fd7-b130-8fceb5cc8a10`、1985-06-06でオフラインCLIを実行。`/budget-preview dept_research` が研究部門責任者ウーの計画 `9fb81a11945d41c0beb3465a050d1d49` から配列解析研究資材270個分 `$27,000`（`estimated_cost_cents=2700000`）を表示。事前残高は `852120834` cents、`affordable_at_preview=true`。`/budget-submit dept_research` に yes で提出し、イベント279、要求ID `07ea6b5cf96a45b291295b562600fb5b`、状態pendingを履歴で確認。
 
 最初の2回はCLIに文字列 `要求ID` をそのまま入力して拒否され、有効な要求状態は未変更。正しいIDを使った `/budget-decision 07ea6b5cf96a45b291295b562600fb5b approve 研究資材調達の予算要求を承認` に対し、yes入力後 `status=approved`、`action_executed=false`、`reservation_cents=0` を確認。`/budget-requests` にイベント280、`actor_id=player`、承認理由を含む判断履歴が反映。予算承認は支出や購入ではなく、別の明示的な承認経路を維持。07-03E受入れ完了。次工程07-03F組織活動総合検証。main変更なし。
+
+## 07-03F — 組織活動の総合検証（2026-12-14 JST）
+
+07-03EはユーザーのWindows環境で258/258件（7.539秒）成功。研究資材270個・$27,000の予算要求（イベント279、ID `07ea6b5cf96a45b291295b562600fb5b`）を経営者が承認し、イベント280で `approved`、`action_executed=false`、`reservation_cents=0` を確認。資金移動・購入は未実行。
+
+### 07-03Fの実装と受入れ基準
+
+新規 `tests/test_phase07_integration.py` に8件の独立したオフライン統合テストを追加。1) 07-03Aの組織目標・07-03Bの部門計画・07-03Cの作業担当候補・07-03Dの部門間連携・07-03Eの予算提出/承認を同じ一時世界線で順番に処理し、業務・資金・在庫・世界スナップショットが変わらないことを確認、2) 財務部門責任者不在から任命後の依頼受諾、3) 研究責任者交代による旧計画・担当候補・依頼・予算判断の失効、4) 正式部門ノートによる再計画の必要性、5) 現金残高不足での予算承認拒否、6) 二重提出・二重決定防止、7) 複数世界線の履歴隔離および同一条件で0 APIの再提案、8) SQLite再起動と1日経過後も記録が維持されることをチェック。ユニットテストのカウントは258+8＝**266件予定**。
+
+追加した `verify_phase07_03f.py` はこの8件だけを個別に実行する専用ランナー。**Gemini API・ネットワーク・本番セーブDBへのアクセスなし**。すべてメモリまたはOSの一時ディレクトリに作成したテスト世界線を使用。現行の07-03A〜EのモデルやCLI実装の変更はなく、既存ユーザーの `jp_org_test.db` は触らない。実Gemini生成を改めて行わないのは、07-03A/07-03Bでそれぞれ実接続検証済みであり、今回の焦点を部門横断の権限と状態整合性に限定するため。
+
+PowerShell：`python -X utf8 -u -m unittest discover -s tests` で266件を確認し、`python -X utf8 -u verify_phase07_03f.py` で8件専用結果を確認。**2026-12-14時点では新しいテストのWindowsローカル実行結果は未受領**。全件合格後に07-03Fおよび07-03全体を受入れ、次工程07-04へ進む。main未変更。
