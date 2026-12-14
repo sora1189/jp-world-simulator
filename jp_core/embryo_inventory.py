@@ -124,6 +124,14 @@ class EmbryoInventory:
                       if x['embryo_id']==embryo_id),None)
             if old is None:
                 raise ValueError('胚記録が存在しません。')
+            # 08-07: a hatched embryo remains as provenance in the old
+            # incubation ledger, but cannot be reused or altered.
+            has_hatches=self.m.conn.execute("""SELECT 1 FROM sqlite_master
+                WHERE type='table' AND name='dinosaur_hatch_records'""").fetchone()
+            if has_hatches and self.m.conn.execute("""SELECT 1 FROM
+                dinosaur_hatch_records WHERE world_id=? AND embryo_id=?""",
+                (self.m.world_id,embryo_id)).fetchone():
+                raise ValueError('孵化記録済みの胚は再遷移できません。')
             if target==old['state']:
                 return {'status':'unchanged','embryo_id':embryo_id,
                         'action_executed':False}
