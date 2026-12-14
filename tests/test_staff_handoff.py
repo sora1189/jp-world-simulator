@@ -177,6 +177,17 @@ class StaffHandoffTest(unittest.TestCase):
         self.assertEqual(self.ops.tasks()[0]['person_id'],'wu')
         self.assertEqual(self.ops.tasks()[0]['progress_units'],0)
 
+    def test_original_owner_is_not_recruited_into_project_during_handoff(self):
+        self.setup_owner_wu()
+        self.wb.request_leave('wu','1985-01-03','1985-01-03')
+        self.g.m.advance(1)
+        self.assertEqual(self.ops.tasks()[0]['person_id'],'hammond')
+        self.g.m.start_project('research_specimen',9,1000,1)
+        self.assertEqual(assignments(self.g.m),[])
+        self.g.m.advance(1)
+        self.assertEqual(self.ops.tasks()[0]['person_id'],'wu')
+        self.assertEqual(self.ops.tasks()[0]['progress_units'],2)
+
     def test_handoff_off_during_substitute_does_not_force_return(self):
         self.setup_owner_wu()
         self.wb.request_leave('wu','1985-01-03','1985-01-03')
