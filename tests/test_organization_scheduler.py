@@ -123,8 +123,8 @@ class OrganizationSchedulerTest(unittest.TestCase):
         categories = [x['category'] for x in self.scheduler.inbox()['items']]
         self.assertIn('department_plan_review', categories)
         self.assertIn('budget_recheck', categories)
-        # Recipient has no head so pending coordination remains a waiting notification.
-        self.assertIn('coordination_waiting_for_head', categories)
+        # A stale source takes priority over the recipient's missing head.
+        self.assertIn('coordination_recheck', categories)
 
     def test_reject_invalid_controls_and_limits(self):
         for value in (None, 1, 'yes'):
