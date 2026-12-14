@@ -38,6 +38,7 @@ from jp_core.embryo_batches import EmbryoBatches
 from jp_core.embryo_inventory import EmbryoInventory
 from jp_core.dinosaur_lifecycle import DinosaurLifecycle
 from jp_core.dinosaur_care import DinosaurCare
+from jp_core.dinosaur_welfare import DinosaurWelfare
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -101,6 +102,7 @@ def main():
         embryo_inventory=EmbryoInventory(gateway)
         dinosaur_lifecycle=DinosaurLifecycle(gateway)
         dinosaur_care=DinosaurCare(gateway)
+        dinosaur_welfare=DinosaurWelfare(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -248,6 +250,16 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/dinosaur-welfare' or text.startswith('/dinosaur-welfare '):
+                    parts=text.split()
+                    if len(parts)>3:
+                        print('使い方: /dinosaur-welfare [nublar|sorna] [餌記録確認間隔1～365ゲーム日]')
+                    else:
+                        site=parts[1] if len(parts)>=2 else None
+                        days=int(parts[2]) if len(parts)==3 else 7
+                        print(json.dumps(dinosaur_welfare.review(site,days),
+                                         ensure_ascii=False,indent=2))
                     continue
                 if text=='/dinosaur-care' or text.startswith('/dinosaur-care '):
                     parts=text.split()
