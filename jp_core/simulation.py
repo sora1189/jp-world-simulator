@@ -222,6 +222,8 @@ class Simulation:
                     daily_care(self, next_day, care_busy)
                     from .feed_procurement import daily_procurement
                     daily_procurement(self, next_day, care_busy)
+                    from .veterinary import daily_veterinary
+                    daily_veterinary(self, next_day, care_busy)
                     completed += 1
                     if finished:
                         stop = "project_completed"

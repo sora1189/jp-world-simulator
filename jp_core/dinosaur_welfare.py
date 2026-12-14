@@ -45,6 +45,8 @@ class DinosaurWelfare:
                 issues.append('physical_condition_critical')
             elif state.get('physical_condition',100)<65:
                 issues.append('physical_condition_low')
+            if state.get('illness_load',0)>=40:
+                issues.append('simulated_illness_load_high')
             if state.get('nutrition',100)<50:
                 issues.append('nutrition_low')
             if state.get('hunger',0)>=70:
@@ -107,6 +109,6 @@ class DinosaurWelfare:
             'interpretation':'provisional_record_review_not_dietary_or_medical_assessment',
             'auto_feeding':False,'auto_treatment':False,
             'auto_health_change':True,
-            'clinical_health_record_automatically_changed':False,'auto_starvation':False,
+            'clinical_health_record_automatically_changed':False,'auto_starvation':True,
             'auto_enclosure_release':False,
             'action_executed':False,'read_only':True,'api_calls':0}

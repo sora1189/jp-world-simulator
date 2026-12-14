@@ -129,7 +129,7 @@ class WelfareTests(unittest.TestCase):
         self.assertEqual(r['flags'],[])
         self.assertEqual(r['attention'],'observed_no_flag')
         self.assertFalse(r['biological_needs_verified'])
-        self.assertFalse(self.welfare.review()['auto_starvation'])
+        self.assertTrue(self.welfare.review()['auto_starvation'])
 
     def test_invalid_days_rejected(self):
         for x in (0,-1,366,True,None,'7'):

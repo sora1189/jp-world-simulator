@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 08-16 — veterinary care and survival (acceptance pending)
+
+Game veterinary appointments, paid generic supplies, disease pressure, examination, treatment and registered-animal mortality with atomic population counts. 22 new tests, 851 expected. No real medical model.
+
+## Phase 08-15 — regression accepted
+
+Windows at 1d31686: 829/829 PASS in 18.346 seconds using older 08-13 discovery script; dedicated 08-15 banner not verified.
+
+
 ## Phase 08-15 — budgeted feed procurement (acceptance pending)
 
 Explicit feed purchasing budgets, stock coverage targets, paid orders and delayed deliveries; logistics head availability and pending inventory accounted for. 22 tests added; 829 expected. Veterinary treatment deferred.

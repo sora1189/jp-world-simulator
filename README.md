@@ -1,4 +1,4 @@
-# JP World Simulator — v0.0.7-alpha / Phase 08-15
+# JP World Simulator — v0.0.7-alpha / Phase 08-16
 
 非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリ中心。
 
@@ -22,17 +22,18 @@
 - **Phase 08-12：正式受入れ済み（763/763件 PASS、14.661秒）**。区画の種・定員・担当者設定と承認付きゲーム内移送、帰還、収容条件の失効警告。物理安全認定・開園・自動移送なし。
 - **Phase 08-13：正式受入れ済み（785/785件 PASS、24.029秒）**。標準の日次恐竜生態計算。種別成長・給餌量・空腹・栄養・ストレス・身体状態を連動。自動死亡なし。
 - **Phase 08-14：正式受入れ済み（807/807件 PASS、20.072秒）**。飼育部門の担当島・勤務・人員枠・有料餌在庫に基づく自動給餌と日次報告。自動購入・治療なし。
-- **Phase 08-15：実装済み・受入れ待ち**。承認残予算内の飼料発注・会計支出・配送中在庫・到着処理。獣医療・輸送経路は後続。
+- **Phase 08-15：全829件回帰合格（18.346秒、旧08-13検証スクリプトで全件自動検出）**。承認残予算内の飼料発注・会計支出・配送中在庫・到着処理。獣医療・輸送経路は後続。
+- **Phase 08-16：実装済み・受入れ待ち**。獣医配置・有料医療資材・疾病負荷・治療・登録個体の死亡と個体数整合。
 - [docs/phase07.md](docs/phase07.md) に07系統、[docs/phase08.md](docs/phase08.md) に08系統の範囲と制限を記録。
 
 **Windows新PCの一括オフライン受入れ試験**
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_15.py
+py -X utf8 -u verify_phase08_16.py
 ```
 
-既存807件＋新規22件で**合計829件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
+既存829件＋新規22件で**合計851件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
 
 **ゲーム内CLI**（CMDではなく `executive.py` の `指示>` に入力）：
 
@@ -78,6 +79,9 @@ py -X utf8 -u verify_phase08_15.py
 /welfare-capture nublar 7
 /welfare-decision 1 acknowledge wu 対応調査を指示
 /dinosaur-biology
+/veterinary
+/vet-assign wu nublar
+/vet-supply-buy nublar 10 100 medical-001
 /feed-procurement
 /feed-policy nublar meat 14 100 100000 2
 /care-staff

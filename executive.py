@@ -45,6 +45,7 @@ from jp_core.paddock_operations import PaddockOperations
 from jp_core.dinosaur_biology import report as biology_report
 from jp_core.autonomous_care import assign_site as care_assign_site, report as care_staff_report
 from jp_core.feed_procurement import configure as feed_policy, report as feed_procurement_report
+from jp_core.veterinary import assign_vet, purchase as vet_purchase, report as vet_report
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -259,6 +260,27 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/veterinary':
+                    print(json.dumps(vet_report(gateway),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/vet-assign '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /vet-assign 職員ID nublar|sorna')
+                    elif input('ゲーム内獣医職への任命を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(assign_vet(gateway,parts[1],parts[2]),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text.startswith('/vet-supply-buy '):
+                    parts=text.split()
+                    if len(parts)!=5:
+                        print('使い方: /vet-supply-buy 島 数量 単価セント 伝票番号')
+                    elif input('医療資材の購入を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(vet_purchase(gateway,parts[1],int(parts[2]),int(parts[3]),parts[4]),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
                     continue
                 if text=='/feed-procurement':
                     print(json.dumps(feed_procurement_report(gateway),ensure_ascii=False,indent=2))

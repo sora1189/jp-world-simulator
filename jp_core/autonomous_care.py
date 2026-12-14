@@ -110,11 +110,13 @@ def daily_care(m, day, previously_busy=()):
                            'internal_staff_task_completed')""",(m.world_id,day)):
         busy.add(json.loads(r['payload_json']).get('person_id'))
     wellbeing = StaffWellbeing(type('WorldGateway',(),{'m':m})())
+    from .veterinary import vets
+    vet_ids={v['person_id'] for v in vets(m)}
     staff = []
     if _department_ready(es):
         for member in _roster(m):
             pid = member['person_id']
-            if (_employee(es,pid) and pid not in busy and wellbeing.status_for(pid,day)['can_work']
+            if (_employee(es,pid) and pid not in vet_ids and pid not in busy and wellbeing.status_for(pid,day)['can_work']
                 and not any(e['entity_type']=='organization' and e['entity_id']!='dept_care'
                     and e['definition'].get('parent_id')=='ingen'
                     and e['state'].get('head_id')==pid for e in es.values())):

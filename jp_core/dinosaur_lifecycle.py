@@ -166,6 +166,8 @@ class DinosaurLifecycle:
             dinosaur['state']['health']=health
             if health=='deceased':
                 dinosaur['state']['alive']=False
+                dinosaur['state']['death_date']=day
+                dinosaur['state']['death_cause']='executive_attestation'
                 species=entities.get(dinosaur['definition'].get('species_id'))
                 company=entities['ingen']
                 if (not species or species['entity_type']!='species'

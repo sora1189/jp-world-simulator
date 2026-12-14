@@ -29,7 +29,8 @@ def initial_state(day):
             'growth_percent': 0, 'life_stage': 'hatchling',
             'hunger': 0, 'nutrition': 100, 'stress': 0,
             'physical_condition': 100, 'biology_last_day': day,
-            'biology_profile': 'game_balance_v1'}
+            'biology_profile': 'game_balance_v1', 'illness_load': 0,
+            'zero_condition_days': 0}
 
 
 def clamp(n):
@@ -130,4 +131,4 @@ def report(gateway):
              e['definition'].get('species_id'), DEFAULT_PROFILE)}
         for e in sorted(entities.values(), key=lambda x:x['entity_id'])
         if e['entity_type']=='dinosaur'], 'game_balance_only': True,
-        'automatic_death': False, 'read_only': True, 'api_calls': 0}
+        'automatic_death': True, 'read_only': True, 'api_calls': 0}
