@@ -254,3 +254,23 @@ class StaffWellbeingTest(unittest.TestCase):
             self.w.attendance_history('')
         with self.assertRaises(ValueError):
             self.w.status('none')
+
+    def test_leave_on_first_project_day_preserves_anonymous_slot(self):
+        self.staff(level=5)
+        self.w.set_enabled(True)
+        self.w.request_leave('wu','1985-01-02','1985-01-02')
+        self.start(days=8,slots=1)
+        report=project_report(self.g,'research_specimen')[0]
+        self.assertEqual(report['named_staff'],[])
+        self.assertEqual(report['anonymous_slots'],1)
+        self.g.m.advance(1)
+        self.assertEqual(project_report(self.g,'research_specimen')[0]['effective_work_units'],1)
+
+    def test_high_fatigue_on_first_project_day_does_not_reserve(self):
+        self.staff(level=5)
+        self.w.set_enabled(True)
+        self.g.m.conn.execute("""INSERT INTO staff_wellbeing_state VALUES(?,?,?,?)""",
+                              (self.g.m.world_id,'wu',90,'1985-01-01'))
+        self.start(days=8,slots=1)
+        self.assertEqual(project_report(self.g,'research_specimen')[0]['named_staff'],[])
+        self.assertEqual(project_report(self.g,'research_specimen')[0]['anonymous_slots'],1)
