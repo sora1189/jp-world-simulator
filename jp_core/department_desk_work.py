@@ -20,7 +20,7 @@ class DepartmentDeskWork:
             world_id TEXT NOT NULL REFERENCES worlds(world_id) ON DELETE CASCADE,
             plan_id TEXT NOT NULL, step_id TEXT NOT NULL,
             scope TEXT NOT NULL, head_id TEXT NOT NULL,
-            state TEXT NOT NULL CHECK(state IN ('draft_prepared','cancelled')),
+            state TEXT NOT NULL CHECK(state IN ('draft_prepared','reviewed','cancelled')),
             prepared_date TEXT NOT NULL, payload_json TEXT NOT NULL,
             PRIMARY KEY(world_id,plan_id,step_id)
         )""")
@@ -48,6 +48,29 @@ class DepartmentDeskWork:
             rows = [row for row in rows if row['scope']==scope]
         rows.sort(key=lambda x:(x['prepared_date'],x['scope'],x['step_id']), reverse=True)
         return rows[:limit]
+
+    def acknowledge(self, plan_id, step_id):
+        """Executive acknowledges a document outline, NOT the underlying work."""
+        if type(plan_id) is not str or not plan_id or type(step_id) is not str:
+            raise ValueError('Invalid desk draft identifier')
+        with self.g.m.transaction():
+            self.g.context()
+            row = next((r for r in self._rows()
+                        if r['plan_id']==plan_id and r['step_id']==step_id), None)
+            if row is None or row['state'] != 'draft_prepared':
+                raise ValueError('確認可能な下書きがありません。')
+            current = self.plans.current(row['scope'])
+            if (not current or current['stale'] or current['plan_id'] != plan_id
+                    or current['head_id'] != row['head_id']):
+                raise ValueError('元の計画が有効ではありません。')
+            self.g.m.conn.execute("""UPDATE department_desk_work SET state='reviewed'
+                WHERE world_id=? AND plan_id=? AND step_id=?""",
+                (self.g.m.world_id,plan_id,step_id))
+            self.g.m.event(self.g.context()['date'],'department_desk_reviewed',{
+                'plan_id':plan_id,'step_id':step_id,'scope':row['scope'],
+                'work_completed':False,'action_executed':False})
+            return {'status':'reviewed','plan_id':plan_id,'step_id':step_id,
+                    'work_completed':False,'action_executed':False}
 
     def tick(self):
         """Called once at scheduled weekly review, exactly one new draft per head."""
