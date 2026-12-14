@@ -180,3 +180,9 @@ CLIを4種追加：`/budget-preview 部門ID`、`/budget-submit 部門ID`（確�
 ### テスト・受入れ条件
 
 `tests/test_budget_requests.py` に12件追加。未任命・無計画拒否、既存の研究費用根拠、非支出の提出/承認、却下/二重判断防止、同一要求の重複防止、金額未定義の草案拒否、計画・責任者変化時の失効、残高不足時の承認拒否、入力改ざんと残高変更時の旧プレビュー拒否、世界線・入力検証、再起動・日付だけでの非失効を確認する。期待テスト総数**258件**（既存246件＋新規12件）。**新規コードのローカルPython実行と実ゲーム試験はまだ行っていない**。ユーザーのPowerShellでテストと承認／残高不変確認を実施してから受入れ判断する。main未変更。次は07-03F総合検証。
+
+### 07-03E 受入れ試験成功（2026-12-14 JST）
+
+ユーザーのWindows PowerShellで `Ran 258 tests in 7.539s / OK`（既存246＋新規12）を確認。`jp_org_test.db` を `jp_org_test_before_0703E.db` にバックアップしてゲーム内世界線 `2ae1c535-d859-4fd7-b130-8fceb5cc8a10`、1985-06-06でオフラインCLIを実行。`/budget-preview dept_research` が研究部門責任者ウーの計画 `9fb81a11945d41c0beb3465a050d1d49` から配列解析研究資材270個分 `$27,000`（`estimated_cost_cents=2700000`）を表示。事前残高は `852120834` cents、`affordable_at_preview=true`。`/budget-submit dept_research` に yes で提出し、イベント279、要求ID `07ea6b5cf96a45b291295b562600fb5b`、状態pendingを履歴で確認。
+
+最初の2回はCLIに文字列 `要求ID` をそのまま入力して拒否され、有効な要求状態は未変更。正しいIDを使った `/budget-decision 07ea6b5cf96a45b291295b562600fb5b approve 研究資材調達の予算要求を承認` に対し、yes入力後 `status=approved`、`action_executed=false`、`reservation_cents=0` を確認。`/budget-requests` にイベント280、`actor_id=player`、承認理由を含む判断履歴が反映。予算承認は支出や購入ではなく、別の明示的な承認経路を維持。07-03E受入れ完了。次工程07-03F組織活動総合検証。main変更なし。
