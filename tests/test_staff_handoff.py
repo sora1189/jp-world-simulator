@@ -11,7 +11,7 @@ from jp_core.staff_operations import StaffOperations
 from jp_core.staff_wellbeing import StaffWellbeing
 from jp_core.staff_handoff import StaffHandoff
 from jp_core.organization_scheduler import OrganizationScheduler
-from jp_core.project_staffing import assignments
+from jp_core.project_staffing import assignments, project_report
 
 
 class Model:
@@ -182,11 +182,25 @@ class StaffHandoffTest(unittest.TestCase):
         self.wb.request_leave('wu','1985-01-03','1985-01-03')
         self.g.m.advance(1)
         self.assertEqual(self.ops.tasks()[0]['person_id'],'hammond')
+        self.assertEqual(self.ops.tasks()[0]['progress_units'],1)
+        # A temporarily absent original owner still has reserved ownership
+        # and cannot be drafted into a newly started research project.
         self.g.m.start_project('research_specimen',9,1000,1)
         self.assertEqual(assignments(self.g.m),[])
         self.g.m.advance(1)
-        self.assertEqual(self.ops.tasks()[0]['person_id'],'wu')
-        self.assertEqual(self.ops.tasks()[0]['progress_units'],2)
+        # Starting research changes the department plan's options/signature.
+        # 07-06 deliberately cancels invalidated desk plans rather than
+        # restoring or continuing their now-stale work.
+        task=self.ops.tasks()[0]
+        self.assertEqual(task['status'],'cancelled')
+        self.assertEqual(task['person_id'],'hammond')
+        self.assertEqual(task['owner_id'],'wu')
+        self.assertEqual(task['progress_units'],1)
+        self.assertEqual(len(self.h.history()),1)
+        self.assertEqual(self.h.history()[0]['event_type'],
+                         'internal_staff_task_handed_off')
+        self.assertEqual(
+            project_report(self.g,'research_specimen')[0]['status'],'running')
 
     def test_handoff_off_during_substitute_does_not_force_return(self):
         self.setup_owner_wu()
