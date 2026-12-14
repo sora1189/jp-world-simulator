@@ -37,6 +37,7 @@ from jp_core.dino_research import DinoResearch
 from jp_core.embryo_batches import EmbryoBatches
 from jp_core.embryo_inventory import EmbryoInventory
 from jp_core.dinosaur_lifecycle import DinosaurLifecycle
+from jp_core.dinosaur_care import DinosaurCare
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -99,6 +100,7 @@ def main():
         embryo_batches=EmbryoBatches(gateway)
         embryo_inventory=EmbryoInventory(gateway)
         dinosaur_lifecycle=DinosaurLifecycle(gateway)
+        dinosaur_care=DinosaurCare(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -246,6 +248,54 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/dinosaur-care' or text.startswith('/dinosaur-care '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /dinosaur-care [nublar|sorna]')
+                    else:
+                        print(json.dumps(dinosaur_care.status(
+                            parts[1] if len(parts)==2 else None),
+                            ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dinosaur-feed-buy '):
+                    parts=text.split()
+                    if len(parts)!=6:
+                        print('使い方: /dinosaur-feed-buy nublar|sorna meat|plants|fish 数量 単価USDセント 取引参照')
+                    else:
+                        print('餌の購入はInGenの現金残高を減額し、指定島の在庫を増加させます。')
+                        if input('購入・支出を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(dinosaur_care.purchase(
+                                parts[1],parts[2],int(parts[3]),int(parts[4]),parts[5]),
+                                ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
+                    continue
+                if text.startswith('/dinosaur-feed '):
+                    parts=text.split(maxsplit=5)
+                    if len(parts)!=6:
+                        print('使い方: /dinosaur-feed 個体ID meat|plants|fish 数量 担当者ID 記録根拠')
+                    else:
+                        print('実ゲーム内の餌在庫を消費し給餌履歴を保存します。健康状態は自動変更しません。')
+                        if input('給餌と在庫消費を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(dinosaur_care.feed(
+                                parts[1],parts[2],int(parts[3]),parts[4],parts[5]),
+                                ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
+                    continue
+                if text.startswith('/dinosaur-quarantine '):
+                    parts=text.split(maxsplit=4)
+                    if len(parts)!=5:
+                        print('使い方: /dinosaur-quarantine 個体ID 移動先研究室ID 担当者ID 根拠')
+                    else:
+                        print('同じ島の稼働中研究室への隔離移送のみ許可。飼育囲いへの移送はできません。')
+                        if input('隔離研究室を変更しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(dinosaur_care.relocate_quarantine(
+                                parts[1],parts[2],parts[3],parts[4]),
+                                ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
                     continue
                 if text=='/dinosaurs' or text.startswith('/dinosaurs '):
                     parts=text.split()
