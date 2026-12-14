@@ -76,3 +76,29 @@ py -X utf8 -u verify_phase08_02.py
 ### Phase 08-02 正式受入れ完了（2026-12-14 JST）
 
 ユーザーが自宅Windowsにて `git pull --ff-only`（`ef68dc9..f684a1c` Fast-forward）後に `py -X utf8 -u verify_phase08_02.py` を実行し、**`Ran 532 tests in 11.987s` / `OK` / `[PASS] Phase 08-02 acceptance: 532 tests passed.`** を確認。532件合格、失敗・エラーともに0。前回11件の同一NameErrorを修正済み。08-02の計画電力・施設負荷・過負荷診断の実装スコープを正式受入れ完了。通電の実測・電気柵の実稼働・物理事故は未実装。ユーザー指定に従い確認を待たずに08-03へ進む。
+
+## Phase 08-03 — 囲い施設の点検履歴・電力と警備の連動チェック（2026-12-14 JST）
+
+前提：08-02はユーザーが自宅Windowsにて**532件/532件合格（11.987秒）**を確認して正式受入れ済み。今回の08-03は開発ブランチでGitHub実装済み・Windows受入れ未実施。mainは変更しない。
+
+### 実装範囲
+
+- `jp_core/containment.py`に`Containment`を追加。1985年の既存`raptor_pen`や`facility.definition.park_role='enclosure'`を持つ将来の囲い施設を、権威ある世界/施設状態から島ごとに読み取る。新規`containment_inspections`テーブルを**点検を明示登録した時にのみ**作成。未登録セーブの参照はデータベースを変更しない。
+- 点検項目は`barrier`（柵・障壁）、`gate`（ゲート）、`backup`（バックアップ）、`emergency_access`（緊急アクセス）の4種類。現役で生存しているInGen社員を担当者に指定し、結果`pass|fail`、自由記述の具体的な根拠を**経営者が明示的に確認した後**に記録する。同日に内容が全く同じものを繰り返しても二重登録しない。結果の変更は別の監査イベントに残す。申告はセーブデータ内の`containment_inspection_declared`イベントへ元情報を保存し、世界線ごとに完全分離される。
+- **有効期限は7ゲーム日（試験用ゲーム仮定）**。経過8日以上で点検結果が古くなる。点検担当者が退職/死亡/他組織へ移籍した場合も現行の確認根拠として使えない。点検が不合格、未登録、期限切れの場合は`missing_or_expired_checks`に明記。
+- 08-02の`PowerGrid.site()`から囲いごとの計画供給元と過負荷判定を取得。警備部門の有効なInGen所属責任者の有無と、囲いの`active`状態も照合。点検全4項目の適格な`pass`・電力**計画上の容量充足**・警備責任者・施設稼働がすべてそろった時だけ`planning_review_ready=True`（**次のレビューに進める条件がそろったこと**）とする。
+- **絶対的な安全境界**：たとえ`planning_review_ready=True`でも、`actual_fence_energized_verified=False`、`actual_containment_verified=False`、`animals_present_verified=False`、`animals_released=False`、`safety_approved=False`。点検は`self_reported`で、物理計測・現場工事・本当の電気柵作動・恐竜輸送・孵化・事故・収支変更・開園許可を意味しない。
+- ゲーム内CLI（`executive.py`の`指示>`）：`/containment-status`（2島のレポート）、`/containment-site nublar|sorna`、`/containment-inspect 囲いID barrier|gate|backup|emergency_access pass|fail 担当社員ID 点検根拠`（明示的なyes/はい確認を要求）。PowerGridと同じく、**設定記録は人間が確定し、AIは勝手に実行しない**。
+
+### テストと次工程
+
+- `tests/test_containment.py` **31件**：初期未知状態、未登録照会の非変更、島の分離、囲い以外・不正サイト/入力の拒否、現役社員制約、根拠文字列・失敗/合格、同日冪等と変更監査、7日有効/8日失効と新規更新、失職/死亡、電力/警備/囲いの未準備・過負荷・接続解除、全計画確認後も安全承認しない、世界線独立、SQLite再起動保存、経営者権限剥奪など。
+- **既存532件＋新規31件＝予定563件**。ユーザーが自宅Windowsで`verify_phase08_03.py`を実行し、`Ran 563 tests`/`OK`/`[PASS] Phase 08-03 acceptance: 563 tests passed.`を確認するまでは受入れ待ち。新規テストは一時・メモリ内データだけを使用し、実セーブとGeminiには触れない。
+
+```cmd
+cd /d "C:\Users\suzuk\OneDrive\デスクトップ\趣味\jpsim"
+git pull --ff-only
+py -X utf8 -u verify_phase08_03.py
+```
+
+次の候補は08-04で**研究結果／DNA段階と孵化前のプロジェクト管理**、08-05以降で**恐竜個体／給餌・健康・実際の柵・安全事件**を、許諾と施設・福祉確認を段階的に追加する。08-03では恐竜実個体や現実の物理故障は一切生成しない。
