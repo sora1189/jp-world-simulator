@@ -156,3 +156,9 @@ CLI追加：`/dept-request-preview 依頼元 依頼先 step-番号`, `/dept-requ
 ### 検証予定
 
 `tests/test_department_requests.py` に12件：計画なし拒否、データ漏洩防止、依頼先無責任者からの後日受諾、辞退と二重回答拒否、重複防止、元計画・元責任者の変更時失効、不正範囲・作業・回答拒否、改ざんプレビュー拒否、依頼送信前の責任者変更拒否、世界線分離・履歴制限、SQLite再起動・日付経過を確認。全テスト期待件数246件（234＋12）。**本ターンのローカルPython実行とゲーム内での実試験は未実施**。ユーザーのPowerShellで結果を取得してから受入れを判断。main未変更。
+
+### 07-03D 受入れ試験成功（2026-12-14 JST）
+
+ユーザーのPowerShellで `Ran 246 tests in 7.958s / OK` を確認（既存234件＋新規12件）。実データベース `jp_org_test.db` を `jp_org_test_before_0703D.db` にバックアップ後、世界線 `2ae1c535-d859-4fd7-b130-8fceb5cc8a10` でオフラインCLIを起動。ゲーム内1985-06-06に `/dept-request-preview dept_research dept_finance step-1` がウー（研究開発部）から財務部門への「不足している研究資材の調達リストを作成する」という依頼候補を表示。財務部門の責任者不在につき `recipient_head_id=null` / `delivery=awaiting_head` を正しく返した。
+
+`/dept-request-send dept_research dept_finance step-1` をユーザーがyesで承認し、`status=pending`、`request_id=2cfd5923f6aa47e1a8eb30e5f0420b03`、`action_executed=false` の保存結果を確認。`/dept-requests` でイベント278を読み戻し、依頼内容・ゲーム内日付・依頼元計画ID `9fb81a11945d41c0beb3465a050d1d49`・`response=null` を確認。今回の実地試験で受諾・辞退は未実行（自動テストでは検証）。API生成・支出・資材購入・研究・人員配置は行わず。07-03Dの基礎機能を受入れ、次工程は07-03E経営判断・予算要求。main未変更。
