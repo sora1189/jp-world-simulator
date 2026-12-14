@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-09 — 2026-12-14 JST (implemented, Windows acceptance pending)
+
+Read-only per-dinosaur welfare attention list based on existing health reports, paid feed inventory, feeding recency and active quarantine facility. Provisional configurable 7-game-day feed-record review threshold; never diagnoses malnutrition, starvation or health risk automatically, and never changes animal states, inventory or funds. 18 new offline tests, 707 total pending. Main unchanged.
+
+## Phase 08-08 — 2026-12-14 JST (accepted)
+
+User verified `py -X utf8 -u verify_phase08_08.py`: **689/689 tests passed in 13.768 seconds**, zero errors/failures. Paid inventory, feed logging and quarantine transfers accepted within scope.
+
 ## Phase 08-08 — 2026-12-14 JST (implemented, Windows acceptance pending)
 
 Added world-isolated, paid feed stock and per-dinosaur feed consumption ledger, integrating existing cash-transaction accounting and explicit executive approvals. Species diets are provisional game categories, with no automatic health effect. Same-island active laboratory quarantine transfers are allowed after direct approval; paddock release and cross-island transfers remain blocked. 27 new offline tests, 689 expected total. Main unchanged.
