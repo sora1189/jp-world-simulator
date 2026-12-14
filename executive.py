@@ -24,6 +24,7 @@ from jp_core.department_desk_work import DepartmentDeskWork
 from jp_core.staff_operations import StaffOperations, SKILLS
 from jp_core.project_staffing import capacity_report, project_report
 from jp_core.staff_wellbeing import StaffWellbeing
+from jp_core.staff_handoff import StaffHandoff
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -73,6 +74,7 @@ def main():
         desk_work=DepartmentDeskWork(gateway)
         staff_operations=StaffOperations(gateway)
         staff_wellbeing=StaffWellbeing(gateway)
+        staff_handoff=StaffHandoff(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -220,6 +222,32 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/staff-handoff':
+                    print(json.dumps(staff_handoff.status(),ensure_ascii=False,indent=2))
+                    continue
+                if text in ('/staff-handoff-on','/staff-handoff-off'):
+                    enable=text.endswith('-on')
+                    print('内部文書業務の自動代行・元担当者への復帰を'+('有効化' if enable else '停止')+'します。')
+                    if input('設定を変更しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(staff_handoff.set_enabled(enable),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text.startswith('/staff-priority '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /staff-priority 部門ID 1～5（5が最優先）')
+                    else:
+                        print(json.dumps(staff_handoff.set_priority(parts[1],int(parts[2])),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/staff-handoffs' or text.startswith('/staff-handoffs '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /staff-handoffs [件数1～100]')
+                    else:
+                        print(json.dumps(staff_handoff.history(int(parts[1]) if len(parts)==2 else 30),
+                                         ensure_ascii=False,indent=2))
                     continue
                 if text=='/staff-wellbeing':
                     print(json.dumps(staff_wellbeing.status(),ensure_ascii=False,indent=2))
