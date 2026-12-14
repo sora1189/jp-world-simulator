@@ -1,4 +1,4 @@
-# JP World Simulator — v0.0.7-alpha / Phase 08-04
+# JP World Simulator — v0.0.7-alpha / Phase 08-05
 
 非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリ中心。
 
@@ -11,17 +11,18 @@
 - **Phase 08-01：正式受入れ済み（501/501件 PASS、11.815秒）**。ヌブラル島・ソルナ島の施設・発電・管制・輸送・囲い・飼育医療・警備・来園者施設の準備状況を権威あるゲーム状態から読取評価。開園・電力容量・安全性は自動認定しない。`/park-status` と `/park-site nublar|sorna` を追加。
 - **Phase 08-02：正式受入れ済み（532/532件 PASS、11.987秒）**。島別の計画電力容量・施設需要・供給元の接続設定をSQLiteに監査可能な形で登録し、負荷超過・停止設備を保守的に検知。実通電や開園、安全認定は行わない。ゲーム内で `/power-status`, `/power-site`, `/power-generator`, `/power-connect`, `/power-disconnect` を追加。
 - **Phase 08-03：正式受入れ済み（563/563件 PASS、12.054秒）**。囲い施設の点検を現役InGen担当者・具体的根拠付きで自己申告記録、7ゲーム日の有効期限と警備/電力計画/囲い稼働を照合。すべて成立しても実物の安全承認・通電・恐竜の放出はしない。ゲーム内で `/containment-status`, `/containment-site`, `/containment-inspect` を追加。
-- **Phase 08-04：GitHub実装済み・受入れ待ち**。既存6段階の汎用研究を、種別の証拠つき書類確認と段階的に連携する。研究者と根拠を明示した人間の判断だけを記録し、胚・恐竜個体の生成や実研究の完了はしない。
+- **Phase 08-04：正式受入れ済み（589/589件 PASS、12.085秒）**。既存6段階の汎用研究を、種別の証拠つき書類確認と段階的に連携する。研究者と根拠を明示した人間の判断だけを記録し、胚・恐竜個体の生成や実研究の完了はしない。
+- **Phase 08-05：GitHub実装済み・受入れ待ち**。種別DNA研究書類の全6段階と島内の実在する稼働中研究施設を条件に、胚作製の計画バッチを登録・承認・取消する。全判断は人間が確定し、実際の胚・恐竜・研究進捗・支出は作らない。ゲーム内で `/embryo-plans`, `/embryo-plan`, `/embryo-decide` を追加。
 - [docs/phase07.md](docs/phase07.md) に07系統、[docs/phase08.md](docs/phase08.md) に08系統の範囲と制限を記録。
 
 **Windows新PCの一括オフライン受入れ試験**
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_04.py
+py -X utf8 -u verify_phase08_05.py
 ```
 
-既存563件＋新規26件で**合計589件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
+既存589件＋新規26件で**合計615件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
 
 **ゲーム内CLI**（CMDではなく `executive.py` の `指示>` に入力）：
 
@@ -48,6 +49,9 @@ py -X utf8 -u verify_phase08_04.py
 /dna-status
 /dna-species velociraptor
 /dna-review velociraptor specimen wu 研究ノート記録
+/embryo-plans
+/embryo-plan batch-001 velociraptor nublar nublar_lab wu 3 研究計画
+/embryo-decide batch-001 approve
 ```
 
 `/causal-on` は07-12の `/world-events-on` を自動で有効化しない。いずれも本番世界で初回有効化する前にセーブのバックアップを推奨。実DB・APIキーを公開GitHubに登録しない。
