@@ -7,7 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 
-MIN_TESTS=339
+MIN_TESTS=340
 
 
 def main():
