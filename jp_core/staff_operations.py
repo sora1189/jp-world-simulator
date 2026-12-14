@@ -126,8 +126,12 @@ class StaffOperations:
             existing = next((x for x in self._members() if x['person_id'] == person_id), None)
             if not existing:
                 raise ValueError('登録された職員ではありません。')
-            if any(t['person_id']==person_id and t['status']=='running' for t in self._rows()):
-                raise ValueError('進行中の作業があります。完了または失効後に解除してください。')
+            from .staff_handoff import StaffHandoff
+            handoff=StaffHandoff(self.g)
+            if any(t['status']=='running' and
+                   (t['person_id']==person_id or handoff.owner(t)==person_id)
+                   for t in self._rows()):
+                raise ValueError('進行中の作業または代行中の元担当業務があります。完了または失効後に解除してください。')
             from .project_staffing import assignments
             if any(a['person_id']==person_id for a in assignments(self.g.m)):
                 raise ValueError('研究・建設プロジェクトの担当中は登録解除できません。')
