@@ -1,3 +1,6 @@
+## Phase 08-21 — social behavior and temperament integration (pending)
+08-20 Windows 956/956 PASS (21.674s). Added deterministic stress modulation from individual temperament, hierarchy and observed daily behavior, separate from treatment and feeding. 25 additional tests; 981 expected.
+
 ## Phase 08-20 — individual traits and group hierarchy (acceptance pending)
 08-19 accepted: 932/932 PASS, 20.973 seconds (2026-12-14 JST). Adds stable individual temperament, same-species social ranking, private undiscovered leadership. 24 new tests; expected 956.
 

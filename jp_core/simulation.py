@@ -230,6 +230,8 @@ class Simulation:
                     daily_ecosystem(self, next_day)
                     from .dinosaur_personality import daily_personality
                     daily_personality(self, next_day)
+                    from .dinosaur_social_dynamics import daily_social_dynamics
+                    daily_social_dynamics(self, next_day)
                     from .reproduction import daily_reproduction, discover
                     daily_reproduction(self, next_day)
                     discover(self, next_day)
