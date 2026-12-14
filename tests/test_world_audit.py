@@ -270,6 +270,11 @@ class WorldAuditTests(unittest.TestCase):
                 CausalHistory(g).choose('security_coverage_gap','ingen',1,
                                         'prioritize_review')
                 saved=g.m.snapshot()
+                chosen_before=next(a for a in CausalHistory(g).status()['arcs']
+                    if (a['rule_id'],a['subject_id'],a['occurrence']) ==
+                    ('security_coverage_gap','ingen',1))
+                self.assertEqual(chosen_before['choice'],'prioritize_review')
+                saved_choice_event_id=chosen_before['choice_event_id']
             finally:
                 st.close()
             st=WorldStore(path)
@@ -277,11 +282,30 @@ class WorldAuditTests(unittest.TestCase):
                 g=CommandGateway(st,world)
                 self.assertEqual(g.m.snapshot(),saved)
                 self.assertEqual(WorldAudit(g).run()['status'],'pass')
+                # The selected branch must survive a *cold reopen* before
+                # any more simulation. Never assume its position in the
+                # newest-first listing; later maintenance arcs will appear.
+                chosen_after_reopen=next(a for a in
+                    CausalHistory(g).status()['arcs']
+                    if (a['rule_id'],a['subject_id'],a['occurrence']) ==
+                    ('security_coverage_gap','ingen',1))
+                self.assertEqual(chosen_after_reopen['choice'],
+                                 'prioritize_review')
+                self.assertEqual(chosen_after_reopen['choice_event_id'],
+                                 saved_choice_event_id)
                 g.m.advance(15)
                 self.assertEqual(g.context()['date'],'1985-02-10')
                 self.assertEqual(WorldAudit(g).run()['status'],'pass')
-                self.assertEqual(CausalHistory(g).status()['arcs'][0]['choice'],
+                arcs=CausalHistory(g).status()['arcs']
+                self.assertTrue(any(a['rule_id']=='maintenance_review_due'
+                                    for a in arcs))
+                chosen_after_advance=next(a for a in arcs
+                    if (a['rule_id'],a['subject_id'],a['occurrence']) ==
+                    ('security_coverage_gap','ingen',1))
+                self.assertEqual(chosen_after_advance['choice'],
                                  'prioritize_review')
+                self.assertEqual(chosen_after_advance['choice_event_id'],
+                                 saved_choice_event_id)
             finally:
                 st.close()
 
