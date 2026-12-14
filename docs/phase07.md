@@ -110,3 +110,7 @@ CLIに `/dept-plan-options 部門ID`, `/dept-plan-review 部門ID`, `/dept-plan-
 ### 次工程
 
 07-03Cでは部門内の担当者・業務配分、07-03Dでは部門間依頼、07-03Eで経営者による組織予算・承認の適切なフロー、07-03Fで総合検証に進む。現状の03B提案は自動実行待ちキューや承認対象ではない。
+
+### 07-03B 受入れ試験成功（2026-12-14 JST）
+
+ユーザーのWindows PowerShellで `python -X utf8 -u -m unittest discover -s tests` を実行し、**Ran 223 tests in 12.145s / OK**。ゲーム内1985-06-06、研究責任者wu、既存の6研究のうち2件完了33%。`/dept-plan-options dept_research` が配列解析の研究資材270個・$27,000の候補 `dept_research:stock_research_sequence` を正しく提示。Gemini `gemini-3.5-flash-lite` による `/dept-plan-review dept_research` は1 API呼び出しで同候補を選択し、理由と仮想ステップ3件を生成。イベントに `plan_id=9fb81a11945d41c0beb3465a050d1d49` を保存。`/dept-plan-current dept_research` はイベント276、`status=proposed`, `stale=false`。資材購入や研究開始は自動実行せず、承認権限・既存個人計画は維持。07-03Bを受入れ、次は07-03C部門内の人員・業務配分。実Geminiでの同一案再利用は未実行（自動テストで確認）。main未変更。
