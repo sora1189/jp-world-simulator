@@ -170,8 +170,8 @@ class PowerGrid:
             active=source['state'].get('status')=='active'
             attached=[(lid,lc,entity) for lid,(lc,entity) in members.items()
                       if lc['role']=='load' and lc['source_id']==source_id]
-            connected_demand=sum(lc['rated_kw'] for _,lc,_ in attached
-                                 if entity['state'].get('status')=='active')
+            connected_demand=sum(lc['rated_kw'] for _,lc,load_entity in attached
+                                 if load_entity['state'].get('status')=='active')
             peak_capacity=conf['rated_kw']
             generators.append({
                 'facility_id':source_id,'configured_capacity_kw':peak_capacity,
