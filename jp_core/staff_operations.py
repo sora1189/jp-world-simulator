@@ -13,6 +13,14 @@ from .department_plans import DepartmentPlans
 from .organization_goals import CATALOG, OrganizationGoals
 
 SKILLS = ('analysis', 'administration', 'technical', 'operations')
+# Explicit game-balance assumptions; not canonical character credentials.
+PREFERRED_SKILL = {
+    'dept_research':'analysis', 'dept_finance':'analysis',
+    'dept_admin':'administration', 'dept_construction':'technical',
+    'dept_security':'operations', 'dept_care':'operations',
+    'dept_logistics':'operations', 'dept_control':'technical',
+    'dept_tourism':'administration',
+}
 WORK_UNITS = 4
 
 
@@ -273,7 +281,8 @@ class StaffOperations:
                         continue
                     member = next(m for m in members if m['person_id']==task['person_id'])
                     # Skills are explicitly recorded gameplay ratings, not AI opinions.
-                    rate = 1 + (member['level']-1)//2
+                    rate = (1 + (member['level']-1)//2
+                            if member['skill']==task['skill'] else 1)
                     new_units = min(task['required_units'],task['progress_units']+rate)
                     done = new_units >= task['required_units']
                     self.g.m.conn.execute("""UPDATE internal_staff_tasks
@@ -305,7 +314,9 @@ class StaffOperations:
                              and self._valid_employee(m['person_id'],scope,entities)]
                 if not available:
                     continue
-                available.sort(key=lambda m:(-m['level'],m['person_id']))
+                required_skill = PREFERRED_SKILL[scope]
+                available.sort(key=lambda m:(m['skill']!=required_skill,
+                                              -m['level'],m['person_id']))
                 member = available[0]
                 sid,title = step
                 self.g.m.conn.execute("""INSERT INTO internal_staff_tasks
@@ -313,7 +324,7 @@ class StaffOperations:
                      progress_units,required_units,status,started_date,finished_date)
                     VALUES(?,?,?,?,?,?,?,?,?,?,'running',?,NULL)""",
                     (self.g.m.world_id,current['plan_id'],sid,scope,current['head_id'],
-                     member['person_id'],title,member['skill'],0,WORK_UNITS,day))
+                     member['person_id'],title,required_skill,0,WORK_UNITS,day))
                 self.g.m.event(day,'internal_staff_task_started',{
                     'scope':scope,'plan_id':current['plan_id'],'step_id':sid,
                     'person_id':member['person_id'],'work_type':'internal_plan_documentation',
