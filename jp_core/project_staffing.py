@@ -6,6 +6,7 @@ unfilled seats remain anonymous legacy staffing slots. No hiring, purchasing,
 project start or automatic funding occurs here.
 """
 from .staff_operations import PREFERRED_SKILL
+from datetime import date, timedelta
 
 
 def _exists(m, table):
@@ -65,9 +66,17 @@ def reserve(m, project_id, kind, staff, entities, day):
         """SELECT person_id,skill,level FROM internal_staff_members
         WHERE world_id=? AND scope=?""",(m.world_id,scope))]
     roster=[]
+    from .staff_wellbeing import StaffWellbeing
+    # A new named project assignment must be able to work on its first
+    # actual simulation day; otherwise use another registered worker
+    # or preserve the original anonymous headcount slots.
+    wellbeing=StaffWellbeing(type('WorldGateway', (), {'m':m})())
+    start_day=(date.fromisoformat(day)+timedelta(days=1)).isoformat()
     for member in members:
         pid=member['person_id']
         if pid in assigned or pid in desk:
+            continue
+        if not wellbeing.status_for(pid,start_day)['can_work']:
             continue
         person=entities.get(pid)
         if not person or person['entity_type']!='person':
