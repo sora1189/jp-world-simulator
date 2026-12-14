@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-06 — 2026-12-14 JST (implemented, Windows acceptance pending)
+
+Added world-scoped, individual embryo specimen attestation ledger linked to approved batch plans, with globally unique IDs per world, quantity quotas, researcher and laboratory revalidation, and guarded registered/incubating/viability_review/nonviable transitions. Every declaration is audit logged and requires executive confirmation in CLI. This does not synthesize real embryos, hatch living animals or change populations. 23 new offline tests, total 638 pending acceptance. Main unchanged.
+
+## Phase 08-05 — 2026-12-14 JST (accepted)
+
+User verified `py -X utf8 -u verify_phase08_05.py`: **615/615 tests passed in 12.291 seconds**, no failures/errors. Embryo batch planning and decision-scoped acceptance complete.
+
 ## Phase 08-05 — 2026-12-14 JST (implemented, pending Windows acceptance)
 
 Added world-isolated embryo batch **planning** ledger: explicit draft creation, one-way approval or cancellation, prerequisite rechecks against complete species documentary DNA reviews, active named InGen scientist and island-local research laboratory. Approved quantity is a *plan*, not real embryos or live dinosaurs; no physical entities, project progress or cash changed. CLI /embryo-plans, /embryo-plan, /embryo-decide with confirmation. Added 26 offline tests; full regression 615 pending. Main unchanged.
