@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-05 — 2026-12-14 JST (implemented, pending Windows acceptance)
+
+Added world-isolated embryo batch **planning** ledger: explicit draft creation, one-way approval or cancellation, prerequisite rechecks against complete species documentary DNA reviews, active named InGen scientist and island-local research laboratory. Approved quantity is a *plan*, not real embryos or live dinosaurs; no physical entities, project progress or cash changed. CLI /embryo-plans, /embryo-plan, /embryo-decide with confirmation. Added 26 offline tests; full regression 615 pending. Main unchanged.
+
+## Phase 08-04 — 2026-12-14 JST (accepted)
+
+User verified `py -X utf8 -u verify_phase08_04.py`: **589/589 tests passed in 12.085 seconds**, failures 0, errors 0. The documentary species DNA research milestones are accepted within their bounded scope.
+
 ## Phase 08-04 — 2026-12-14 JST (implemented; Windows acceptance pending)
 
 Added species-specific documentary DNA research milestones (jp_core/dino_research.py), gated on authoritative general research availability and prior stage reviews. Only an active InGen employee with explicit evidence may be recorded; all self-reported reviews are audited, isolated by world/species, and do not produce embryos, dinosaurs or real biological proof. Game CLI /dna-status, /dna-species and /dna-review added with confirmation for writes. 26 new offline tests, 589 total regression expected. Main unchanged.
