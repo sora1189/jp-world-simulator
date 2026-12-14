@@ -29,7 +29,7 @@ class WorkplanTests(unittest.TestCase):
                 attention TEXT,status TEXT,assignee_id TEXT,updated_date TEXT,
                 resolved_date TEXT,resolution_note TEXT)""")
             self.m.conn.execute("""INSERT INTO dinosaur_care_cases
-                VALUES(?,1,'a',?,?,?,'urgent_review','assigned','wu',?,NULL,'')""",
+                VALUES(?,1,'a',? ,?,'urgent_review','assigned','wu',?,NULL,'')""",
                 (self.wid,self.day,self.day,self.day))
             self.m.conn.execute("""CREATE TABLE internal_staff_members(
                 world_id TEXT,person_id TEXT,scope TEXT,skill TEXT)""")
