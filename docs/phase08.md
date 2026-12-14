@@ -106,3 +106,26 @@ py -X utf8 -u verify_phase08_03.py
 ### Phase 08-03 正式受入れ（2026-12-14 JST）
 
 ユーザーの自宅Windowsで `git pull --ff-only` により `f684a1c..b943d53` をFast-forward取得し、`py -X utf8 -u verify_phase08_03.py` を実施。ログは **`Ran 563 tests in 12.054s`、`OK`、`[PASS] Phase 08-03 acceptance: 563 tests passed.`**。563/563合格、失敗0・エラー0。Phase 08-03の点検宣言・期限・電力計画・警備照合の実装スコープを正式受入れ完了とする。実通電・動物個体生成・物理安全承認を意味しない。ユーザーの指示どおりPhase 08-04開発へ進む。main未変更。
+
+## Phase 08-04 — 恐竜種別DNA研究の記録と孵化前レビュー（2026-12-14 JST）
+
+### 08-03の合格確認
+ユーザー自宅Windowsで `git pull --ff-only`（`f684a1c..b943d53`）後、`py -X utf8 -u verify_phase08_03.py` が **563/563件合格、12.054秒、失敗0・エラー0**。08-03のスコープは正式受入れ完了。08-04は実装済みだがユーザーのWindows受入れテスト未実施。mainは未変更。
+
+### 研究記録の設計と実装
+- 新規`jp_core/dino_research.py`の`DinoResearch`。1985年初期シナリオに定義済みの恐竜`species`を対象に、既存の汎用研究技術`tech_specimen`、`tech_ancient_dna`、`tech_sequence`、`tech_genome`、`tech_embryo`、`tech_hatch`に対応する6段階の**種別研究書類の確認履歴**を記録する。種別段階は`specimen`, `ancient_dna`, `sequence`, `genome`, `embryo`, `hatch_preparation`。一般技術が`available`になったことは**その種のDNA復元を意味しない**。
+- 世界線・種ID・段階で一意なSQLite`dino_research_reviews`。設定テーブルは最初の明示登録時だけ作成し、通常の概要/種別読み取りはDBを変更しない。登録時には**対象となる汎用技術がavailable**、**直前の種別段階が有効な確認を持つ**、**担当研究者が生存中の現役InGen社員**、**具体的な記録根拠を添付**という条件を必須とする。
+- 経営者の明示的な`yes/はい`確認で記録。ゲーム内`executive.py`の`指示>`から`/dna-status`（全種）、`/dna-species velociraptor`（特定種）、`/dna-review velociraptor specimen wu 研究ノート記録`（種別研究の確認）。書類の変更は`dino_research_review_declared`監査イベントに保存。同じ内容の再記録は冪等。担当者の死亡・退職・他組織異動、対応する汎用技術の利用不能、直前段階の失効がある場合は`review_current=False`になる。
+- **科学的・ゲーム的制約**：これは人間が申告した**ドキュメンタリー上の研究マイルストーン**。材料の実証、配列解析の成功、胚の製造実績や細胞の生物学的安定性を認定しない。`hatch_preparation`まで揃っても、**恐竜の生成・孵化・解放・人口増加を実行しない**。既存の研究プロジェクトの`progress`、施設、財務、`species.population`、`ingen.dinosaur_count`は変更しない。外部AI呼出しなし。
+- 想定の今後：08-05以降で追加の有効な研究成果をゲーム世界へ権威付ける要件、実際の胚と動物個体のライフサイクル、餌・健康・収容・許可の厳格な条件を段階的に設計。08-04単体で孵化が成立したとは扱わない。
+
+### 検証
+`tests/test_dino_research.py`新規**26件**。初期世界、種の登録状況、読取非変更、無効ID、汎用技術未完成・研究者不在、逐次段階・全段階の記録、個体数不変・既存研究進捗不変、記録根拠/入力チェック、同内容冪等・証拠更新監査、研究者失効・技術失効と後続への波及、2世界の隔離、同一世界の種分離、DB再開、経営者権限、イベント証跡など。従来563件＋26件＝**予定589件**を全体オフライン回帰する。
+
+```cmd
+cd /d "C:\Users\suzuk\OneDrive\デスクトップ\趣味\jpsim"
+git pull --ff-only
+py -X utf8 -u verify_phase08_04.py
+```
+
+期待ログ：`Ran 589 tests`、`OK`、`[PASS] Phase 08-04 acceptance: 589 tests passed.`。ユーザーWindows実行ログを受け取るまでは「**08-04 GitHub実装済み・受入れ待ち**」として記録する。合格後は確認を挟まず08-05に進む。
