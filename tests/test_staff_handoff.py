@@ -111,6 +111,33 @@ class StaffHandoffTest(unittest.TestCase):
         self.assertEqual(transitions[0]['retained_progress_units'],0)
         self.assertFalse(transitions[0]['external_work_executed'])
 
+    def test_substitute_fatigue_charged_only_to_actual_worker(self):
+        self.setup_owner_wu()
+        self.wb.request_leave('wu','1985-01-03','1985-01-03')
+        self.g.m.advance(1)
+        fatigue={m['person_id']:m['fatigue']
+                 for m in self.wb.status()['employees']}
+        self.assertEqual(fatigue['wu'],0)
+        self.assertEqual(fatigue['hammond'],15)
+        self.g.m.advance(1)
+        fatigue={m['person_id']:m['fatigue']
+                 for m in self.wb.status()['employees']}
+        self.assertEqual(fatigue['wu'],15)
+        self.assertEqual(fatigue['hammond'],0)
+        reconciled=[e for e in self.s.get_events(self.g.m.world_id)
+                    if e['event_type']=='staff_attendance_reconciled']
+        self.assertGreaterEqual(len(reconciled),2)
+
+    def test_original_owner_cannot_be_removed_while_substitute_works(self):
+        self.setup_owner_wu()
+        self.wb.request_leave('wu','1985-01-03','1985-01-03')
+        self.g.m.advance(1)
+        with self.assertRaises(ValueError):
+            self.ops.release('wu')
+        with self.assertRaises(ValueError):
+            self.ops.release('hammond')
+        self.assertEqual(len(self.ops.roster()),2)
+
     def test_original_worker_return_restores_and_retains_progress(self):
         self.setup_owner_wu()
         self.wb.request_leave('wu','1985-01-03','1985-01-03')
