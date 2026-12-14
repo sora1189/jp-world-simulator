@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-07 — 2026-12-14 JST (implemented, Windows acceptance pending)
+
+Added executive-attested in-game dinosaur hatching from a recorded viable-review embryo, one-hatch-per-embryo ledger, atomic population and individual state, mandatory initial lab quarantine and evidence-backed health/death transitions. Explicit confirmation in CLI; no automatic hatch, release into enclosure, biological physics, AI actions or safety certification. 24 new offline tests; 662 total regression pending. Stable main unchanged.
+
+## Phase 08-06 — 2026-12-14 JST (accepted)
+
+User verified `py -X utf8 -u verify_phase08_06.py`: **638/638 tests passed in 12.822 seconds**, zero failures/errors. Attested embryo identity and incubation state management accepted in scope.
+
 ## Phase 08-06 — 2026-12-14 JST (implemented, Windows acceptance pending)
 
 Added world-scoped, individual embryo specimen attestation ledger linked to approved batch plans, with globally unique IDs per world, quantity quotas, researcher and laboratory revalidation, and guarded registered/incubating/viability_review/nonviable transitions. Every declaration is audit logged and requires executive confirmation in CLI. This does not synthesize real embryos, hatch living animals or change populations. 23 new offline tests, total 638 pending acceptance. Main unchanged.
