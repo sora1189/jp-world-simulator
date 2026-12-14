@@ -253,3 +253,23 @@ PowerShell：`python -X utf8 -u -m unittest discover -s tests` で266件を確�
 ### 07-05 一括受入れ成功（2026-12-14 JST）
 
 ユーザーのPowerShellで `Ran 283 tests in 20.493s / OK`、`[PASS] Phase 07-05 acceptance: 283 tests passed.` を確認。既存275件＋新規8件がすべて合格。07-05は一括受入れ完了。ユーザーがPowerShellの `PS ...>` プロンプトで `/desk-ack 計画ID step-1` を実行したところPowerShell標準の `CommandNotFoundException` が発生したが、これはCLI独自コマンドをゲーム外で実行したためであり、Pythonコード内の不具合を示すものではない。`/desk-ack` は `python executive.py --db jp_org_test.db <world_id> --no-memory` 起動後の `指示>` でのみ使用する。さらに下書き確認はスケジューラーON後、ゲーム内7日以上の経過により作成された既存の `draft_prepared` が必要であり、`計画ID` は実際の `plan_id` に置換する。開発方針に従い追加手動試験は要求しない。main未変更。
+
+## Phase 07-06 — 職員配属と日次の内部実務進行（2026-12-14 JST）
+
+前工程07-05はユーザーのWindowsで **283/283件（20.493秒）PASS** を確認。07-06はユーザーの「実際に職員が仕事を担当し、日数経過で業務が進む仕組み」を実装する工程。従来どおり開発ブランチ `feature/autonomous-world` にまとめて実装し、一括テストのみ要求する。
+
+### 新規実装
+
+- `jp_core/staff_operations.py`：新規 `StaffOperations`。経営者が**既に雇用済みのInGen職員を活動中の部門に明示的に登録**し、業務能力として`analysis` / `administration` / `technical` / `operations`のいずれか、1～5のゲーム用能力値を設定。能力は設計仮定であって映画設定や実在の職員の実績から推測しない。1職員1部門登録、他部門責任者の引き抜き禁止、退職・死亡・責任者交代・計画失効時の業務取消、稼働中業務がある職員は登録解除不可。
+- **内部の仕事を実際に日次進行**：週次スケジューラーがONの世界では、プレイヤーによる通常の`advance`に連動し、既存の有効な部門計画から`internal_plan_documentation`型の社内検討・文書作業を、登録済み職員へ自動配分。原則1職員1日1業務・各部門最大1件進行中。開始日は0/4単位から、翌日以降に1～3単位/日進行。部門別優先能力に適合する職員を優先し、能力値と適性により速度が変化する。日付が進むと`running`→`completed`へ移行し、進捗％・作業者・開始日・完了日・作業履歴をSQLiteに永続化。同じゲーム日の二重進行防止、世界線別の記録分離。
+- 進行中の内部業務は`/staff-task-cancel 計画ID step-N`で明示的に取消可能。完了した仕事は`/staff-reports`および`/org-inbox`の`internal_staff_work_report`に通知。経営者の`/staff-report-ack 計画ID step-N`で受領を記録（再受領不可）。
+- CLIを追加：`/staff-enroll 職員ID 部門ID 能力区分 能力値`（明示確認あり）、`/staff-release 職員ID`（明示確認あり）、`/staff-roster [部門ID]`、`/staff-tasks [部門ID] [件数]`、`/staff-task-cancel 計画ID step-N`、`/staff-reports`、`/staff-report-ack 計画ID step-N`。
+- `jp_core/commands.py`の既存`AtomicManagement.after_day`に日次進捗を追加。新規テーブル`internal_staff_members`と`internal_staff_tasks`は必要時のみ作成。元の雇用・給与データは変更しない。既存セーブではスケジューラー初期OFFのままなので、明示的にONにしない限り勤務は進まない。
+
+### 重要な制約
+
+**実際に進捗・完了するのは社内の情報整理・計画検討・文書作業であり、映画世界での実験や建設そのものではない。** AIが提案したステップの文言が「資材購入」「解析実施」などであっても、その外部行動を実行したことにはしない。完了したのは当該手順を検討する社内作業だけ。研究進捗・技術解除・在庫・銀行残高・雇用・部門間送信・契約は更新しない（ただし従前の`advance`による給与・維持費等は通常どおり）。学習済みGeminiは使わずAPI 0回。個別研究プロジェクトへ配属する人員の実名・工数は従前モデルでは未管理のため、本工程でその予約・競合防止まで保証しているわけではない。現在のcapacityは**内部業務同士のみ**で排他管理。
+
+### 受入れ試験
+
+`tests/test_staff_operations.py`に18件追加。初期OFF、登録済み職員のみ配属、日次の進捗・完了、能力別速度と適性マッチ、重複登録・登録解除、責任者交代・計画失効時の中止、同日重複進捗防止、停止/再開、世界線分離・SQLite再起動、内部実務と研究／資金の分離、完了報告と受領などを確認。新規`verify_phase07_06.py`で既存283＋新規18＝**301件**を一括回帰。追加の手動ゲーム内操作は不要。Windowsでの一括試験結果を受領するまでは「実装済み・検証待ち」とする。main未変更。
