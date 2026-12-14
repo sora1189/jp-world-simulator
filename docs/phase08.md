@@ -321,3 +321,10 @@ py -X utf8 -u verify_phase08_11.py
 ゲーム内CLI: /paddocks [nublar|sorna], /paddock-config 区画ID 種ID 定員 担当者ID 根拠, /paddock-transfer 個体ID 区画ID 担当者ID 根拠, /paddock-return 個体ID 研究室ID 担当者ID 根拠。
 
 Windows: git pull --ff-only → py -X utf8 -u verify_phase08_12.py
+
+
+### Phase 08-12 正式受入れ
+2026-12-14 JST、Windowsで61fdb39取得後、763/763件PASS、14.661秒、失敗・エラー0。
+
+## Phase 08-13 — 標準の恐竜生態・成長シミュレーション
+ユーザーの方針変更：開発段階なので旧セーブ互換性や新機能初期OFFを必須にしない。生態処理はSimulation.advance内の標準処理。孵化時の初期化、13種の暫定成長・餌必要量プロファイル、日齢・成長・空腹・栄養・ストレス・身体状態を整数で更新。前ゲーム日の実給餌量を次の日次処理で一度だけ反映。収容条件の悪化をストレスに連動、栄養不足で成長を抑制、身体状態悪化・回復を計算。診療申告healthとは分離し、福祉警告とパドック移送条件に統合。日次会計と同一トランザクション。自動死亡・繁殖・給餌・治療は次工程。科学的数値ではなくゲームバランス仮定。/dinosaur-biologyで確認。22件追加、785件予定、Windows受入れ待ち。

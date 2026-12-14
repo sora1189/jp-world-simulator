@@ -131,7 +131,8 @@ class PaddockOperations:
                 return {'status': 'unchanged', 'action_executed': False}
             if state.get('housing') not in ('lab_quarantine', 'paddock'):
                 raise ValueError('現在の収容状態が不明です。')
-            if state.get('health') != 'stable':
+            if (state.get('health') != 'stable' or state.get('physical_condition',100)<65
+                or state.get('nutrition',100)<50 or state.get('stress',0)>=75):
                 raise ValueError('安定した健康記録が必要です。')
             source = es.get(state.get('location_id'))
             expected_role = 'lab' if state['housing'] == 'lab_quarantine' else 'enclosure'

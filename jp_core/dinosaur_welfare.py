@@ -41,6 +41,16 @@ class DinosaurWelfare:
                 continue  # deceased animals remain in the main lifecycle ledger
             issues=[]
             health=state.get('health','unknown')
+            if state.get('physical_condition',100)<=30:
+                issues.append('physical_condition_critical')
+            elif state.get('physical_condition',100)<65:
+                issues.append('physical_condition_low')
+            if state.get('nutrition',100)<50:
+                issues.append('nutrition_low')
+            if state.get('hunger',0)>=70:
+                issues.append('hunger_high')
+            if state.get('stress',0)>=75:
+                issues.append('stress_high')
             if health=='critical':
                 issues.append('critical_health_record')
             elif health=='needs_care':
@@ -74,7 +84,7 @@ class DinosaurWelfare:
             elif row['housing']!='lab_quarantine':
                 issues.append('housing_status_unreviewed')
             priority=('urgent_review' if any(x in issues for x in
-                ('critical_health_record','housing_facility_unavailable','paddock_conditions_unmet'))
+                ('critical_health_record','housing_facility_unavailable','paddock_conditions_unmet','physical_condition_critical'))
                 else 'review' if issues else 'observed_no_flag')
             records.append({'dinosaur_id':row['dinosaur_id'],
                 'species_id':row['species_id'],'site_id':row['site_id'],
@@ -96,6 +106,7 @@ class DinosaurWelfare:
             'no_flag_count':sum(x['attention']=='observed_no_flag' for x in records),
             'interpretation':'provisional_record_review_not_dietary_or_medical_assessment',
             'auto_feeding':False,'auto_treatment':False,
-            'auto_health_change':False,'auto_starvation':False,
+            'auto_health_change':True,
+            'clinical_health_record_automatically_changed':False,'auto_starvation':False,
             'auto_enclosure_release':False,
             'action_executed':False,'read_only':True,'api_calls':0}

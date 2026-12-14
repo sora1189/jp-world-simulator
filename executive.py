@@ -42,6 +42,7 @@ from jp_core.dinosaur_welfare import DinosaurWelfare
 from jp_core.welfare_cases import WelfareCases
 from jp_core.welfare_followup import WelfareFollowup
 from jp_core.paddock_operations import PaddockOperations
+from jp_core.dinosaur_biology import report as biology_report
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -256,6 +257,9 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/dinosaur-biology':
+                    print(json.dumps(biology_report(gateway),ensure_ascii=False,indent=2))
                     continue
                 if text=='/paddocks' or text.startswith('/paddocks '):
                     parts=text.split()

@@ -7,6 +7,7 @@ Each new animal remains in the source research facility's quarantine registry;
 release into a paddock needs a future, separately authorized subsystem.
 """
 import json
+from .dinosaur_biology import initial_state
 from .dino_research import DinoResearch
 from .embryo_batches import EmbryoBatches
 from .embryo_inventory import EmbryoInventory
@@ -108,6 +109,7 @@ class DinosaurLifecycle:
                    'housing':'lab_quarantine',
                    'enclosure_placement_authorized':False,
                    'welfare_verified':False}
+            state.update(initial_state(day))
             self.m.conn.execute("""INSERT INTO entities(
                 world_id,entity_id,entity_type,name,definition_json,
                 state_json,provenance,certainty)

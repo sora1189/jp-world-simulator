@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 08-13 — standard dinosaur biology (acceptance pending)
+
+Daily species-specific game growth, ration accounting, nutrition, hunger, stress and physical condition. Standard feature, not opt-in; no automatic deaths or feeding. 22 tests added, 785 expected.
+
+## Phase 08-12 — accepted
+
+Windows 763/763 PASS in 14.661 seconds at 61fdb39.
+
+
 ## Phase 08-12 — 2026-12-14 JST (implemented, acceptance pending)
 
 World-scoped single-species paddock capacity, explicit executive placement/return, live occupancy and welfare alerts upon loss of readiness. 20 tests added; 763 expected. No automatic movement or safety certification.

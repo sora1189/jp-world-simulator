@@ -214,6 +214,8 @@ class Simulation:
                     self.event(next_day,"daily_accounting",{"payroll_cents":payroll,"maintenance_cents":maintenance,
                         "research_cents":research_cost,"construction_cents":construction_cost,
                         "total_cents":total,"cash_cents":state["cash_cents"], "resources_used":needs})
+                    from .dinosaur_biology import daily_biology
+                    daily_biology(self, next_day)
                     self.after_day()
                     completed += 1
                     if finished:
