@@ -23,6 +23,7 @@ from jp_core.organization_scheduler import OrganizationScheduler
 from jp_core.department_desk_work import DepartmentDeskWork
 from jp_core.staff_operations import StaffOperations, SKILLS
 from jp_core.project_staffing import capacity_report, project_report
+from jp_core.staff_wellbeing import StaffWellbeing
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -71,6 +72,7 @@ def main():
         organization_scheduler=OrganizationScheduler(gateway)
         desk_work=DepartmentDeskWork(gateway)
         staff_operations=StaffOperations(gateway)
+        staff_wellbeing=StaffWellbeing(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -218,6 +220,46 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/staff-wellbeing':
+                    print(json.dumps(staff_wellbeing.status(),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/staff-wellbeing-on' or text=='/staff-wellbeing-off':
+                    enable=text.endswith('-on')
+                    print('ゲーム内の週末・休暇・疲労管理を'+('有効化' if enable else '停止')+'します。')
+                    if input('設定を変更しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(staff_wellbeing.set_enabled(enable),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text.startswith('/staff-leave-cancel '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /staff-leave-cancel 職員ID 開始日YYYY-MM-DD')
+                    else:
+                        print('将来の休暇予定を取り消します。')
+                        if input('取り消しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(staff_wellbeing.cancel_leave(parts[1],parts[2]),ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
+                    continue
+                if text.startswith('/staff-leave '):
+                    parts=text.split()
+                    if len(parts)!=4:
+                        print('使い方: /staff-leave 職員ID 開始日YYYY-MM-DD 終了日YYYY-MM-DD')
+                    else:
+                        print('職員のゲーム内休暇を指定します（最大30日）。')
+                        if input('休暇を登録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(staff_wellbeing.request_leave(parts[1],parts[2],parts[3]),ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
+                    continue
+                if text.startswith('/staff-attendance '):
+                    parts=text.split()
+                    if len(parts) not in (2,3):
+                        print('使い方: /staff-attendance 職員ID [件数1～100]')
+                    else:
+                        print(json.dumps(staff_wellbeing.attendance_history(parts[1],int(parts[2]) if len(parts)==3 else 30),ensure_ascii=False,indent=2))
                     continue
                 if text=='/staff-capacity':
                     print(json.dumps(capacity_report(gateway),ensure_ascii=False,indent=2))
