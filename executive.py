@@ -16,6 +16,7 @@ from jp_core.activity_queue import ActivityQueue
 from jp_core.goals import Goals
 from jp_core.organization_goals import OrganizationGoals
 from jp_core.department_plans import DepartmentPlans
+from jp_core.work_allocation import WorkAllocation
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -58,6 +59,7 @@ def main():
         goals=Goals(gateway)
         organization_goals=OrganizationGoals(gateway)
         department_plans=DepartmentPlans(gateway)
+        work_allocation=WorkAllocation(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -205,6 +207,34 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text.startswith('/dept-staff '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /dept-staff 部門ID')
+                    else:
+                        print(json.dumps(work_allocation.options(parts[1]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dept-work-history '):
+                    parts=text.split()
+                    if len(parts) not in (2,3):
+                        print('使い方: /dept-work-history 部門ID [件数1～100]')
+                    else:
+                        limit=int(parts[2]) if len(parts)==3 else 20
+                        print(json.dumps(work_allocation.history(parts[1],limit),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dept-work-propose '):
+                    parts=text.split()
+                    if len(parts)!=4:
+                        print('使い方: /dept-work-propose 部門ID step-番号 職員ID')
+                        continue
+                    preview=work_allocation.preview(parts[1],parts[2],parts[3])
+                    print(json.dumps({k:v for k,v in preview.items() if k!='signature'},ensure_ascii=False,indent=2))
+                    print('これは担当の提案記録のみです。実際の配属・勤務・予算・業務実行はありません。')
+                    if input('この検討案を記録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(work_allocation.record(preview),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
                     continue
                 if text.startswith('/dept-plan-options '):
                     parts=text.split()
