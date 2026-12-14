@@ -186,3 +186,27 @@ py -X utf8 -u verify_phase08_06.py
 ### Phase 08-06 正式受入れ完了（2026-12-14 JST）
 
 ユーザーのWindows環境で `git pull --ff-only` が `8061d85..d229b38` にFast-forwardされ、`py -X utf8 -u verify_phase08_06.py` の結果は **`Ran 638 tests in 12.822s`、`OK`、`[PASS] Phase 08-06 acceptance: 638 tests passed.`**。638/638件合格、失敗0・エラー0。胚識別台帳・培養段階の今回の実装範囲を正式受入れ完了とする。実物の胚の生物学的存在や孵化の完了を意味しない。ユーザー指示に従い即08-07へ着手する。mainは変更しない。
+
+## Phase 08-07 — 経営者による孵化確定・恐竜個体・健康管理（2026-12-14 JST）
+
+### 実施条件と受入れ状況
+Phase 08-06はユーザーの自宅Windowsにて **638/638件 PASS（12.822秒）**。個体識別と培養状態の胚台帳について実装スコープを正式受入れ完了。08-07は`feature/autonomous-world`ブランチに実装済み、**Windows受入れテスト未実施**。安定版`main`は変更していない。
+
+### 恐竜個体の生成と出自
+- 新規`jp_core/dinosaur_lifecycle.py`の`DinosaurLifecycle`。08-06の`embryo_specimen_records`で`viability_review`まで段階的に進んだ申告胚を、**経営者が確認した明示的な`hatch`操作でのみ**ゲーム内の`entity_type='dinosaur'`として生成する。生物の成長・孵化にかかる物理時間や成功率の自動シミュレーションではなく、明示的な孵化確認のゲーム状態反映。`dinosaur_hatch_records`に世界線・元胚ID・新個体ID・種・バッチ・研究者・根拠・日付を保存。
+- 孵化実行前に**登録済み胚が`viability_review`**、**承認済み元バッチ**、**種別DNAの6段階書類レビューが現在も有効**、**稼働中の島内`park_role='lab'`研究施設**、**生存している現役InGen研究者**を再検証。孵化済胚の再利用不可。新恐竜IDは同一世界の全Entity IDと重複不可。`embryo_inventory.transition()`にも孵化済みの胚状態更新禁止を追加。
+- **実ゲーム内の個体数**を更新するため、`species.state.population`と`ingen.state.dinosaur_count`を**個体Entity作成と同じSQLiteトランザクション内**で+1。孵化後の初期状態は`alive=True`、`life_stage='hatchling'`、`health='unknown'`、`housing='lab_quarantine'`、`location_id=元研究室`、`enclosure_placement_authorized=False`、`welfare_verified=False`。08-03の警備や電気柵の「計画が整っている」状態を、**実際の収容施設への移送許可には使用しない**。DNA書類だけで自動産卵・孵化や安全承認をしない。
+- 健康状態は`unknown/stable/needs_care/critical/deceased`を人間が根拠・担当者付きで申告。`deceased`は不可逆で`alive=False`、会社と種の生存個体数を一回だけ-1。死亡後の回復・二重死亡・個体数の負数化を拒否。通常の健康更新では個体数不変。健康更新・孵化は`dinosaur_health_attested`、`dinosaur_hatch_attested`として監査イベントに保存。
+- **誤解防止**：この段階で実装する「生きた恐竜」とは**ゲーム世界内に経営者が確定して存在させた個体データ**である。ユーザーの承認なしに自律的に新個体を作らず、現実の遺伝子実験・動物生存を証明するものでもない。飼育・餌・時間経過による成長・疾病・誕生成功率・死亡事故・収容檻への移送・観光客との遭遇・費用を自動生成しない。以後の工程で安全・福祉・運用状態を拡張する。
+- ゲーム内CLI：`/dinosaurs [個体ID]`、`/dinosaur-hatch 胚ID 新個体ID 研究担当者ID 孵化確認根拠`、`/dinosaur-health 個体ID unknown|stable|needs_care|critical|deceased 担当者ID 根拠`。後二者は**yes/はいを必須**とし、個体数増減や死亡という不可逆な影響を事前説明する。AIは経営者の確認を代行しない。
+
+### Windows受入れ手順
+`tests/test_dinosaur_lifecycle.py`に新規**24件**：初期状態と後方互換、元胚・遷移の制約、1胚1孵化、個体ID重複拒否、2個体の合算、ゲーム時間だけでは自動孵化しない、失効研究/施設/研究者の拒否、個体隔離、健康と死亡時の個体数の整合、不可逆死亡、他世界隔離、イベント証跡、権限拒否、SQLite再起動など。全体回帰は**既存638件＋新規24件＝662件**。
+
+```cmd
+cd /d "C:\Users\suzuk\OneDrive\デスクトップ\趣味\jpsim"
+git pull --ff-only
+py -X utf8 -u verify_phase08_07.py
+```
+
+期待出力：`Ran 662 tests`、`OK`、`[PASS] Phase 08-07 acceptance: 662 tests passed.`。合格ログ受領までは**08-07 GitHub実装済み・Windows受入れ待ち**。合格確認後はユーザーの指示どおり自動で08-08へ進む。
