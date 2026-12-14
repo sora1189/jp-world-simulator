@@ -29,6 +29,7 @@ from jp_core.staff_optimizer import StaffOptimizer
 from jp_core.staff_demand import StaffDemand
 from jp_core.world_incidents import WorldIncidents
 from jp_core.causal_history import CausalHistory
+from jp_core.world_audit import WorldAudit
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -83,6 +84,7 @@ def main():
         staff_demand=StaffDemand(gateway)
         world_incidents=WorldIncidents(gateway)
         causal_history=CausalHistory(gateway)
+        world_audit=WorldAudit(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -230,6 +232,15 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/world-audit' or text.startswith('/world-audit '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /world-audit [最大指摘数1～1000]')
+                    else:
+                        print(json.dumps(world_audit.run(
+                            int(parts[1]) if len(parts)==2 else 100),
+                            ensure_ascii=False,indent=2))
                     continue
                 if text=='/causal-history' or text.startswith('/causal-history '):
                     parts=text.split()
