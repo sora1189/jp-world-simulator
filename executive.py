@@ -41,6 +41,7 @@ from jp_core.dinosaur_care import DinosaurCare
 from jp_core.dinosaur_welfare import DinosaurWelfare
 from jp_core.welfare_cases import WelfareCases
 from jp_core.welfare_followup import WelfareFollowup
+from jp_core.paddock_operations import PaddockOperations
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -107,6 +108,7 @@ def main():
         dinosaur_welfare=DinosaurWelfare(gateway)
         welfare_cases=WelfareCases(gateway)
         welfare_followup=WelfareFollowup(gateway)
+        paddocks=PaddockOperations(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -254,6 +256,34 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/paddocks' or text.startswith('/paddocks '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /paddocks [nublar|sorna]')
+                    else:
+                        print(json.dumps(paddocks.status(parts[1] if len(parts)==2 else None),
+                                         ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/paddock-config '):
+                    parts=text.split(maxsplit=5)
+                    if len(parts)!=6:
+                        print('使い方: /paddock-config 区画ID 種ID 定員 担当者ID 根拠')
+                    elif input('暫定のゲーム内収容条件を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(paddocks.configure(parts[1],parts[2],int(parts[3]),parts[4],parts[5]),
+                                         ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text.startswith(('/paddock-transfer ','/paddock-return ')):
+                    parts=text.split(maxsplit=4)
+                    if len(parts)!=5:
+                        print('使い方: /paddock-transfer または /paddock-return 個体ID 施設ID 担当者ID 根拠')
+                    elif input('ゲーム内の収容先変更を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        move=paddocks.transfer if parts[0]=='/paddock-transfer' else paddocks.return_to_lab
+                        print(json.dumps(move(parts[1],parts[2],parts[3],parts[4]),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
                     continue
                 if text=='/welfare-followups' or text.startswith('/welfare-followups '):
                     parts=text.split()

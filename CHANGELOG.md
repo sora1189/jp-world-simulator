@@ -1,4 +1,13 @@
 # Changelog
+
+## Phase 08-12 — 2026-12-14 JST (implemented, acceptance pending)
+
+World-scoped single-species paddock capacity, explicit executive placement/return, live occupancy and welfare alerts upon loss of readiness. 20 tests added; 763 expected. No automatic movement or safety certification.
+
+## Phase 08-11 — accepted
+
+Windows 743/743 passed in 14.280 seconds at 37801ce. Zero failures/errors.
+
 ## Phase 08-11 — 2026-12-14 JST (implemented, Windows acceptance pending)
 
 Added explicit welfare case due-date scheduling and staff availability/read-only follow-up review. The executive can assign a qualified InGen employee, set a game-date deadline and record instructions, with audit trails and idempotent updates. Overdue/unassigned/approaching due alerts are administrative only and never execute care or change animals, cash or case resolution. 19 new offline tests, 743 total expected. main unchanged.

@@ -10,6 +10,7 @@ or automatically feeding any dinosaur.
 from datetime import date
 from .dinosaur_care import DinosaurCare, DIETS
 from .park_operations import SITE_IDS
+from .paddock_operations import PaddockOperations
 
 
 class DinosaurWelfare:
@@ -31,6 +32,7 @@ class DinosaurWelfare:
         care=DinosaurCare(self.g).status(site_id)
         stocks={(x['site_id'],x['feed_type']):x['quantity']
                 for x in care['stock']}
+        paddocks={p['enclosure_id']:p for p in PaddockOperations(self.g).status(site_id)['paddocks']}
         records=[]
         for row in care['animals']:
             dinosaur=entities[row['dinosaur_id']]
@@ -63,10 +65,16 @@ class DinosaurWelfare:
                 or facility['state'].get('status')!='active'
                 or facility['definition'].get('location_id')!=row['site_id']):
                 issues.append('housing_facility_unavailable')
-            if row['housing']!='lab_quarantine':
+            if row['housing']=='paddock':
+                paddock=paddocks.get(row['facility_id'])
+                if (not paddock or paddock['operational_blockers']
+                    or row['dinosaur_id'] not in paddock['occupant_ids']
+                    or state.get('enclosure_placement_authorized') is not True):
+                    issues.append('paddock_conditions_unmet')
+            elif row['housing']!='lab_quarantine':
                 issues.append('housing_status_unreviewed')
             priority=('urgent_review' if any(x in issues for x in
-                ('critical_health_record','housing_facility_unavailable'))
+                ('critical_health_record','housing_facility_unavailable','paddock_conditions_unmet'))
                 else 'review' if issues else 'observed_no_flag')
             records.append({'dinosaur_id':row['dinosaur_id'],
                 'species_id':row['species_id'],'site_id':row['site_id'],

@@ -234,7 +234,7 @@ class DinosaurCare:
                 'last_feed_date':entry['game_date'] if entry else None,
                 'days_since_feed':age,
                 'feed_recorded':entry is not None,
-                'enclosure_release_authorized':False,
+                'enclosure_release_authorized':a['state'].get('enclosure_placement_authorized') is True,
                 'welfare_verified':False})
         return {'date':day,'site_id':site_id,'stock':self._stocks(site_id),
                 'animals':care,'feeding_records':len(feed_events),

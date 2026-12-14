@@ -310,3 +310,14 @@ py -X utf8 -u verify_phase08_11.py
 ```
 
 期待：`Ran 743 tests`、`OK`、`[PASS] Phase 08-11 acceptance: 743 tests passed.`。**08-11 Windows受入れは未実施**。合格を確認したら確認を挟まず次工程へ進む。
+
+
+### Phase 08-11 正式受入れ
+2026-12-14 JST、Windowsでコミット37801ceを取得し、743/743件合格（14.280秒）、失敗・エラー0。
+
+## Phase 08-12 — 飼育区画設定・承認付き収容移送
+単一種・定員・担当者を世界別に設定。既存の囲い施設のみ対象。ラプトル隔離檻は専用。土地使用権、点検・電力計画・警備、健康stable、給餌記録7日以内、餌在庫、同じ島、収容元・先の稼働を検証し、経営者の明示承認後にゲーム内個体のlocation_id/housingを原子的に更新する。研究室への帰還も承認操作で行う。収容後の条件失効は福祉警告へ反映するが、自動移送・健康変更・脱走は行わない。定員は暫定ゲーム設定、混合種・島間移送・実通電・物理安全認定・開園は未実装。20件追加、763件予定。Windows受入れ未実施。
+
+ゲーム内CLI: /paddocks [nublar|sorna], /paddock-config 区画ID 種ID 定員 担当者ID 根拠, /paddock-transfer 個体ID 区画ID 担当者ID 根拠, /paddock-return 個体ID 研究室ID 担当者ID 根拠。
+
+Windows: git pull --ff-only → py -X utf8 -u verify_phase08_12.py

@@ -1,4 +1,4 @@
-# JP World Simulator — v0.0.7-alpha / Phase 08-11
+# JP World Simulator — v0.0.7-alpha / Phase 08-12
 
 非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリ中心。
 
@@ -18,17 +18,18 @@
 - **Phase 08-08：正式受入れ済み（689/689件 PASS、13.768秒）**。島別の実ゲーム内餌在庫を経営資金で購入し、現役InGen担当者の給餌で在庫を消費して監査記録を残す。同じ島の稼働中研究室間の隔離移送のみ許可。パドックへの自動移送・給餌による健康自動改善・未給餌時の死亡は未実装。
 - **Phase 08-09：正式受入れ済み（707/707件 PASS、13.817秒）**。個体別の給餌履歴・餌在庫・健康記録・隔離研究室の稼働状態を横断する読取専用の要確認事項一覧（`/dinosaur-welfare`）を追加。暫定7ゲーム日の記録確認を行うが、飢餓・疾病・死亡の自動判定や自動対応はしない。
 - **Phase 08-10：正式受入れ済み（724/724件 PASS、14.059秒）**。警告の手動取得、未解決の同一警告の重複防止、担当者の確認と警告解消後の解決登録を監査台帳として追加。自動給餌・治療・健康変更・経費支出なし。
-- **Phase 08-11：GitHub実装済み・受入れ待ち**。未解決の飼育警告に担当InGen社員・対応期限・対応指示を人間の承認で登録し、期限切れや担当者の不在を読取専用で検知。自動給餌・治療・実作業の実施・資金支出はしない。
+- **Phase 08-11：正式受入れ済み（743/743件 PASS、14.280秒）**。未解決の飼育警告に担当InGen社員・対応期限・対応指示を人間の承認で登録し、期限切れや担当者の不在を読取専用で検知。自動給餌・治療・実作業の実施・資金支出はしない。
+- **Phase 08-12：実装済み・受入れ待ち**。区画の種・定員・担当者設定と承認付きゲーム内移送、帰還、収容条件の失効警告。物理安全認定・開園・自動移送なし。
 - [docs/phase07.md](docs/phase07.md) に07系統、[docs/phase08.md](docs/phase08.md) に08系統の範囲と制限を記録。
 
 **Windows新PCの一括オフライン受入れ試験**
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_11.py
+py -X utf8 -u verify_phase08_12.py
 ```
 
-既存724件＋新規19件で**合計743件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
+既存743件＋新規20件で**合計763件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
 
 **ゲーム内CLI**（CMDではなく `executive.py` の `指示>` に入力）：
 
@@ -73,6 +74,10 @@ py -X utf8 -u verify_phase08_11.py
 /welfare-cases
 /welfare-capture nublar 7
 /welfare-decision 1 acknowledge wu 対応調査を指示
+/paddocks
+/paddock-config raptor_pen velociraptor 3 muldoon 区画計画
+/paddock-transfer animal-001 raptor_pen muldoon 移送確認
+/paddock-return animal-001 nublar_lab muldoon 隔離帰還
 /welfare-followups
 /welfare-schedule 1 wu 1985-01-05 餌在庫を確認
 ```
