@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-04 — 2026-12-14 JST (implemented; Windows acceptance pending)
+
+Added species-specific documentary DNA research milestones (jp_core/dino_research.py), gated on authoritative general research availability and prior stage reviews. Only an active InGen employee with explicit evidence may be recorded; all self-reported reviews are audited, isolated by world/species, and do not produce embryos, dinosaurs or real biological proof. Game CLI /dna-status, /dna-species and /dna-review added with confirmation for writes. 26 new offline tests, 589 total regression expected. Main unchanged.
+
+## Phase 08-03 — 2026-12-14 JST (accepted)
+
+User verified `py -X utf8 -u verify_phase08_03.py`: **563/563 passed in 12.054s**, zero failures and errors. Containment inspections and safety planning scope accepted; no physical certification claimed.
+
 ## Phase 08-03 — 2026-12-14 JST (implemented, pending Windows acceptance)
 
 Added world-scoped containment inspection declarations from an active InGen employee with recorded evidence, pass/fail and a 7-game-day expiry, linked to power planning and security staff evidence. Expiry, stale personnel, inactive enclosures and power plan overload block a planning review. No inspection declaration certifies real energized fences, physical containment, dinosaur presence, animal transfer or safety approval. Added explicit confirmation CLI and 31 offline tests; 563 total expected. Main not modified.
