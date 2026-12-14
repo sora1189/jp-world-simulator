@@ -44,6 +44,16 @@ class StaffOptimizerTests(unittest.TestCase):
         DepartmentPlans(self.g).propose(Model(),'dept_research')
         OrganizationScheduler(self.g).set_enabled(True)
 
+    def prepare_security_fixture(self):
+        # The stock 1985 scenario has security marked not_established.
+        # Prepare it explicitly in this isolated test world so a legitimate
+        # appointment is possible; the optimizer itself cannot establish it.
+        with self.g.m.transaction():
+            _,entities=self.g.m.snapshot()
+            department=entities['dept_security']
+            department['state']['status']='preparing'
+            self.g.m.save(department)
+
     def test_default_off_preserves_legacy_selection(self):
         self.setup_research()
         self.assertFalse(self.optimizer.enabled())
@@ -138,6 +148,7 @@ class StaffOptimizerTests(unittest.TestCase):
         self.g.m.appoint('wu','dept_research')
         self.staff.enroll('wu','dept_research','analysis',2)
         self.g.m.hire('hammond',0,'hire-hammond')
+        self.prepare_security_fixture()
         self.g.m.appoint('hammond','dept_security')
         self.staff.enroll('hammond','dept_security','operations',2)
         DepartmentPlans(self.g).propose(Model(),'dept_research')
@@ -156,6 +167,7 @@ class StaffOptimizerTests(unittest.TestCase):
         self.g.m.appoint('wu','dept_research')
         self.staff.enroll('wu','dept_research','analysis',2)
         self.g.m.hire('hammond',0,'hire-hammond')
+        self.prepare_security_fixture()
         self.g.m.appoint('hammond','dept_security')
         self.staff.enroll('hammond','dept_security','operations',2)
         DepartmentPlans(self.g).propose(Model(),'dept_research')
