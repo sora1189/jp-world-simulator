@@ -177,8 +177,11 @@ class DepartmentRequests:
                     'source_goal_id', 'task_id', 'task_title', 'request_kind'))
             except ValueError:
                 valid = False
-            target = self._target(request['target'])
-            recipient = target['responsible_person_id']
+            try:
+                recipient = self._target(request['target'])['responsible_person_id']
+            except ValueError:
+                valid = False
+                recipient = None
             if not valid:
                 status, head = 'stale', None
             elif recipient is None:
