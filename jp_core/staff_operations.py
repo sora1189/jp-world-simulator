@@ -251,8 +251,13 @@ class StaffOperations:
             result = {'date':day,'status':'processed','started':[],'progressed':[],
                       'completed':[],'cancelled':[],'action_executed':False,'api_calls':0}
             busy = {r['person_id'] for r in rows if r['status']=='running'}
+            # Process only departments with registered staff or open tasks.
+            # This keeps long game-date advances fast even with many idle units.
+            relevant = {m['scope'] for m in members} | {
+                r['scope'] for r in rows if r['status']=='running'
+            }
             for scope in CATALOG:
-                if scope == 'ingen':
+                if scope == 'ingen' or scope not in relevant:
                     continue
                 current = self.plans.current(scope)
                 eligible = (current is not None and not current['stale']
