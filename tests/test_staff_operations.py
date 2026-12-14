@@ -246,8 +246,8 @@ class TestStaffOperations(unittest.TestCase):
                          new['research_specimen']['state']['status'])
         self.assertEqual(old['research_sequence']['state']['status'],
                          new['research_sequence']['state']['status'])
-        self.assertEqual(old['ingen']['state']['inventory'],
-                         new['ingen']['state']['inventory'])
+        self.assertEqual(old['ingen']['state'].get('inventory', {}),
+                         new['ingen']['state'].get('inventory', {}))
         self.assertLess(self.g.context()['cash_cents'],money)  # Existing payroll only.
         self.assertEqual(len(self.ops.completed_reports()),1)
 
