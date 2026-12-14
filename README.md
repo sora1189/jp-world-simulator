@@ -1,4 +1,4 @@
-# JP World Simulator — v0.0.7-alpha / Phase 08-01
+# JP World Simulator — v0.0.7-alpha / Phase 08-02
 
 非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリ中心。
 
@@ -8,17 +8,18 @@
 - **開発版 `feature/autonomous-world`：Phase 07-12正式受入れ済み**。2026年12月14日の自宅Windows Python 3.14.11にて **423/423件 PASS、10.863秒**。
 - **Phase 07-13：正式受入れ済み（452/452件 PASS、10.793秒）**。条件に基づいて発生した07-12インシデントを正式イベントIDで追跡し、確認が必要な事象へ2ゲーム日で遷移。元の問題が解消すればArcを終了し、再発は別Arcで保持。経営者の選択は`monitor`／`prioritize_review`の履歴を保存するだけで、修理・支出・研究・採用を自動実行しない。分岐プレビューは仮想経路であり、プレイ可能な別世界線ではない。新機能は世界ごとに初期OFF。
 - **Phase 07-14：正式受入れ済み（477/477件 PASS、11.942秒）**。365日連続・分割進行の再現性、セーブ復元、全体トランザクション巻戻し、複数世界線の参照隔離、因果履歴の読取専用整合監査を追加。ゲーム内 `/world-audit` で保存状態と履歴の不整合を検出可能（自動修復なし）。
-- **Phase 08-01：GitHub実装済み・受入れ待ち**。ヌブラル島・ソルナ島の施設・発電・管制・輸送・囲い・飼育医療・警備・来園者施設の準備状況を権威あるゲーム状態から読取評価。開園・電力容量・安全性は自動認定しない。`/park-status` と `/park-site nublar|sorna` を追加。
+- **Phase 08-01：正式受入れ済み（501/501件 PASS、11.815秒）**。ヌブラル島・ソルナ島の施設・発電・管制・輸送・囲い・飼育医療・警備・来園者施設の準備状況を権威あるゲーム状態から読取評価。開園・電力容量・安全性は自動認定しない。`/park-status` と `/park-site nublar|sorna` を追加。
+- **Phase 08-02：実装済み・受入れ待ち**。島別の計画電力容量・施設需要・供給元の接続設定をSQLiteに監査可能な形で登録し、負荷超過・停止設備を保守的に検知。実通電や開園、安全認定は行わない。ゲーム内で `/power-status`, `/power-site`, `/power-generator`, `/power-connect`, `/power-disconnect` を追加。
 - [docs/phase07.md](docs/phase07.md) に07系統、[docs/phase08.md](docs/phase08.md) に08系統の範囲と制限を記録。
 
 **Windows新PCの一括オフライン受入れ試験**
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_01.py
+py -X utf8 -u verify_phase08_02.py
 ```
 
-既存477件＋新規24件で**合計501件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
+既存501件＋新規31件で**合計532件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
 
 **ゲーム内CLI**（CMDではなく `executive.py` の `指示>` に入力）：
 
@@ -34,6 +35,11 @@ py -X utf8 -u verify_phase08_01.py
 /park-status
 /park-site nublar
 /park-site sorna
+/power-status
+/power-site nublar
+/power-generator power 500
+/power-connect control_room power 50
+/power-disconnect control_room
 ```
 
 `/causal-on` は07-12の `/world-events-on` を自動で有効化しない。いずれも本番世界で初回有効化する前にセーブのバックアップを推奨。実DB・APIキーを公開GitHubに登録しない。
