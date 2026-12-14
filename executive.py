@@ -22,6 +22,7 @@ from jp_core.budget_requests import BudgetRequests
 from jp_core.organization_scheduler import OrganizationScheduler
 from jp_core.department_desk_work import DepartmentDeskWork
 from jp_core.staff_operations import StaffOperations, SKILLS
+from jp_core.project_staffing import capacity_report, project_report
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -217,6 +218,16 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/staff-capacity':
+                    print(json.dumps(capacity_report(gateway),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/project-staff' or text.startswith('/project-staff '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /project-staff [プロジェクトID]')
+                    else:
+                        print(json.dumps(project_report(gateway,parts[1] if len(parts)==2 else None),ensure_ascii=False,indent=2))
                     continue
                 if text=='/staff-roster' or text.startswith('/staff-roster '):
                     parts=text.split()
