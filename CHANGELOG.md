@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-11 — 2026-12-14 JST (implemented, Windows acceptance pending)
+
+Added explicit welfare case due-date scheduling and staff availability/read-only follow-up review. The executive can assign a qualified InGen employee, set a game-date deadline and record instructions, with audit trails and idempotent updates. Overdue/unassigned/approaching due alerts are administrative only and never execute care or change animals, cash or case resolution. 19 new offline tests, 743 total expected. main unchanged.
+
+## Phase 08-10 — 2026-12-14 JST (accepted)
+
+User verified `py -X utf8 -u verify_phase08_10.py`: **724/724 passed in 14.059 seconds**, zero failures/errors. Human-managed welfare case ledger accepted within scope.
+
 ## Phase 08-10 — 2026-12-14 JST (implemented, Windows acceptance pending)
 
 Added explicitly captured and world-scoped dinosaur welfare warning case ledger. Open/acknowledged/resolved cases are auditable and assigned to named active InGen employees. Active duplicates are disallowed; resolution requires the currently observed flag to have disappeared, while recurrence opens a fresh case. No automatic warning collection, feeding, treatment, health changes, dinosaur movement, or expense. 17 new offline tests, 724 total pending. Main unchanged.
