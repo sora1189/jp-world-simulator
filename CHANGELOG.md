@@ -1,3 +1,6 @@
+## Phase 08-26 — verified case follow-up (pending)
+08-25 accepted on Windows: 1075/1075, 31.414s. Added independent post-work normal observation validation and explicitly verified case closure while retaining legacy workflow. 23 new tests; 1098 expected.
+
 ## Phase 08-25 — care-case staff work reports (pending)
 08-24 accepted 1055/1055 in 21.038s. Added staff-attested, nonclinical work reporting and audit trail, with no automatic resolution, treatment or spending. 20 additional tests, 1075 expected.
 
