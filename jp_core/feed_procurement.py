@@ -2,6 +2,7 @@
 Prices, lead times and stock coverage are explicit game settings.
 """
 import json
+from .reproduction import visible
 from datetime import date, timedelta
 from .autonomous_care import _exists, _employee, _ration
 from .dinosaur_care import DinosaurCare, DIETS, FEED_TYPES
@@ -96,7 +97,7 @@ def daily_procurement(m, day, previously_busy=()):
     pending=[o for o in orders(m) if o['delivered_date'] is None]
     demand={}
     for e in es.values():
-        if e['entity_type']=='dinosaur' and e['state'].get('alive') is True:
+        if e['entity_type']=='dinosaur' and e['state'].get('alive') is True and visible(e):
             key=(e['state'].get('site_id'),DIETS.get(e['definition'].get('species_id')))
             demand[key]=demand.get(key,0)+_ration(e)
     stocks={(r['site_id'],r['feed_type']):r['quantity'] for r in care._stocks()}

@@ -8,6 +8,7 @@ release into a paddock needs a future, separately authorized subsystem.
 """
 import json
 from .dinosaur_biology import initial_state
+from .reproduction import founder, visible, public_state
 from .dino_research import DinoResearch
 from .embryo_batches import EmbryoBatches
 from .embryo_inventory import EmbryoInventory
@@ -110,6 +111,7 @@ class DinosaurLifecycle:
                    'enclosure_placement_authorized':False,
                    'welfare_verified':False}
             state.update(initial_state(day))
+            state.update(founder(dinosaur_id))
             self.m.conn.execute("""INSERT INTO entities(
                 world_id,entity_id,entity_type,name,definition_json,
                 state_json,provenance,certainty)
@@ -155,7 +157,7 @@ class DinosaurLifecycle:
             _,entities=self.m.snapshot()
             DinoResearch._scientist(entities,caretaker_id)
             dinosaur=entities.get(dinosaur_id)
-            if not dinosaur or dinosaur['entity_type']!='dinosaur':
+            if not dinosaur or dinosaur['entity_type']!='dinosaur' or not visible(dinosaur):
                 raise ValueError('恐竜個体台帳にありません。')
             if dinosaur['state'].get('alive') is not True:
                 raise ValueError('死亡した個体は健康状態を変更できません。')
@@ -200,7 +202,7 @@ class DinosaurLifecycle:
                     'name':e['name'],
                     'species_id':e['definition'].get('species_id'),
                     'origin_embryo_id':e['definition'].get('origin_embryo_id'),
-                    'state':dict(e['state'])}
+                    'state':public_state(e['state'])}
                    for e in entities.values()
                    if e['entity_type']=='dinosaur'
                    and (dinosaur_id is None or e['entity_id']==dinosaur_id)]

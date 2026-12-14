@@ -4,6 +4,7 @@ A recorded ration counts on the following daily transition, not twice.
 Clinical records remain distinct from calculated physical condition.
 """
 from datetime import date, timedelta
+from .reproduction import visible, public_state
 
 # juvenile/adolescent boundary, adult boundary, adult ration units per day
 PROFILES = {
@@ -115,7 +116,7 @@ def daily_biology(management, day):
                  daily_ration_required=required, daily_ration_received=received,
                  environment_ok=environment_ok)
         management.save(animal)
-        if stage != previous_stage:
+        if stage != previous_stage and visible(animal):
             management.event(day, 'dinosaur_growth_stage_changed', {
                 'dinosaur_id': aid, 'from': previous_stage, 'to': stage,
                 'age_days': age, 'game_balance': True})
@@ -127,8 +128,8 @@ def report(gateway):
     _, entities = gateway.m.snapshot()
     return {'date': day, 'animals': [
         {'dinosaur_id': e['entity_id'], 'species_id': e['definition'].get('species_id'),
-         'state': dict(e['state']), 'profile': PROFILES.get(
+         'state': public_state(e['state']), 'profile': PROFILES.get(
              e['definition'].get('species_id'), DEFAULT_PROFILE)}
         for e in sorted(entities.values(), key=lambda x:x['entity_id'])
-        if e['entity_type']=='dinosaur'], 'game_balance_only': True,
+        if e['entity_type']=='dinosaur' and visible(e)], 'game_balance_only': True,
         'automatic_death': True, 'read_only': True, 'api_calls': 0}

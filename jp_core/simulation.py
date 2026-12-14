@@ -224,6 +224,9 @@ class Simulation:
                     daily_procurement(self, next_day, care_busy)
                     from .veterinary import daily_veterinary
                     daily_veterinary(self, next_day, care_busy)
+                    from .reproduction import daily_reproduction, discover
+                    daily_reproduction(self, next_day)
+                    discover(self, next_day)
                     completed += 1
                     if finished:
                         stop = "project_completed"

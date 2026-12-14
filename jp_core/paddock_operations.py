@@ -3,6 +3,7 @@ Planning checks plus executive attestation gate game-state movement only.
 No physical safety certification, autonomous transfer or visitor admission.
 """
 import json
+from .reproduction import visible
 from .containment import Containment
 from .dinosaur_care import DinosaurCare, DIETS
 from .dinosaur_lifecycle import DinosaurLifecycle
@@ -28,7 +29,7 @@ class PaddockOperations:
     def _occupants(entities, enclosure_id):
         return sorted((e for e in entities.values()
                        if e['entity_type'] == 'dinosaur'
-                       and e['state'].get('alive') is True
+                       and e['state'].get('alive') is True and visible(e)
                        and e['state'].get('location_id') == enclosure_id),
                       key=lambda e: e['entity_id'])
 

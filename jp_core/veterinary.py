@@ -2,6 +2,7 @@
 Generic medical supply units, not real drugs or clinical protocols.
 """
 import json
+from .reproduction import visible
 from .autonomous_care import _exists, _employee, _department_ready, _housing_ok
 from .park_operations import SITE_IDS
 from .project_staffing import assignments, active_desk, available_slots
@@ -149,7 +150,7 @@ def daily_veterinary(m,day,previously_busy=()):
         item={'dinosaur_id':aid,'status':'no_review_needed','person_id':None,
               'supplies_used':0,'death_cause':None}
         review=condition<65 or risk>=40 or s.get('health') in ('critical','needs_care')
-        if review:
+        if review and visible(animal):
             worker=next((v for v in staff if v['site_id']==site and v['remaining']>0),None)
             if not _housing_ok(animal,es):
                 item['status']='housing_unavailable'
@@ -180,7 +181,7 @@ def daily_veterinary(m,day,previously_busy=()):
         s['zero_condition_days']=s.get('zero_condition_days',0)+1 if s.get('physical_condition',100)==0 else 0
         cause=('age_limit' if s.get('age_days',0)>=LIFESPAN.get(sid,25*365) else
                'prolonged_zero_condition' if s['zero_condition_days']>=3 else None)
-        if cause and aid in registered:
+        if cause and (aid in registered or (s.get('origin')=='natural' and visible(animal))):
             species=es.get(sid)
             if (not species or species['entity_type']!='species'
                 or type(species['state'].get('population')) is not int
@@ -196,12 +197,17 @@ def daily_veterinary(m,day,previously_busy=()):
             item.update(status='deceased',death_cause=cause)
             m.event(day,'dinosaur_death_simulated',{'dinosaur_id':aid,'species_id':sid,
                 'cause':cause,'game_model':True})
+        elif cause and s.get('origin')=='natural' and not visible(animal):
+            s.update(alive=False,health='deceased',death_date=day,death_cause=cause)
         elif cause:
             item['mortality_blocker']='unregistered_hatch'
         m.save(animal)
-        results.append(item)
+        if visible(animal):
+            results.append(item)
     for pid in sorted(worked):
         wellbeing.reconcile_reassignment(pid,day,True)
+    if not results:
+        return
     m.event(day,'veterinary_daily',{'animals':results,'workers':sorted(worked),
         'game_model':True,'automatic_purchase':False,'api_calls':0})
 

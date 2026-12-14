@@ -2,6 +2,7 @@
 No purchases, medical interventions, or clinical record changes are implicit.
 """
 import json
+from .reproduction import visible
 from .dinosaur_biology import PROFILES, DEFAULT_PROFILE
 from .dinosaur_care import DIETS
 from .park_operations import SITE_IDS, CATEGORIES
@@ -97,7 +98,7 @@ def daily_care(m, day, previously_busy=()):
     """
     _, es = m.snapshot()
     animals = [e for e in es.values() if e['entity_type']=='dinosaur'
-               and e['state'].get('alive') is True]
+               and e['state'].get('alive') is True and visible(e)]
     if not animals:
         return
     if m.conn.execute("""SELECT 1 FROM events WHERE world_id=? AND game_date=?

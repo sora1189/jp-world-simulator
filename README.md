@@ -30,7 +30,7 @@
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_16.py
+py -X utf8 -u verify_phase08_17.py
 ```
 
 既存829件＋新規22件で**合計851件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
@@ -123,3 +123,6 @@ Gemini is the only in-game generative provider; offline parsing is available wit
 python executive.py WORLD_ID --gemini-model gemini-3.5-flash-lite --backup-model gemini-3.1-flash-lite --rpm 12 --rpd 450
 ```
 /people lists speakers; /talk advisor QUESTION provides non-authoritative advice; /reconnect clears transient cooldown. Japanese approval is supported. No persistent conversation memory. Local quota limits are per model, not a billing guarantee. User Windows logs confirm 38 tests and live dialogue; final 45-test run pending. See docs/phase04.md. Main remains unchanged pending final verification.
+
+### Phase 08-17
+08-16 Windows 851/851 PASS (18.761s). Unexpected reproduction and delayed staff discovery; 873 tests expected, acceptance pending. /reproduction-reports. Debug truth: --json /debug-reproduction.

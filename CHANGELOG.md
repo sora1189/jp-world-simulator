@@ -157,3 +157,6 @@ Phase 04 release candidate: Gemini command parsing and read-only dialogue, appro
 Phase 03 baseline: daily simulation, cash ledger, project progression, stock consumption, agreed hire/appointment/land agreements, sales/equity receipt recording. 18 local tests passed; 365-day reconciliation and CLI integration verified. External agreements are trusted test inputs, not AI commands. No automatic market/negotiation, GUI or cloud.
 ## v0.0.1 — 2026-12-07
 Phase 02 public snapshot: SQLite world/entity/event store, 53 scenario records, CLI, five tests. 16 local paddock records and reference coordinates intentionally withheld pending rights review.
+
+## Phase 08-17 — unexpected reproduction (acceptance pending)
+Rare fictional sex change and breeding, hidden nests and offspring, staff observation and known population registration. 22 tests added; 873 expected. 08-16 accepted: 851/851 in 18.761s.

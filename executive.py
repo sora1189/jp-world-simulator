@@ -46,6 +46,7 @@ from jp_core.dinosaur_biology import report as biology_report
 from jp_core.autonomous_care import assign_site as care_assign_site, report as care_staff_report
 from jp_core.feed_procurement import configure as feed_policy, report as feed_procurement_report
 from jp_core.veterinary import assign_vet, purchase as vet_purchase, report as vet_report
+from jp_core.reproduction import report as reproduction_report, developer_truth
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -260,6 +261,12 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/reproduction-reports':
+                    print(json.dumps(reproduction_report(gateway),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/debug-reproduction' and args.json:
+                    print(json.dumps(developer_truth(gateway),ensure_ascii=False,indent=2))
                     continue
                 if text=='/veterinary':
                     print(json.dumps(vet_report(gateway),ensure_ascii=False,indent=2))

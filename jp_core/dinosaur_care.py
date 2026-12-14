@@ -8,6 +8,7 @@ safe containment.
 """
 from datetime import date
 from .dinosaur_lifecycle import DinosaurLifecycle
+from .reproduction import visible
 from .dino_research import DinoResearch
 from .park_operations import SITE_IDS
 
@@ -73,7 +74,7 @@ class DinosaurCare:
     def _animal(entities,dinosaur_id):
         DinosaurLifecycle._id(dinosaur_id,'恐竜ID')
         animal=entities.get(dinosaur_id)
-        if not animal or animal['entity_type']!='dinosaur':
+        if not animal or not visible(animal) or animal['entity_type']!='dinosaur':
             raise ValueError('恐竜個体が登録されていません。')
         if animal['state'].get('alive') is not True:
             raise ValueError('死亡した個体には給餌・移動できません。')
@@ -204,7 +205,7 @@ class DinosaurCare:
         _,entities=self.m.snapshot()
         animals=sorted(
             (e for e in entities.values()
-             if e['entity_type']=='dinosaur' and
+             if e['entity_type']=='dinosaur' and visible(e) and
              (site_id is None or e['state'].get('site_id')==site_id)),
             key=lambda e:e['entity_id'])
         feed_events=[]
