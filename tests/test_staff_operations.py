@@ -10,6 +10,7 @@ from jp_core.commands import CommandGateway
 from jp_core.department_plans import DepartmentPlans
 from jp_core.organization_scheduler import OrganizationScheduler
 from jp_core.staff_operations import StaffOperations
+from jp_core.work_allocation import WorkAllocation
 
 
 class Model:
@@ -269,3 +270,24 @@ class TestStaffOperations(unittest.TestCase):
         self.assertEqual(task['status'],'running')
         self.assertEqual(task['progress_units'],2)
         self.assertEqual(task['skill'],'analysis')
+
+    def test_legacy_candidate_view_reflects_real_internal_staff_capacity(self):
+        self.setup_work(level=2)
+        roster=WorkAllocation(self.g).options('dept_research')['candidates']
+        wu=next(x for x in roster if x['person_id']=='wu')
+        self.assertEqual(wu['department_membership'],'dept_research')
+        self.assertEqual(wu['capacity'],'available')
+        self.g.m.advance(1)
+        roster=WorkAllocation(self.g).options('dept_research')['candidates']
+        wu=next(x for x in roster if x['person_id']=='wu')
+        self.assertEqual(wu['capacity'],'busy')
+
+    def test_explicit_membership_excludes_cross_department_candidates(self):
+        self.setup_research()
+        self.g.m.hire('hammond',0,'hammond')
+        self.ops.enroll('hammond','dept_research','analysis',2)
+        finance=WorkAllocation(self.g).options('dept_finance')['candidates']
+        self.assertNotIn('hammond',[x['person_id'] for x in finance])
+        own=WorkAllocation(self.g).options('dept_research')['candidates']
+        self.assertEqual(next(x for x in own if x['person_id']=='hammond')['department_membership'],
+                         'dept_research')
