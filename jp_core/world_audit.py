@@ -20,9 +20,12 @@ class WorldAudit:
         conn=self.m.conn
         world_id=self.m.world_id
         findings=[]
+        finding_count=0
         examined=0
 
         def issue(code,detail):
+            nonlocal finding_count
+            finding_count+=1
             if len(findings)<max_findings:
                 findings.append({'code':code,'detail':detail})
 
@@ -146,7 +149,8 @@ class WorldAudit:
 
         return {'world_id':world_id,'game_date':today,
                 'status':'pass' if not findings else 'findings',
-                'findings':findings,'findings_truncated':len(findings)>=max_findings,
+                'findings':findings,'findings_truncated':finding_count>max_findings,
+                'total_findings':finding_count,
                 'entities_examined':len(entities),'events_examined':len(rows),
                 'arcs_examined':arcs_count,'checks_completed':examined,
                 'action_executed':False,'api_calls':0,'read_only':True}
