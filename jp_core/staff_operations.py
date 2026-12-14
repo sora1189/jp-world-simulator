@@ -268,8 +268,10 @@ class StaffOperations:
             from .project_staffing import assignments, available_slots
             from .staff_wellbeing import StaffWellbeing
             from .staff_handoff import StaffHandoff
+            from .staff_optimizer import StaffOptimizer
             wellbeing=StaffWellbeing(self.g)
             handoff=StaffHandoff(self.g)
+            optimizer=StaffOptimizer(self.g)
             project_people = {r['person_id'] for r in assignments(self.g.m)}
             busy = {r['person_id'] for r in rows if r['status']=='running'} | project_people
             # Process only departments with registered staff or open tasks.
@@ -277,7 +279,7 @@ class StaffOperations:
             relevant = {m['scope'] for m in members} | {
                 r['scope'] for r in rows if r['status']=='running'
             }
-            for scope in handoff.ordered_scopes():
+            for scope in optimizer.ordered_scopes(handoff.ordered_scopes()):
                 if scope not in relevant:
                     continue
                 current = self.plans.current(scope)
@@ -359,9 +361,15 @@ class StaffOperations:
                 if not available:
                     continue
                 required_skill = PREFERRED_SKILL[scope]
-                available.sort(key=lambda m:(m['skill']!=required_skill,
-                                              -m['level'],m['person_id']))
-                member = available[0]
+                ranking=optimizer.ranked_workers(scope,available,day) if optimizer.enabled() else []
+                if optimizer.enabled():
+                    if not ranking:
+                        continue
+                    member=ranking[0]
+                else:
+                    available.sort(key=lambda m:(m['skill']!=required_skill,
+                                                  -m['level'],m['person_id']))
+                    member=available[0]
                 sid,title = step
                 self.g.m.conn.execute("""INSERT INTO internal_staff_tasks
                     (world_id,plan_id,step_id,scope,head_id,person_id,title,skill,
@@ -375,6 +383,8 @@ class StaffOperations:
                     'external_work_executed':False,'action_executed':False})
                 result['started'].append({'scope':scope,'person_id':member['person_id'],
                                           'step_id':sid})
+                if optimizer.enabled():
+                    optimizer.audit(scope,current['plan_id'],sid,member,ranking,day)
                 busy.add(member['person_id'])
             # Keep events meaningful: no daily event for idle worlds with no staff.
             # Persist a processed-day marker even when all registered
