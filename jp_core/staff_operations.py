@@ -1,0 +1,267 @@
+"""07-06: real, time-based INTERNAL documentation work by assigned employees.
+
+An employee must be explicitly enrolled in exactly one active InGen department.
+Daily progress is deterministic and consumes one named employee's daily desk
+capacity. Completing an internal plan review does NOT complete research, execute
+a selected plan step, purchase anything, or grant external authority.
+
+This is game-design simulation, not canon character aptitude or working hours.
+"""
+import json
+
+from .department_plans import DepartmentPlans
+from .organization_goals import CATALOG, OrganizationGoals
+
+SKILLS = ('analysis', 'administration', 'technical', 'operations')
+WORK_UNITS = 4
+
+
+class StaffOperations:
+    def __init__(self, gateway):
+        self.g = gateway
+        self.plans = DepartmentPlans(gateway)
+        self.goals = OrganizationGoals(gateway)
+
+    def _tables(self):
+        conn = self.g.m.conn
+        conn.execute("""CREATE TABLE IF NOT EXISTS internal_staff_members (
+            world_id TEXT NOT NULL REFERENCES worlds(world_id) ON DELETE CASCADE,
+            person_id TEXT NOT NULL,
+            scope TEXT NOT NULL,
+            skill TEXT NOT NULL,
+            level INTEGER NOT NULL CHECK(level BETWEEN 1 AND 5),
+            PRIMARY KEY(world_id,person_id)
+        )""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS internal_staff_tasks (
+            world_id TEXT NOT NULL REFERENCES worlds(world_id) ON DELETE CASCADE,
+            plan_id TEXT NOT NULL, step_id TEXT NOT NULL,
+            scope TEXT NOT NULL, head_id TEXT NOT NULL, person_id TEXT NOT NULL,
+            title TEXT NOT NULL, skill TEXT NOT NULL,
+            progress_units INTEGER NOT NULL,
+            required_units INTEGER NOT NULL,
+            status TEXT NOT NULL CHECK(status IN ('running','completed','cancelled')),
+            started_date TEXT NOT NULL, finished_date TEXT,
+            PRIMARY KEY(world_id,plan_id,step_id)
+        )""")
+
+    def _members(self):
+        if not self.g.m.conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='internal_staff_members'"
+        ).fetchone():
+            return []
+        return [dict(row) for row in self.g.m.conn.execute(
+            "SELECT person_id,scope,skill,level FROM internal_staff_members WHERE world_id=? ORDER BY scope,person_id",
+            (self.g.m.world_id,))]
+
+    def _rows(self):
+        if not self.g.m.conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='internal_staff_tasks'"
+        ).fetchone():
+            return []
+        return [dict(row) for row in self.g.m.conn.execute(
+            """SELECT plan_id,step_id,scope,head_id,person_id,title,skill,
+            progress_units,required_units,status,started_date,finished_date
+            FROM internal_staff_tasks WHERE world_id=?
+            ORDER BY started_date,scope,step_id""", (self.g.m.world_id,))]
+
+    def _valid_employee(self, person_id, scope, entities):
+        person = entities.get(person_id)
+        if not person or person_id == 'player' or person['entity_type'] != 'person':
+            return False
+        st = person['state']
+        if (st.get('employment') != 'active' or st.get('alive') is not True
+                or st.get('organization_id') != 'ingen'):
+            return False
+        for entity in entities.values():
+            if (entity['entity_type'] == 'organization'
+                    and entity['definition'].get('parent_id') == 'ingen'
+                    and entity['state'].get('head_id') == person_id
+                    and entity['entity_id'] != scope):
+                return False
+        return True
+
+    def enroll(self, person_id, scope, skill, level):
+        if (type(person_id) is not str or not person_id
+                or type(scope) is not str or scope not in CATALOG or scope == 'ingen'):
+            raise ValueError('有効な職員と部門を指定してください。')
+        if skill not in SKILLS or type(skill) is not str:
+            raise ValueError('能力区分が不正です。')
+        if type(level) is not int or not 1 <= level <= 5:
+            raise ValueError('能力値は1～5の整数です。')
+        with self.g.m.transaction():
+            _, es = self.g.m.snapshot()
+            view = self.goals.view(scope)
+            if view['organization_status'] != 'active' or not view['responsible_person_id']:
+                raise ValueError('責任者が有効な稼働部門のみ配属可能です。')
+            if not self._valid_employee(person_id, scope, es):
+                raise ValueError('有効なInGen職員、または本人の担当部門ではありません。')
+            self._tables()
+            existing = next((x for x in self._members() if x['person_id'] == person_id), None)
+            if existing:
+                if existing == {'person_id':person_id,'scope':scope,'skill':skill,'level':level}:
+                    return {'status':'unchanged',**existing,'action_executed':False}
+                raise ValueError('既に登録された職員です。解除後に再配属してください。')
+            self.g.m.conn.execute(
+                'INSERT INTO internal_staff_members VALUES(?,?,?,?,?)',
+                (self.g.m.world_id,person_id,scope,skill,level))
+            self.g.m.event(self.g.context()['date'],'internal_staff_enrolled',{
+                'person_id':person_id,'scope':scope,'skill':skill,'level':level,
+                'provenance':'executive_gameplay_setting','action_executed':False})
+            return {'status':'enrolled','person_id':person_id,'scope':scope,
+                    'skill':skill,'level':level,'action_executed':False}
+
+    def release(self, person_id):
+        if type(person_id) is not str or not person_id:
+            raise ValueError('職員IDを指定してください。')
+        with self.g.m.transaction():
+            self.g.context()
+            existing = next((x for x in self._members() if x['person_id'] == person_id), None)
+            if not existing:
+                raise ValueError('登録された職員ではありません。')
+            if any(t['person_id']==person_id and t['status']=='running' for t in self._rows()):
+                raise ValueError('進行中の作業があります。完了または失効後に解除してください。')
+            self.g.m.conn.execute('DELETE FROM internal_staff_members WHERE world_id=? AND person_id=?',
+                                  (self.g.m.world_id,person_id))
+            self.g.m.event(self.g.context()['date'],'internal_staff_released',{
+                'person_id':person_id,'scope':existing['scope']})
+            return {'status':'released','person_id':person_id}
+
+    def roster(self, scope=None):
+        self.g.context()
+        if scope is not None and (type(scope) is not str or scope not in CATALOG or scope=='ingen'):
+            raise ValueError('有効な部門IDを指定してください。')
+        rows = self._members()
+        tasks = self._rows()
+        _, es = self.g.m.snapshot()
+        return [{**m, 'active':self._valid_employee(m['person_id'],m['scope'],es),
+                 'busy':any(t['person_id']==m['person_id'] and t['status']=='running'
+                            for t in tasks)}
+                for m in rows if scope is None or m['scope']==scope]
+
+    def tasks(self, scope=None, limit=30):
+        self.g.context()
+        if scope is not None and (type(scope) is not str or scope not in CATALOG or scope=='ingen'):
+            raise ValueError('有効な部門IDを指定してください。')
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError('件数は1～100の整数です。')
+        rows = self._rows()
+        result = [r for r in rows if scope is None or r['scope']==scope]
+        result.sort(key=lambda r:(r['started_date'],r['scope'],r['step_id']),reverse=True)
+        return [{**r,'percent':100*r['progress_units']//r['required_units'],
+                 'work_type':'internal_plan_documentation',
+                 'external_work_executed':False} for r in result[:limit]]
+
+    def _schedule_on(self):
+        if not self.g.m.conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='organization_schedule'"
+        ).fetchone():
+            return False
+        row = self.g.m.conn.execute(
+            'SELECT enabled FROM organization_schedule WHERE world_id=?',
+            (self.g.m.world_id,)).fetchone()
+        return bool(row and row['enabled'])
+
+    def tick(self):
+        """One game day, within the existing advance transaction; idempotent."""
+        with self.g.m.transaction():
+            day = self.g.context()['date']
+            if not self._schedule_on():
+                return {'date':day,'status':'disabled','started':[],'progressed':[],
+                        'completed':[],'cancelled':[],'action_executed':False,'api_calls':0}
+            self._tables()
+            # One tick per world/day even when called manually or after reload.
+            prior = self.g.m.conn.execute("""SELECT payload_json FROM events
+                WHERE world_id=? AND game_date=? AND event_type='internal_staff_daily_cycle'
+                ORDER BY id DESC LIMIT 1""",(self.g.m.world_id,day)).fetchone()
+            if prior:
+                return {'date':day,'status':'unchanged',
+                        'cycle':json.loads(prior['payload_json']),
+                        'action_executed':False,'api_calls':0}
+            members = self._members()
+            rows = self._rows()
+            _, entities = self.g.m.snapshot()
+            result = {'date':day,'status':'processed','started':[],'progressed':[],
+                      'completed':[],'cancelled':[],'action_executed':False,'api_calls':0}
+            busy = {r['person_id'] for r in rows if r['status']=='running'}
+            for scope in CATALOG:
+                if scope == 'ingen':
+                    continue
+                current = self.plans.current(scope)
+                eligible = (current is not None and not current['stale']
+                            and current['status']=='proposed' and current['selected']
+                            and current['head_id']
+                            and self.goals.view(scope)['responsible_person_id']==current['head_id'])
+                running = [r for r in rows if r['scope']==scope and r['status']=='running']
+                # Do not run or continue external work: only desk review of existing step titles.
+                for task in running:
+                    valid = (eligible and task['plan_id']==current['plan_id']
+                             and task['head_id']==current['head_id']
+                             and self._valid_employee(task['person_id'],scope,entities)
+                             and any(m['person_id']==task['person_id'] and m['scope']==scope
+                                     for m in members))
+                    if not valid:
+                        self.g.m.conn.execute("""UPDATE internal_staff_tasks SET status='cancelled',
+                            finished_date=? WHERE world_id=? AND plan_id=? AND step_id=?""",
+                            (day,self.g.m.world_id,task['plan_id'],task['step_id']))
+                        self.g.m.event(day,'internal_staff_task_cancelled',{
+                            'plan_id':task['plan_id'],'step_id':task['step_id'],
+                            'person_id':task['person_id'],'reason':'plan_or_staff_changed',
+                            'external_work_executed':False})
+                        result['cancelled'].append({'person_id':task['person_id'],
+                                                     'step_id':task['step_id']})
+                        busy.discard(task['person_id'])
+                        continue
+                    member = next(m for m in members if m['person_id']==task['person_id'])
+                    # Skills are explicitly recorded gameplay ratings, not AI opinions.
+                    rate = 1 + (member['level']-1)//2
+                    new_units = min(task['required_units'],task['progress_units']+rate)
+                    done = new_units >= task['required_units']
+                    self.g.m.conn.execute("""UPDATE internal_staff_tasks
+                        SET progress_units=?,status=?,finished_date=?
+                        WHERE world_id=? AND plan_id=? AND step_id=?""",
+                        (new_units,'completed' if done else 'running',
+                         day if done else None,self.g.m.world_id,task['plan_id'],task['step_id']))
+                    event = 'internal_staff_task_completed' if done else 'internal_staff_task_progressed'
+                    self.g.m.event(day,event,{
+                        'plan_id':task['plan_id'],'step_id':task['step_id'],
+                        'person_id':task['person_id'],'units':new_units,
+                        'required_units':task['required_units'],
+                        'work_type':'internal_plan_documentation',
+                        'external_work_executed':False,'action_executed':False})
+                    result['completed' if done else 'progressed'].append({
+                        'person_id':task['person_id'],'step_id':task['step_id'],'units':new_units})
+                    # Never start another task for this worker on the completion day.
+                if running or not eligible:
+                    continue
+                used = {r['step_id'] for r in rows
+                        if r['plan_id']==current['plan_id'] and r['scope']==scope}
+                step = next((('step-'+str(i), title) for i,title in
+                             enumerate(current['decision']['steps'],1)
+                             if 'step-'+str(i) not in used),None)
+                if not step:
+                    continue
+                # Worker selection is deterministic, from explicitly enrolled staff only.
+                available = [m for m in members if m['scope']==scope and m['person_id'] not in busy
+                             and self._valid_employee(m['person_id'],scope,entities)]
+                if not available:
+                    continue
+                available.sort(key=lambda m:(-m['level'],m['person_id']))
+                member = available[0]
+                sid,title = step
+                self.g.m.conn.execute("""INSERT INTO internal_staff_tasks
+                    (world_id,plan_id,step_id,scope,head_id,person_id,title,skill,
+                     progress_units,required_units,status,started_date,finished_date)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,'running',?,NULL)""",
+                    (self.g.m.world_id,current['plan_id'],sid,scope,current['head_id'],
+                     member['person_id'],title,member['skill'],0,WORK_UNITS,day))
+                self.g.m.event(day,'internal_staff_task_started',{
+                    'scope':scope,'plan_id':current['plan_id'],'step_id':sid,
+                    'person_id':member['person_id'],'work_type':'internal_plan_documentation',
+                    'external_work_executed':False,'action_executed':False})
+                result['started'].append({'scope':scope,'person_id':member['person_id'],
+                                          'step_id':sid})
+                busy.add(member['person_id'])
+            # Keep events meaningful: no daily event for idle worlds with no staff.
+            if members or result['cancelled'] or result['started']:
+                self.g.m.event(day,'internal_staff_daily_cycle',result)
+            return result
