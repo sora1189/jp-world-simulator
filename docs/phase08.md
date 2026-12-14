@@ -129,3 +129,7 @@ py -X utf8 -u verify_phase08_04.py
 ```
 
 期待ログ：`Ran 589 tests`、`OK`、`[PASS] Phase 08-04 acceptance: 589 tests passed.`。ユーザーWindows実行ログを受け取るまでは「**08-04 GitHub実装済み・受入れ待ち**」として記録する。合格後は確認を挟まず08-05に進む。
+
+### Phase 08-04 正式受入れ完了（2026-12-14 JST）
+
+ユーザーのWindows端末で `git pull --ff-only` が `b943d53..fcc4459` Fast-forward。`py -X utf8 -u verify_phase08_04.py` の出力は **`Ran 589 tests in 12.085s`、`OK`、`[PASS] Phase 08-04 acceptance: 589 tests passed.`**。589件全件成功、失敗0・エラー0。汎用研究技術と種別の書類上のDNAマイルストーン確認の今回実装スコープを正式受入れ完了。胚・個体生成や実際の孵化は含まれない。ユーザーの方針に従い確認なしで08-05へ進む。main未変更。
