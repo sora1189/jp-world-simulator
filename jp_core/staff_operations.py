@@ -352,6 +352,9 @@ class StaffOperations:
                                           'step_id':sid})
                 busy.add(member['person_id'])
             # Keep events meaningful: no daily event for idle worlds with no staff.
-            if any(result[key] for key in ('started','progressed','completed','cancelled')):
+            # Persist a processed-day marker even when all registered
+            # employees are occupied by a real project. Repeated same-day
+            # calls must never silently start extra internal work.
+            if members or any(result[key] for key in ('started','progressed','completed','cancelled')):
                 self.g.m.event(day,'internal_staff_daily_cycle',result)
             return result
