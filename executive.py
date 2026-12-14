@@ -25,6 +25,7 @@ from jp_core.staff_operations import StaffOperations, SKILLS
 from jp_core.project_staffing import capacity_report, project_report
 from jp_core.staff_wellbeing import StaffWellbeing
 from jp_core.staff_handoff import StaffHandoff
+from jp_core.staff_optimizer import StaffOptimizer
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -75,6 +76,7 @@ def main():
         staff_operations=StaffOperations(gateway)
         staff_wellbeing=StaffWellbeing(gateway)
         staff_handoff=StaffHandoff(gateway)
+        staff_optimizer=StaffOptimizer(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -222,6 +224,32 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/staff-optimizer':
+                    print(json.dumps(staff_optimizer.status(),ensure_ascii=False,indent=2))
+                    continue
+                if text in ('/staff-optimizer-on','/staff-optimizer-off'):
+                    enable=text.endswith('-on')
+                    print('社内文書業務の優先順位・担当最適化を'+('有効化' if enable else '停止')+'します。')
+                    if input('設定を変更しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(staff_optimizer.set_enabled(enable),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text.startswith('/staff-opt-preview '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /staff-opt-preview 部門ID')
+                    else:
+                        print(json.dumps(staff_optimizer.preview(parts[1]),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/staff-opt-history' or text.startswith('/staff-opt-history '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /staff-opt-history [件数1～100]')
+                    else:
+                        print(json.dumps(staff_optimizer.history(
+                            int(parts[1]) if len(parts)==2 else 30),ensure_ascii=False,indent=2))
                     continue
                 if text=='/staff-handoff':
                     print(json.dumps(staff_handoff.status(),ensure_ascii=False,indent=2))
