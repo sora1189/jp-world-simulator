@@ -40,6 +40,7 @@ from jp_core.dinosaur_lifecycle import DinosaurLifecycle
 from jp_core.dinosaur_care import DinosaurCare
 from jp_core.dinosaur_welfare import DinosaurWelfare
 from jp_core.welfare_cases import WelfareCases
+from jp_core.welfare_followup import WelfareFollowup
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -105,6 +106,7 @@ def main():
         dinosaur_care=DinosaurCare(gateway)
         dinosaur_welfare=DinosaurWelfare(gateway)
         welfare_cases=WelfareCases(gateway)
+        welfare_followup=WelfareFollowup(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -252,6 +254,28 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/welfare-followups' or text.startswith('/welfare-followups '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /welfare-followups [期限接近日数 0～365]')
+                    else:
+                        print(json.dumps(welfare_followup.report(
+                            int(parts[1]) if len(parts)==2 else 2),
+                            ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/welfare-schedule '):
+                    parts=text.split(maxsplit=4)
+                    if len(parts)!=5:
+                        print('使い方: /welfare-schedule 案件番号 担当者ID YYYY-MM-DD 対応方針')
+                    else:
+                        print('警告案件にゲーム内の対応期限と担当者を設定します。自動給餌・治療は行いません。')
+                        if input('担当者と期限を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(welfare_followup.schedule(
+                                int(parts[1]),parts[2],parts[3],parts[4]),
+                                ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
                     continue
                 if text=='/welfare-cases':
                     print(json.dumps(welfare_cases.status(),ensure_ascii=False,indent=2))
