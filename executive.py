@@ -44,6 +44,7 @@ from jp_core.welfare_followup import WelfareFollowup
 from jp_core.paddock_operations import PaddockOperations
 from jp_core.dinosaur_biology import report as biology_report
 from jp_core.autonomous_care import assign_site as care_assign_site, report as care_staff_report
+from jp_core.feed_procurement import configure as feed_policy, report as feed_procurement_report
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -258,6 +259,19 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/feed-procurement':
+                    print(json.dumps(feed_procurement_report(gateway),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/feed-policy '):
+                    parts=text.split()
+                    if len(parts)!=7:
+                        print('使い方: /feed-policy 島 餌種 在庫目標日数 単価セント 残予算セント 配送日数')
+                    elif input('この残予算内の自動発注を承認しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(feed_policy(gateway,parts[1],parts[2],*map(int,parts[3:])),
+                                         ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
                     continue
                 if text=='/care-staff':
                     print(json.dumps(care_staff_report(gateway),ensure_ascii=False,indent=2))

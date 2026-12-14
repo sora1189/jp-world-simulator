@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 08-15 — budgeted feed procurement (acceptance pending)
+
+Explicit feed purchasing budgets, stock coverage targets, paid orders and delayed deliveries; logistics head availability and pending inventory accounted for. 22 tests added; 829 expected. Veterinary treatment deferred.
+
+## Phase 08-14 — accepted
+
+Windows 807/807 PASS in 20.072 seconds at e442007.
+
+
 ## Phase 08-14 — daily delegated care (acceptance pending)
 
 Site-assigned care employees issue paid rations within attendance, staffing and capacity limits, prioritizing poor condition. Daily reports and vet review requests; no autonomous purchasing or clinical treatment. 22 tests added; 807 expected.

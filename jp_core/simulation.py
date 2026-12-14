@@ -220,6 +220,8 @@ class Simulation:
                     self.after_day()
                     from .autonomous_care import daily_care
                     daily_care(self, next_day, care_busy)
+                    from .feed_procurement import daily_procurement
+                    daily_procurement(self, next_day, care_busy)
                     completed += 1
                     if finished:
                         stop = "project_completed"
