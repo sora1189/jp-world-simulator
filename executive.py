@@ -17,6 +17,7 @@ from jp_core.goals import Goals
 from jp_core.organization_goals import OrganizationGoals
 from jp_core.department_plans import DepartmentPlans
 from jp_core.work_allocation import WorkAllocation
+from jp_core.department_requests import DepartmentRequests
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -60,6 +61,7 @@ def main():
         organization_goals=OrganizationGoals(gateway)
         department_plans=DepartmentPlans(gateway)
         work_allocation=WorkAllocation(gateway)
+        department_requests=DepartmentRequests(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -207,6 +209,49 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/dept-requests' or text.startswith('/dept-requests '):
+                    parts=text.split()
+                    if len(parts)>3:
+                        print('使い方: /dept-requests [部門ID] [件数1～100]')
+                    else:
+                        scope=parts[1] if len(parts)>=2 else None
+                        limit=int(parts[2]) if len(parts)==3 else 20
+                        print(json.dumps(department_requests.list(scope,limit),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dept-request-preview '):
+                    parts=text.split()
+                    if len(parts)!=4:
+                        print('使い方: /dept-request-preview 依頼元部門ID 依頼先部門ID step-番号')
+                    else:
+                        print(json.dumps(department_requests.preview(parts[1],parts[2],parts[3]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dept-request-send '):
+                    parts=text.split()
+                    if len(parts)!=4:
+                        print('使い方: /dept-request-send 依頼元部門ID 依頼先部門ID step-番号')
+                        continue
+                    draft=department_requests.preview(parts[1],parts[2],parts[3])
+                    print(json.dumps(draft,ensure_ascii=False,indent=2))
+                    print('部門間の情報共有・協議依頼の記録です。資材調達・予算支出・業務実行は発生しません。')
+                    if input('この依頼を記録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(department_requests.send(draft),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text.startswith('/dept-request-respond '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /dept-request-respond 依頼ID accept または decline')
+                        continue
+                    details=next((r for r in department_requests.list(limit=100) if r['request_id']==parts[1]),None)
+                    if details:
+                        print(json.dumps(details,ensure_ascii=False,indent=2))
+                    print('回答は協議・情報提供への応諾または辞退の記録のみで、業務実行ではありません。')
+                    if input('この回答を記録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(department_requests.respond(parts[1],parts[2]),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
                     continue
                 if text.startswith('/dept-staff '):
                     parts=text.split()
