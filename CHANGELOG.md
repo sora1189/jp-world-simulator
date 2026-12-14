@@ -1,3 +1,6 @@
+## Phase 08-20 — individual traits and group hierarchy (acceptance pending)
+08-19 accepted: 932/932 PASS, 20.973 seconds (2026-12-14 JST). Adds stable individual temperament, same-species social ranking, private undiscovered leadership. 24 new tests; expected 956.
+
 ## Phase 08-19 — ecosystem interaction (acceptance pending)
 
 Phase08-18 accepted in Windows: 904/904 PASS (18.966s). New deterministic nonfatal predator/prey encounters, herd mitigation and resource competition; 28 tests, 932 expected. No real predation or automatic kills.

@@ -49,6 +49,7 @@ from jp_core.veterinary import assign_vet, purchase as vet_purchase, report as v
 from jp_core.reproduction import report as reproduction_report, developer_truth
 from jp_core.dinosaur_behavior import report as behavior_report
 from jp_core.ecosystem_interactions import report as ecosystem_report
+from jp_core.dinosaur_personality import report as personality_report
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -263,6 +264,9 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/dinosaur-personality':
+                    print(json.dumps(personality_report(gateway),ensure_ascii=False,indent=2))
                     continue
                 if text=='/ecosystem':
                     print(json.dumps(ecosystem_report(gateway),ensure_ascii=False,indent=2))

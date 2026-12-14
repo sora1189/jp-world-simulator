@@ -30,7 +30,7 @@
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_19.py
+py -X utf8 -u verify_phase08_20.py
 ```
 
 既存829件＋新規22件で**合計851件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
@@ -132,3 +132,6 @@ python executive.py WORLD_ID --gemini-model gemini-3.5-flash-lite --backup-model
 
 ### Phase 08-19
 Phase08-18 Windows 904/904 PASS in 18.966 seconds. Nonfatal predator/prey pressure, herd defense, territorial resource competition and hidden-individual information isolation. /ecosystem. 28 new tests; 932 expected; Windows acceptance pending.
+
+### Phase 08-20
+08-19 Windows 932/932 PASS in 20.973 seconds. Deterministic individual temperament and observed herd hierarchy, private hidden leaders. /dinosaur-personality. 24 tests added; expected 956. Windows acceptance pending.
