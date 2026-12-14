@@ -26,6 +26,7 @@ from jp_core.project_staffing import capacity_report, project_report
 from jp_core.staff_wellbeing import StaffWellbeing
 from jp_core.staff_handoff import StaffHandoff
 from jp_core.staff_optimizer import StaffOptimizer
+from jp_core.staff_demand import StaffDemand
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -77,6 +78,7 @@ def main():
         staff_wellbeing=StaffWellbeing(gateway)
         staff_handoff=StaffHandoff(gateway)
         staff_optimizer=StaffOptimizer(gateway)
+        staff_demand=StaffDemand(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -224,6 +226,47 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/staff-demand' or text.startswith('/staff-demand '):
+                    parts=text.split()
+                    if len(parts)>3:
+                        print('使い方: /staff-demand [予測日数1～30] [部門ID]')
+                    else:
+                        horizon=int(parts[1]) if len(parts)>=2 else 7
+                        scope=parts[2] if len(parts)==3 else None
+                        print(json.dumps(staff_demand.analyze(horizon,scope),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/staff-hiring-proposals' or text.startswith('/staff-hiring-proposals '):
+                    parts=text.split()
+                    if len(parts)>3:
+                        print('使い方: /staff-hiring-proposals [予測日数1～30] [部門ID]')
+                    else:
+                        horizon=int(parts[1]) if len(parts)>=2 else 7
+                        scope=parts[2] if len(parts)==3 else None
+                        print(json.dumps(staff_demand.analyze(horizon,scope)['proposals'],
+                                         ensure_ascii=False,indent=2))
+                    continue
+                if text=='/staff-demand-history' or text.startswith('/staff-demand-history '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /staff-demand-history [件数1～100]')
+                    else:
+                        print(json.dumps(staff_demand.proposal_history(
+                            int(parts[1]) if len(parts)==2 else 30),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/staff-demand-record' or text.startswith('/staff-demand-record '):
+                    parts=text.split()
+                    if len(parts)>3:
+                        print('使い方: /staff-demand-record [予測日数1～30] [部門ID]')
+                    else:
+                        horizon=int(parts[1]) if len(parts)>=2 else 7
+                        scope=parts[2] if len(parts)==3 else None
+                        print('人員不足の改善提案のみ履歴に保存します。採用・異動・予算承認は行いません。')
+                        if input('提案を記録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(staff_demand.record_proposal(horizon,scope),
+                                             ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
                     continue
                 if text=='/staff-optimizer':
                     print(json.dumps(staff_optimizer.status(),ensure_ascii=False,indent=2))
