@@ -19,6 +19,7 @@ from jp_core.department_plans import DepartmentPlans
 from jp_core.work_allocation import WorkAllocation
 from jp_core.department_requests import DepartmentRequests
 from jp_core.budget_requests import BudgetRequests
+from jp_core.organization_scheduler import OrganizationScheduler
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -64,6 +65,7 @@ def main():
         work_allocation=WorkAllocation(gateway)
         department_requests=DepartmentRequests(gateway)
         budget_requests=BudgetRequests(gateway)
+        organization_scheduler=OrganizationScheduler(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -211,6 +213,34 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/org-schedule-status':
+                    print(json.dumps(organization_scheduler.status(),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/org-schedule-on' or text=='/org-schedule-off':
+                    enable=text.endswith('-on')
+                    print('組織の日次観測・週次報告だけを'+('有効化' if enable else '無効化')+'します。支出・人員異動・AI生成はありません。')
+                    if input('この設定を変更しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(organization_scheduler.set_enabled(enable),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text=='/org-cycle-tick':
+                    print(json.dumps(organization_scheduler.tick(),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/org-inbox' or text.startswith('/org-inbox '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /org-inbox [1～100]')
+                    else:
+                        print(json.dumps(organization_scheduler.inbox(int(parts[1]) if len(parts)==2 else 30),ensure_ascii=False,indent=2))
+                    continue
+                if text=='/org-cycle-history' or text.startswith('/org-cycle-history '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /org-cycle-history [1～100]')
+                    else:
+                        print(json.dumps(organization_scheduler.history(int(parts[1]) if len(parts)==2 else 20),ensure_ascii=False,indent=2))
                     continue
                 if text=='/budget-requests' or text.startswith('/budget-requests '):
                     parts=text.split()
