@@ -1,7 +1,7 @@
 """07-03C: conservative, evidence-based department work allocation suggestions.
 
-No real staff membership/availability ledger exists yet. These non-binding
-records never claim that work is assigned or that capacity is reserved.
+07-06 tracks explicitly enrolled department members and internal desk busy
+state. Discussion proposals remain non-binding and reserve no capacity.
 """
 import json
 from copy import deepcopy
@@ -23,6 +23,9 @@ def candidates(gateway, scope):
     if scope not in CATALOG or scope == 'ingen':
         raise ValueError('部門IDを指定してください。')
     _, es = gateway.m.snapshot()
+    # New 07-06 roster is authoritative only for explicitly registered staff.
+    from .staff_operations import StaffOperations
+    registered={m['person_id']:m for m in StaffOperations(gateway).roster()}
     roster = []
     heads = {
         e['state'].get('head_id'): e['entity_id']
@@ -39,11 +42,15 @@ def candidates(gateway, scope):
         if state.get('employment') != 'active' or state.get('alive') is not True or state.get('organization_id') != 'ingen':
             continue
         other = heads.get(pid)
+        membership=registered.get(pid)
         if other is not None and other != scope:
             continue  # Never silently pull an appointed head from another unit.
+        if membership is not None and membership['scope'] != scope:
+            continue  # Explicit 07-06 membership is exclusive.
         roster.append({
             'person_id': pid, 'name': e['name'],
-            'capacity': 'unknown', 'department_membership': 'not_recorded',
+            'capacity': ('busy' if membership['busy'] else 'available') if membership else 'unknown',
+            'department_membership': membership['scope'] if membership else 'not_recorded',
             'role': 'current_head' if other == scope else 'candidate_only',
             'expertise': personality(e)['definition']['expertise'],
         })
