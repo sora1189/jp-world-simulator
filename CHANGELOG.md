@@ -1,4 +1,12 @@
 # Changelog
+## Phase 08-02 — 2026-12-14 JST (implementation, pending acceptance)
+
+Added opt-in-by-explicit-configuration, world-scoped power source and load planning (jp_core/power_grid.py). Executive may record provisional generator nameplate capacity and facility demand/source mapping after CLI confirmation. Read-only diagnostics detect overload, disconnected/inactive facilities and unavailable sources; planning data does not claim physical supply or electrical safety. 31 new offline tests; 532 total regression expected. No cash, construction, power switching or opening effects. Stable main unchanged; see docs/phase08.md.
+
+## Phase 08-01 — 2026-12-14 JST (accepted)
+
+User verified `py -X utf8 -u verify_phase08_01.py`: **501/501 tests passed in 11.815 seconds**, no failures/errors; initial park readiness model accepted within its documented scope.
+
 ## Phase 08-01 — 2026-12-14 JST (implementation, pending acceptance)
 
 Read-only, grounded Isla Nublar / Isla Sorna park infrastructure readiness from authoritative facility and security staffing states; reports power facility presence but never claims verified capacity, operating fences, animal safety or automatic opening. Executive CLI /park-status and /park-site added. 24 new offline tests; full regression 501 pending Windows verification. See docs/phase08.md. Stable main unchanged.
