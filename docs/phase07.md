@@ -202,3 +202,26 @@ PowerShell：`python -X utf8 -u -m unittest discover -s tests` で266件を確�
 ### 07-03F 専用統合テスト合格（2026-12-14 JST）
 
 ユーザーのWindows PowerShellにて `python -X utf8 -u verify_phase07_03f.py` の結果 `Ran 8 tests in 0.835s / OK`、`[PASS] 07-03F: all 8 integrated checks passed.` を確認。07-03A〜Eの一時世界線での横断検証8ケースがすべて成功。Gemini API不要、本番・既存試験セーブを操作しない。07-03Fの専用テストは合格。**ただし新規追加後の全266件の回帰試験ログは未受領**のため、07-03全体の最終受入れは全件回帰の確認後とする。main未変更。
+
+## Phase 07-04 — ゲーム内スケジューリング・経営判断インボックス（2026-12-14 JST）
+
+**方針変更：小工程ごとの手動確認を廃止し、07-04は一括実装・一括テストに統合。** 開発ブランチ `feature/autonomous-world` のみ変更し、`main` と既存セーブは保護する。
+
+### 実装範囲
+
+- `jp_core/organization_scheduler.py`: `OrganizationScheduler` はゲーム内日付に連動する週次（7日ごと）の経営レビューを提供。既存世界では初期状態OFF。経営者が明示的にONにすると、世界線別 `organization_schedule` テーブルに設定と次回レビュー日を永続保存。OFFで停止、再ONで当日から7日後に再設定。ゲームの`advance`による毎日の進行処理がスケジュールを照合し、期限到来時に`organization_cycle_review`イベントを1件保存。期限を過ぎていたらまとめて1件のレビューに合算し、同じ日の再実行では二重記録しない。
+- 経営者向け`inbox`は定期実行とは独立に**常に現在の組織状況をリアルタイム評価**。稼働中の部門について、未任命責任者／有効な部門計画がない・失効／部門間の依頼待ち・担当者不在・再評価／予算要求の承認待ち・残高不足・計画失効を優先度順に最大100件表示。全て`review_only=true`。
+- `jp_core/commands.py` の `AtomicManagement.after_day` に既存日次処理後の任意スケジューラー呼出しを追加。表が存在しない旧セーブへの日次処理は変更なし。スケジューラーがOFFならレビューイベントなし。
+- `executive.py` に `/org-schedule-status`、`/org-schedule-on`（確認あり）、`/org-schedule-off`（確認あり）、`/org-cycle-tick`、`/org-inbox [件数]`、`/org-cycle-history [件数]`を追加。
+- `tests/test_organization_scheduler.py` 9件を追加。初期OFF・インボックスは参照のみ、ON/OFF冪等、7日経過時の自動レビュー、3週で3件記録、部門間依頼と予算の優先度付き表示、経営者回答後の更新、責任者交代時の再評価、不正入力拒否、SQLite再起動と世界線分離を検証。
+- `verify_phase07_04.py` を追加。既存266件＋新規9件の**計275件**を一括検証。新たなPythonライブラリ、Gemini API、ネットワーク不要。テストはメモリ・一時ディレクトリの世界のみ使用する。
+
+### 権限とゲーム性の境界
+
+**自動化対象はスケジュール・観測・報告のみ**。本工程ではAIが勝手に部門計画の再生成、職員への指示、部門間依頼の送信・回答、予算承認、採用、研究開始、資材購入を行わない。過去の`approved`予算審査は現金引当や購入許可ではなく、`reservation_cents=0`のまま。現実のゲーム内業務が進行するのは、これまで通り経営者の別途実行承認と既存のシミュレーションだけ。週次レビューによる現金変化なし。ただし`advance`そのものに従来からある給与・施設維持費・稼働中研究費は通常どおり発生する。
+
+**今回の統合検証はGitHub実装後のユーザーWindowsで1回のみ。** 一括検証：
+`python -X utf8 -u verify_phase07_04.py`
+期待表示：
+`[PASS] Phase 07-04 acceptance: 275 tests passed.`
+この開発記録を作成した段階ではまだ実行ログを受領していないため、07-04受入れ合格とは記載しない。
