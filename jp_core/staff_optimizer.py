@@ -133,6 +133,15 @@ class StaffOptimizer:
                        if 'step-'+str(i) not in used),None)
         occupied=set(active_desk(self.m))
         occupied|={a['person_id'] for a in assignments(self.m)}
+        # An original owner on temporary leave retains ownership of a
+        # delegated internal task and cannot be advertised as a free worker.
+        if self._exists('staff_task_owners') and self._exists('internal_staff_tasks'):
+            occupied|={r['owner_id'] for r in self.m.conn.execute(
+                """SELECT o.owner_id FROM staff_task_owners o
+                JOIN internal_staff_tasks t ON o.world_id=t.world_id
+                AND o.plan_id=t.plan_id AND o.step_id=t.step_id
+                WHERE o.world_id=? AND t.status='running'""",
+                (self.m.world_id,))}
         available=[]
         if self._exists('internal_staff_members'):
             from .staff_operations import StaffOperations
