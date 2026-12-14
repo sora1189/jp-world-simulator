@@ -87,10 +87,16 @@ class Simulation:
                     raise ValueError("Land rights not established")
             if self.allocated(entities) + staff > max(0, company["staff_count"] - 1):
                 raise ValueError("Not enough unassigned staff (executive excluded)")
+            # 07-07: internal work also occupies a real employee seat.
+            # Named assignments are optional; legacy anonymous slots remain.
+            from .project_staffing import reserve
             if daily_cost_cents > company["cash_cents"]:
                 raise ValueError("Insufficient funds for first project day")
+            named = reserve(self, entity_id, e["entity_type"], staff, entities,
+                            world["current_date"])
             state.update(status="running" if research else "building", duration_days=days,
-                         elapsed_days=0, daily_cost_cents=daily_cost_cents,
+                         elapsed_days=0, effective_work_units=0,
+                         daily_cost_cents=daily_cost_cents,
                          assigned_staff=staff, progress=0, resource_units_per_day=resource_units_per_day)
             self.save(e)
             self.event(world["current_date"], "project_started",
@@ -158,11 +164,23 @@ class Simulation:
                         state["inventory"] = inventory
                     self.save(company)
                     finished = []
+                    from .project_staffing import bonus, release
                     for e in projects:
                         p = e["state"]
                         p["elapsed_days"] += 1
-                        p["progress"] = min(100, 100*p["elapsed_days"]//p["duration_days"])
-                        if p["elapsed_days"] >= p["duration_days"]:
+                        # Existing projects and anonymous staffing retain the
+                        # original exactly-one-work-unit-per-calendar-day rule.
+                        extra = (1 if p["elapsed_days"] % 3 == 0
+                                 and bonus(self, e["entity_id"]) else 0)
+                        units = p.get("effective_work_units", p["elapsed_days"]-1) + 1 + extra
+                        p["effective_work_units"] = units
+                        p["progress"] = min(100, 100*units//p["duration_days"])
+                        if extra:
+                            self.event(next_day, "project_staff_skill_bonus", {
+                                "project_id":e["entity_id"],"extra_units":extra,
+                                "effective_work_units":units,
+                                "action_executed":False})
+                        if units >= p["duration_days"]:
                             p["status"] = "completed" if e["entity_type"] == "research" else "active"
                             p["assigned_staff"] = 0
                             if e["entity_type"] == "research":
@@ -170,6 +188,7 @@ class Simulation:
                                 tech["state"]["status"] = "available"
                                 self.save(tech)
                             finished.append(e["entity_id"])
+                            release(self, e["entity_id"], next_day)
                             self.event(next_day, "project_completed", {"entity_id":e["entity_id"]})
                         self.save(e)
                     self.conn.execute("UPDATE worlds SET current_date=? WHERE world_id=?", (next_day,self.world_id))
