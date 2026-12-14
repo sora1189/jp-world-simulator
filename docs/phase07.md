@@ -465,3 +465,13 @@ Phase 07-11はユーザーのWindows Gitクローンで **397/397件（14.906秒
 ### 07-12 監査証跡の継続更新と受入れ件数（2026-12-14 JST）
 
 未解消イベントの根拠が日々変わっても重大度が同じ場合、`world_incidents.evidence_json` を最新の世界状態へ更新し、二重の `world_incident_opened` イベントは生成しない。例えば現金の減少により資金余力の根拠値が変わっても、同一のインシデントを追跡する。追加テスト `test_continuing_incident_evidence_updates_without_duplicate_open` を加え、**既存397＋新規26＝423件**を最終受入れ件数とする。受入れはユーザーによるWindows実行ログ待ち。main未変更。
+
+### 07-12 正式受入れ完了（2026-12-14 18:59 JST）
+
+ユーザーが自宅Windowsデスクトップの新クローン `C:\Users\suzuk\OneDrive\デスクトップ\趣味\jpsim` に `feature/autonomous-world` をGitHubから取得。`git pull --ff-only` の結果 `Already up to date.` を確認。Windowsで `python` コマンドは未認識だが `py --version` は **Python 3.14.11** と表示し、次を実行した：
+
+```powershell
+py -X utf8 -u verify_phase07_12.py
+```
+
+ユーザーが提示した実行ログ：`Ran 423 tests in 10.863s` / `OK` / `[PASS] Phase 07-12 acceptance: 423 tests passed.`。**全423件成功、失敗0、エラー0**。Phase 07-12「状態からの自律イベント発生基盤」を正式受入れ完了とする。これはテスト用の一時／メモリ内世界での回帰検証であり、実ゲームセーブでエンジンをONにする実運用テストや、物理的事件の発生・連鎖を完成させたことを意味しない。Gemini・外部天候APIなし。次候補は07-13「因果関係、連鎖イベント、歴史分岐」。mainは変更していない。
