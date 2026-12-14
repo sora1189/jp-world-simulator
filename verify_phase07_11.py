@@ -7,7 +7,7 @@ import sys
 import unittest
 from pathlib import Path
 
-EXPECTED_MINIMUM=395
+EXPECTED_MINIMUM=397
 
 
 def main():
