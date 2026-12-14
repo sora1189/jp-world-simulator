@@ -105,8 +105,12 @@ class StaffDemandTests(unittest.TestCase):
         self.setup_research()
         self.w.set_enabled(True)
         self.w.request_leave('wu','1985-01-03','1985-01-04')
+        # Four days from 1985-01-01 are Jan 2-5. The last day is
+        # Saturday, so the 2 leave days + 1 weekend day total 3.
         report=self.research(self.d.analyze(4))
-        self.assertEqual(report['uncovered_days'],2)
+        self.assertEqual(report['uncovered_days'],3)
+        self.assertEqual([d['day'] for d in report['calendar'] if d['shortage']],
+                         ['1985-01-03','1985-01-04','1985-01-05'])
         self.assertEqual(report['calendar'][1]['staff_ids'],[])
         self.assertEqual(report['calendar'][0]['staff_ids'],['wu'])
 
@@ -196,13 +200,18 @@ class StaffDemandTests(unittest.TestCase):
                 self.d.proposal_history(n)
 
     def test_company_shortfall_is_explicit_and_recruitment_only_advisory(self):
-        self.setup_research()
-        # Emulate an overcommitted scenario following future attrition:
-        # only one company employee seat remains for two plan demands.
-        self.g.m.hire('hammond',0,'hire-hammond')
-        self.g.m.appoint('hammond','dept_finance')
-        self.ops.enroll('hammond','dept_finance','analysis',2)
+        # Research plans depend on research project availability and
+        # headcount, so an abrupt capacity reduction would invalidate
+        # that plan. Use two manual-evidence departments whose approved
+        # outline plans remain valid under the reduced staffing scenario.
+        self.g.m.hire('wu',0,'hire-wu')
+        self.g.m.appoint('wu','dept_finance')
+        self.ops.enroll('wu','dept_finance','analysis',2)
         DepartmentPlans(self.g).propose(Model(),'dept_finance')
+        self.g.m.hire('hammond',0,'hire-hammond')
+        self.g.m.appoint('hammond','dept_admin')
+        self.ops.enroll('hammond','dept_admin','administration',2)
+        DepartmentPlans(self.g).propose(Model(),'dept_admin')
         with self.g.m.transaction():
             _,entities=self.g.m.snapshot()
             company=entities['ingen']
@@ -210,6 +219,10 @@ class StaffDemandTests(unittest.TestCase):
             self.g.m.save(company)
         before=self.g.m.snapshot()
         report=self.d.analyze(3)
+        self.assertTrue(next(r for r in report['departments']
+                             if r['scope']=='dept_finance')['plan_valid'])
+        self.assertTrue(next(r for r in report['departments']
+                             if r['scope']=='dept_admin')['plan_valid'])
         self.assertEqual(report['company']['additional_pending_desk_slots'],2)
         self.assertEqual(report['company']['estimated_simultaneous_required_slots'],2)
         self.assertEqual(report['company']['estimated_additional_people'],1)
