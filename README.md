@@ -30,7 +30,7 @@
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_27.py
+py -X utf8 -u verify_phase09_01.py
 ```
 
 既存829件＋新規22件で**合計851件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
@@ -156,3 +156,14 @@ Phase08-18 Windows 904/904 PASS in 18.966 seconds. Nonfatal predator/prey pressu
 
 ### Phase 08-27
 08-26 Windows 1098/1098 PASS, 22.632s. Read-only risk audit of open/overdue/stalled care cases, follow-up readiness and management priorities. /dinosaur-care-audit [stale days]. 20 tests added; 1118 expected; Windows acceptance pending.
+
+## UI・マップ移行 (Phase 09-01 / v0.0.8相当)
+Phase08の追加枝番を終了。08-27のWindows受入れは未確認。正式な開園・観光・事故処理は未実装のまま、既存世界の管理UIを先に構築する。最新の移行判断と未完成項目は [docs/phase09.md](docs/phase09.md) を参照。
+
+ローカル表示デモ（本番セーブには接触しない）:
+```cmd
+git pull --ff-only
+py -X utf8 -u verify_phase09_01.py
+py -X utf8 -u run_dashboard.py --demo
+```
+ブラウザで http://127.0.0.1:8765 を開く。島内施設は仮の概念図であり、実座標を表示しない。データは読み取り専用、未発見個体は非公開。09-01の予定総数は1134件、Windows受入れ未確認。

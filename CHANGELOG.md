@@ -1,3 +1,6 @@
+## Phase 09-01 — UI transition / read-only local dashboard (acceptance pending)
+Phase 08-26 Windows 1098 PASS. Phase 08-27 has 20 new tests pending Windows signoff. Stop indefinite Phase 08 subdivision; begin v0.0.8-equivalent UI. Built local read-only dashboard, no real map coordinates, no write APIs or AI use. 16 new tests, 1134 total expected.
+
 ## Phase 08-27 — dinosaur care case audit (pending acceptance)
 08-26 Windows accepted: 1098/1098 PASS, 22.632s. Read-only management risk listing for overdue, stalled, unassigned and follow-up-pending cases. 20 new tests; expected 1118.
 
