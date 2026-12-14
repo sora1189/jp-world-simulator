@@ -281,3 +281,7 @@ PowerShell：`python -X utf8 -u -m unittest discover -s tests` で266件を確�
 ### 07-06 回帰試験の修正（2026-12-14 JST）
 
 ユーザーWindowsで全303件を実行し、1件だけ `test_does_not_complete_research_or_buy_stock` に `KeyError: 'inventory'` が発生（他の302件は成功）。追加した職員内部業務の本体処理ではなく、シナリオ初期状態では `ingen.state.inventory` が省略可能であるにもかかわらず、テストが辞書の添字で必須参照していたため。テストで前後の在庫比較を `.get('inventory', {})` に変更した。業務本体のコード変更なし。修正後の303件一括テストのユーザー実行ログを受け取るまで最終合格とはしない。
+
+### 07-06 一括受入れ成功（2026-12-14 JST）
+
+修正版 `tests/test_staff_operations.py` をユーザーが `curl.exe -L -f` で取得後、Windows CMDから `python -X utf8 -u verify_phase07_06.py` を実行し、**Ran 303 tests in 10.804s / OK** と **[PASS] Phase 07-06 acceptance: 303 tests passed.** を確認。初回の1件の `KeyError: 'inventory'` はオプショナル在庫フィールドをテスト側が必須扱いしていたためで、テストを `.get('inventory', {})` に修正して解決。07-06の職員登録・日次内部作業進捗・完了報告・世界線分離と既存回帰を受入れ完了。不要な追加手動テストは省略。main未変更。なお、内部文書業務の進行と実際の研究・建設の進捗は別であり、同一職員の研究稼働との横断的工数競合は未統合。
