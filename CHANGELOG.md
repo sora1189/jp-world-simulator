@@ -1,3 +1,6 @@
+## 2026-12-14 — Pre-09-02 documentation handover and UX decision
+Replaced stale README status with verified 08-26 Windows 1098 PASS; clarified 08-27/09-01 testing gaps. Recorded the frozen Phase 08 scope, Phase 00–08 development summary, and the Phase 09 decision: Nublar central control room, individual AI staff chats, Sorna reports/communications only (no Sorna map). This commit is documentation-only; 09-02 not implemented.
+
 ## Phase 09-01 — UI transition / read-only local dashboard (acceptance pending)
 Phase 08-26 Windows 1098 PASS. Phase 08-27 has 20 new tests pending Windows signoff. Stop indefinite Phase 08 subdivision; begin v0.0.8-equivalent UI. Built local read-only dashboard, no real map coordinates, no write APIs or AI use. 16 new tests, 1134 total expected.
 
