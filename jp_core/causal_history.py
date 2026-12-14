@@ -36,7 +36,8 @@ class CausalHistory:
     def _tables(self):
         self.m.conn.execute("""CREATE TABLE IF NOT EXISTS causal_history_config(
             world_id TEXT PRIMARY KEY REFERENCES worlds(world_id) ON DELETE CASCADE,
-            enabled INTEGER NOT NULL CHECK(enabled IN(0,1))
+            enabled INTEGER NOT NULL CHECK(enabled IN(0,1)),
+            start_event_id INTEGER NOT NULL DEFAULT 0
         )""")
         self.m.conn.execute("""CREATE TABLE IF NOT EXISTS causal_story_arcs(
             world_id TEXT NOT NULL REFERENCES worlds(world_id) ON DELETE CASCADE,
@@ -70,19 +71,25 @@ class CausalHistory:
                 return self.status()
             self._tables()
             self.m.conn.execute("""INSERT INTO causal_history_config
-                (world_id,enabled) VALUES(?,?) ON CONFLICT(world_id)
-                DO UPDATE SET enabled=excluded.enabled""",
-                (self.m.world_id,int(enabled)))
+                (world_id,enabled,start_event_id) VALUES(?,?,?)
+                ON CONFLICT(world_id) DO UPDATE SET
+                enabled=excluded.enabled,start_event_id=excluded.start_event_id""",
+                (self.m.world_id,int(enabled),self.m.conn.execute(
+                    "SELECT COALESCE(MAX(id),0) FROM events WHERE world_id=?",
+                    (self.m.world_id,)).fetchone()[0]))
             self.m.event(now,'causal_history_setting',{
                 'enabled':enabled,'action_executed':False,'api_calls':0})
             return self.status()
 
     def _root_events(self,day):
-        """Use the real 07-12 event IDs; no approximation from current state."""
+        """Start at opt-in; never manufacture history for earlier game days."""
+        cutoff=self.m.conn.execute("""SELECT start_event_id
+            FROM causal_history_config WHERE world_id=?""",
+            (self.m.world_id,)).fetchone()['start_event_id']
         rows=self.m.conn.execute("""SELECT id,game_date,payload_json
-            FROM events WHERE world_id=? AND game_date<=?
+            FROM events WHERE world_id=? AND game_date<=? AND id>?
             AND event_type='world_incident_opened' ORDER BY id""",
-            (self.m.world_id,day))
+            (self.m.world_id,day,cutoff))
         for r in rows:
             p=json.loads(r['payload_json'])
             if p['rule_id'] in IMPLICATIONS:
