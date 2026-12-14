@@ -31,6 +31,7 @@ from jp_core.world_incidents import WorldIncidents
 from jp_core.causal_history import CausalHistory
 from jp_core.world_audit import WorldAudit
 from jp_core.park_operations import ParkOperations
+from jp_core.power_grid import PowerGrid
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -87,6 +88,7 @@ def main():
         causal_history=CausalHistory(gateway)
         world_audit=WorldAudit(gateway)
         park_operations=ParkOperations(gateway)
+        power_grid=PowerGrid(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -234,6 +236,53 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/power-status':
+                    print(json.dumps(power_grid.overview(),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/power-site '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /power-site nublar|sorna')
+                    else:
+                        print(json.dumps(power_grid.site(parts[1]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/power-generator '):
+                    parts=text.split()
+                    if len(parts)!=3:
+                        print('使い方: /power-generator 施設ID 計画容量kW')
+                    else:
+                        print('計画上の発電容量を登録します。実際の発電・建設・通電操作は行いません。')
+                        if input('登録を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(power_grid.generator(parts[1],int(parts[2])),
+                                             ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
+                    continue
+                if text.startswith('/power-connect '):
+                    parts=text.split()
+                    if len(parts)!=4:
+                        print('使い方: /power-connect 需要施設ID 発電設備ID 計画需要kW')
+                    else:
+                        print('計画上の配電先を登録します。実配線工事や通電は行いません。')
+                        if input('登録を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(power_grid.connect(parts[1],parts[2],
+                                                                  int(parts[3])),
+                                             ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
+                    continue
+                if text.startswith('/power-disconnect '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /power-disconnect 需要施設ID')
+                    else:
+                        print('計画上の供給元の設定だけ削除します。実配線の切断は行いません。')
+                        if input('解除を確定しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                            print(json.dumps(power_grid.disconnect(parts[1]),
+                                             ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
                     continue
                 if text=='/park-status':
                     print(json.dumps(park_operations.overview(),
