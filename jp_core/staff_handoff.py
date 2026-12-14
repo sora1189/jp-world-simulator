@@ -203,7 +203,7 @@ class StaffHandoff:
         day=self.g.context()['date']
         priorities={s:self.priority(s) for s in CATALOG if s!='ingen'}
         active=[]
-        if self._exists('staff_task_owners'):
+        if self._exists('staff_task_owners') and self._exists('internal_staff_tasks'):
             active=[dict(r) for r in self.m.conn.execute("""SELECT o.plan_id,o.step_id,
                 o.owner_id,t.person_id AS current_worker,o.transfers,t.scope,
                 t.progress_units,t.required_units
