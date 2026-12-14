@@ -369,3 +369,7 @@ Windowsの初回一括試験では339件中338件成功、`test_weekend_suppress
 ### 07-09 初回一括試験の失敗と修正（2026-12-14 JST）
 
 ユーザーの新Gitクローンで `git pull --ff-only` により `69f1cff` まで同期後、一括回帰358件のうち1件失敗（`Ran 358 tests in 14.991s`、failures=1/errors=0）。失敗した `test_original_owner_is_not_recruited_into_project_during_handoff` は代行中の研究開始後も元担当者に作業が戻ることを要求していたが、研究開始は研究部門の選択候補と計画の署名を変更するため、既存07-06の「失効した内部計画は中止する」仕様が発動する。該当テストを、元担当者が研究の名前付き配属へ無断転用されないこと、古い内部作業が `cancelled` になること、進捗と元担当者の履歴が保持されること、新研究が通常稼働することの確認へ修正。通常の元担当者復帰時の引継ぎは `test_original_worker_return_restores_and_retains_progress` 等で引き続き検証。**実装ロジックは変更なし、該当テスト1ファイルのみ修正**。修正後の358件のWindows受入れログ待ち。main未変更。
+
+### 07-09 一括受入れ成功（2026-12-14 JST）
+
+ユーザーがGit管理された `jp-world-simulator-git` で `git pull --ff-only` により開発ブランチのコミット `130695a` を取得後、 `python -X utf8 -u verify_phase07_09.py` を実行。結果は **Ran 358 tests in 12.793s / OK**、**[PASS] Phase 07-09 acceptance: 358 tests passed.**。07-06から07-09までの職員管理を含む既存・追加テストが全件合格し、Phase 07-09を正式受入れ完了とする。代行時の元担当者復帰、職員予約、進捗と履歴の保持、および研究開始によって失効した旧部門計画の安全なキャンセルの回帰を含む。ユーザー方針により追加の手動ゲーム内テスト不要。旧セーブファイルの移行は別途扱い、main未変更。
