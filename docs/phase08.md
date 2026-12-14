@@ -72,3 +72,7 @@ py -X utf8 -u verify_phase08_02.py
 ```
 
 再実行結果が `Ran 532 tests` / `OK` / `[PASS] Phase 08-02 acceptance: 532 tests passed.` になるまでは08-02正式受入れにしない。ユーザーの指示に従い、合格後は確認を挟まず08-03に進む。
+
+### Phase 08-02 正式受入れ完了（2026-12-14 JST）
+
+ユーザーが自宅Windowsにて `git pull --ff-only`（`ef68dc9..f684a1c` Fast-forward）後に `py -X utf8 -u verify_phase08_02.py` を実行し、**`Ran 532 tests in 11.987s` / `OK` / `[PASS] Phase 08-02 acceptance: 532 tests passed.`** を確認。532件合格、失敗・エラーともに0。前回11件の同一NameErrorを修正済み。08-02の計画電力・施設負荷・過負荷診断の実装スコープを正式受入れ完了。通電の実測・電気柵の実稼働・物理事故は未実装。ユーザー指定に従い確認を待たずに08-03へ進む。
