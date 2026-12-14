@@ -196,6 +196,22 @@ class StaffWellbeing:
         return {'enabled':self.enabled(),'game_date':day,'employees':result,
                 'api_calls':0,'action_executed':False}
 
+    def attendance_history(self,person_id,limit=30):
+        self.g.context()
+        if type(person_id) is not str or not person_id:
+            raise ValueError('Invalid employee ID')
+        if type(limit) is not int or not 1<=limit<=100:
+            raise ValueError('件数は1～100の整数です。')
+        if not any(p['person_id']==person_id for p in self._members()):
+            raise ValueError('Employee is not enrolled')
+        if not _exists(self.m,'staff_attendance'):
+            return []
+        return [dict(row) for row in self.m.conn.execute(
+            """SELECT person_id,game_date,status,fatigue_before,fatigue_after
+            FROM staff_attendance WHERE world_id=? AND person_id=?
+            AND game_date<=? ORDER BY game_date DESC LIMIT ?""",
+            (self.m.world_id,person_id,self.g.context()['date'],limit))]
+
     def daily_tick(self,day):
         """Executed inside a successful advance transaction, BEFORE project work.
 
