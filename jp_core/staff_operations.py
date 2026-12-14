@@ -128,6 +128,9 @@ class StaffOperations:
                 raise ValueError('登録された職員ではありません。')
             if any(t['person_id']==person_id and t['status']=='running' for t in self._rows()):
                 raise ValueError('進行中の作業があります。完了または失効後に解除してください。')
+            from .project_staffing import assignments
+            if any(a['person_id']==person_id for a in assignments(self.g.m)):
+                raise ValueError('研究・建設プロジェクトの担当中は登録解除できません。')
             self.g.m.conn.execute('DELETE FROM internal_staff_members WHERE world_id=? AND person_id=?',
                                   (self.g.m.world_id,person_id))
             self.g.m.event(self.g.context()['date'],'internal_staff_released',{
@@ -163,10 +166,14 @@ class StaffOperations:
             raise ValueError('有効な部門IDを指定してください。')
         rows = self._members()
         tasks = self._rows()
+        from .project_staffing import assignments
+        on_projects = {a['person_id'] for a in assignments(self.g.m)}
         _, es = self.g.m.snapshot()
         return [{**m, 'active':self._valid_employee(m['person_id'],m['scope'],es),
-                 'busy':any(t['person_id']==m['person_id'] and t['status']=='running'
-                            for t in tasks)}
+                 'busy':m['person_id'] in on_projects or
+                        any(t['person_id']==m['person_id'] and t['status']=='running'
+                            for t in tasks),
+                 'project_assigned':m['person_id'] in on_projects}
                 for m in rows if scope is None or m['scope']==scope]
 
     def tasks(self, scope=None, limit=30):
@@ -250,7 +257,9 @@ class StaffOperations:
             _, entities = self.g.m.snapshot()
             result = {'date':day,'status':'processed','started':[],'progressed':[],
                       'completed':[],'cancelled':[],'action_executed':False,'api_calls':0}
-            busy = {r['person_id'] for r in rows if r['status']=='running'}
+            from .project_staffing import assignments, available_slots
+            project_people = {r['person_id'] for r in assignments(self.g.m)}
+            busy = {r['person_id'] for r in rows if r['status']=='running'} | project_people
             # Process only departments with registered staff or open tasks.
             # This keeps long game-date advances fast even with many idle units.
             relevant = {m['scope'] for m in members} | {
@@ -270,6 +279,7 @@ class StaffOperations:
                     valid = (eligible and task['plan_id']==current['plan_id']
                              and task['head_id']==current['head_id']
                              and self._valid_employee(task['person_id'],scope,entities)
+                             and task['person_id'] not in project_people
                              and any(m['person_id']==task['person_id'] and m['scope']==scope
                                      for m in members))
                     if not valid:
@@ -306,6 +316,10 @@ class StaffOperations:
                         'person_id':task['person_id'],'step_id':task['step_id'],'units':new_units})
                     # Never start another task for this worker on the completion day.
                 if running or not eligible:
+                    continue
+                # Named and anonymous project slots share the same total
+                # InGen headcount; never create a desk assignment when full.
+                if available_slots(self.g.m, entities) <= 0:
                     continue
                 used = {r['step_id'] for r in rows
                         if r['plan_id']==current['plan_id'] and r['scope']==scope}
