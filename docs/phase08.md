@@ -59,3 +59,16 @@ py -X utf8 -u verify_phase08_02.py
 ```
 
 期待結果：`Ran 532 tests`、`OK`、`[PASS] Phase 08-02 acceptance: 532 tests passed.`。ユーザーの成功ログ確認までは**08-02実装済み・受入れ待ち**として扱う。以降はユーザーの継続開発指示に従い、合格すれば即08-03に移る。
+
+### 08-02 Windows初回受入れ：変数参照ミスの修正（2026-12-14 JST）
+
+ユーザー自宅Windowsの `git pull --ff-only` は `c93eae4..ef68dc9` に正常更新。一括オフラインテスト `py -X utf8 -u verify_phase08_02.py` は **532件実行、11.825秒、failures=0、errors=11**。エラー11件はすべて `jp_core/power_grid.py` の `PowerGrid.site()` 行173–174での同一 `NameError`：発電設備の負荷計算のジェネレーター式で `for _,lc,_ in attached` と匿名変数にしたにもかかわらず `entity['state']` を参照していた。ループの要素名がスコープ内にないため、負荷設定が存在する報告で例外が出る。
+
+修正： `for _,lc,load_entity in attached if load_entity['state'].get('status')=='active'` と明示し、実際の接続先負荷施設のactive状態で計画需要を合算する。**ゲーム側の状態・セーブデータ・電力計画・経営資金は変更しない**。既存の31件に、稼働中／停止中の負荷、容量超過、複数負荷、永続化の検証が含まれるため、受入れテスト総数は引き続き**532件**。修正のGitHubコミットは `c2ef225195cbcdc08f138d5409ab329923766c23`。**合格は未確認**。
+
+```cmd
+git pull --ff-only
+py -X utf8 -u verify_phase08_02.py
+```
+
+再実行結果が `Ran 532 tests` / `OK` / `[PASS] Phase 08-02 acceptance: 532 tests passed.` になるまでは08-02正式受入れにしない。ユーザーの指示に従い、合格後は確認を挟まず08-03に進む。
