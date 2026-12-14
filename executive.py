@@ -21,6 +21,7 @@ from jp_core.department_requests import DepartmentRequests
 from jp_core.budget_requests import BudgetRequests
 from jp_core.organization_scheduler import OrganizationScheduler
 from jp_core.department_desk_work import DepartmentDeskWork
+from jp_core.staff_operations import StaffOperations, SKILLS
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -68,6 +69,7 @@ def main():
         budget_requests=BudgetRequests(gateway)
         organization_scheduler=OrganizationScheduler(gateway)
         desk_work=DepartmentDeskWork(gateway)
+        staff_operations=StaffOperations(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -215,6 +217,42 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/staff-roster' or text.startswith('/staff-roster '):
+                    parts=text.split()
+                    if len(parts)>2:
+                        print('使い方: /staff-roster [部門ID]')
+                    else:
+                        print(json.dumps(staff_operations.roster(parts[1] if len(parts)==2 else None),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/staff-enroll '):
+                    parts=text.split()
+                    if len(parts)!=5:
+                        print('使い方: /staff-enroll 職員ID 部門ID analysis|administration|technical|operations 能力値1～5')
+                        continue
+                    print('実在する雇用済み職員を内部業務に配属します。能力値はゲーム設定です。給与の増減はありません。')
+                    if input('この職員の部門所属と能力値を登録しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(staff_operations.enroll(parts[1],parts[2],parts[3],int(parts[4])),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text.startswith('/staff-release '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /staff-release 職員ID')
+                        continue
+                    print('現在の内部業務登録を解除します（解雇ではありません）。')
+                    if input('解除しますか？ (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        print(json.dumps(staff_operations.release(parts[1]),ensure_ascii=False,indent=2))
+                    else:
+                        print('取消。')
+                    continue
+                if text=='/staff-tasks' or text.startswith('/staff-tasks '):
+                    parts=text.split()
+                    if len(parts)>3:
+                        print('使い方: /staff-tasks [部門ID] [件数1～100]')
+                    else:
+                        print(json.dumps(staff_operations.tasks(parts[1] if len(parts)>=2 else None,int(parts[2]) if len(parts)==3 else 30),ensure_ascii=False,indent=2))
                     continue
                 if text=='/desk-work' or text.startswith('/desk-work '):
                     parts=text.split()
