@@ -131,8 +131,13 @@ class WorldIncidents:
 
         # A security coverage advisory is not a claim an intrusion happened.
         security=entities.get('dept_security')
+        head=(entities.get(security['state'].get('head_id'))
+              if security else None)
         security_active=bool(security and security['state'].get('status')=='active'
-                             and security['state'].get('head_id'))
+                             and head and head['entity_type']=='person'
+                             and head['state'].get('employment')=='active'
+                             and head['state'].get('alive') is True
+                             and head['state'].get('organization_id')=='ingen')
         if active_facilities and not security_active:
             put('security_coverage_gap','ingen',1,{
                 'active_facilities':[e['entity_id'] for e in active_facilities],
