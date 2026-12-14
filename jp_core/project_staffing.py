@@ -156,3 +156,26 @@ def project_report(gateway, project_id=None):
     if project_id is not None and not result:
         raise ValueError('プロジェクトが存在しません。')
     return result
+
+
+def capacity_report(gateway):
+    """World-specific snapshot of combined project + internal desk staff slots."""
+    ctx=gateway.context()
+    _,es=gateway.m.snapshot()
+    company=es['ingen']['state']
+    total=max(0,company['staff_count']-1)
+    active_projects=[
+        {'project_id':e['entity_id'],'slots':e['state'].get('assigned_staff',0)}
+        for e in es.values()
+        if e['entity_type'] in ('research','facility')
+        and e['state'].get('status') in ('running','building')
+    ]
+    projects=sum(p['slots'] for p in active_projects)
+    internal=len(active_desk(gateway.m))
+    return {'date':ctx['date'],'employee_slots':total,
+            'project_slots':projects,'internal_desk_slots':internal,
+            'free_slots':max(0,total-projects-internal),
+            'overallocated':projects+internal>total,
+            'named_project_staff':assignments(gateway.m),
+            'projects':sorted(active_projects,key=lambda p:p['project_id']),
+            'action_executed':False,'api_calls':0}
