@@ -287,3 +287,26 @@ py -X utf8 -u verify_phase08_10.py
 ```
 
 期待：`Ran 724 tests`、`OK`、`[PASS] Phase 08-10 acceptance: 724 tests passed.`。本機でのテスト実行はまだできていないので、**08-10はWindows受入れ待ち**。合格確認後はユーザーの希望に従い確認なしで次の工程へ進む。
+
+## Phase 08-11 — 飼育警告の対応期限・担当者状況の追跡（2026-12-14 JST）
+
+### 08-10の受入れ
+ユーザーのWindows環境で `git pull --ff-only` が `c60c9ba..cebb3bc` へFast-forwardされ、`py -X utf8 -u verify_phase08_10.py` は **724/724件PASS（14.059秒）、失敗0・エラー0**。08-10の人間管理による警告案件記録・確認・解決の実装範囲を正式受入れ完了。Phase 08-11はGitHub開発ブランチに実装済み・Windows受入れ待ち。mainは変更していない。
+
+### 実装内容
+- `jp_core/welfare_followup.py`の`WelfareFollowup`を追加。08-10`WelfareCases`の既存の世界線別ケースと、その人間の判断に対して、**管理者が明示承認した**対応担当者、ゲーム日付での期限、対応方針を`welfare_case_followups`へ記録する。読取時はテーブル作成やセーブ更新なし。
+- `schedule(case_id,assignee_id,due_date,instruction)`は正の整数の案件番号、当該世界に実在し解決前の警告、在職・生存しているInGen所属担当者、過去ではないISO形式の日付、非空で500文字以内の対応指示を必須とする。同一内容を再登録しても変更・監査イベントを増やさない。期限・担当者の変更はゲーム内`welfare_followup_scheduled`イベントに変更前期限付きで保存。世界線間隔離あり。
+- `report(due_within_days=2)`は既存警告台帳と現在の担当者・ゲーム日付を再評価する**読み取り専用**の対応状況表示。個別の案件を`assignment_required`（担当なし・担当者が不在）、`due_date_required`（期限未登録）、`overdue`、`due_soon`（指定した日数以内、当日も含む）、`scheduled`、`resolved`に分類し、各件数を集計。解決済み案件は履歴のまま残す。
+- **強い制約**：期限になってもAIやシミュレーションが自動で健康状態を変えたり、給餌・治療・資金支出・恐竜の移送・警告の解決を行わない。これは将来の動物飼育作業を経営者が管理するための期日・責任者の台帳機能であり、動物福祉・獣医療の安全性を認証するものではない。
+- ゲーム内`executive.py`の`指示>`：`/welfare-followups [期限接近日数]`で照会、`/welfare-schedule 案件番号 担当者ID YYYY-MM-DD 対応方針`で登録。登録は明示的な`yes/はい`確認を要求し、未承認の変更なし。外部AI APIなし。
+
+### テストと引継ぎ
+`tests/test_welfare_followup.py`に新規**19件**。初期非変更、未担当案件、予定日・担当者設定、接近・当日・超過、時間進行での無処置、同一登録冪等、期限変更監査、担当者の失効、不正入力や過去期限拒否、解決案件の再予定拒否、報告非変更、世界線隔離、経営者権限、DB再起動永続化。**従来724件＋19件＝743件**の全体オフライン回帰。
+
+```cmd
+cd /d "C:\Users\suzuk\OneDrive\デスクトップ\趣味\jpsim"
+git pull --ff-only
+py -X utf8 -u verify_phase08_11.py
+```
+
+期待：`Ran 743 tests`、`OK`、`[PASS] Phase 08-11 acceptance: 743 tests passed.`。**08-11 Windows受入れは未実施**。合格を確認したら確認を挟まず次工程へ進む。
