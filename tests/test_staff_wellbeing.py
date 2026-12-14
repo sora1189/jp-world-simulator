@@ -141,6 +141,20 @@ class StaffWellbeingTest(unittest.TestCase):
         self.assertEqual(report['effective_work_units'],6)
         self.assertEqual(report['status'],'completed')
 
+    def test_skill_bonus_resumes_on_third_actual_workday_after_leave(self):
+        self.staff(level=5)
+        self.w.set_enabled(True)
+        self.w.request_leave('wu','1985-01-04','1985-01-04')
+        self.start(days=9)
+        self.g.m.advance(6)  # Jan 2-7; leave Friday, weekend Sat/Sun.
+        report=project_report(self.g,'research_specimen')[0]
+        self.assertEqual(report['calendar_days'],6)
+        self.assertEqual(report['effective_work_units'],4)
+        events=[e for e in self.s.get_events(self.g.m.world_id)
+                if e['event_type']=='project_staff_skill_bonus']
+        self.assertEqual(len(events),1)
+        self.assertEqual(events[0]['game_date'],'1985-01-07')
+
     def test_leave_suppresses_skill_bonus_day_three(self):
         self.staff(level=5)
         self.w.set_enabled(True)
