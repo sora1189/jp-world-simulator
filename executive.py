@@ -15,6 +15,7 @@ from jp_core.autonomy import Autonomy
 from jp_core.activity_queue import ActivityQueue
 from jp_core.goals import Goals
 from jp_core.organization_goals import OrganizationGoals
+from jp_core.department_plans import DepartmentPlans
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -56,6 +57,7 @@ def main():
         autonomy=Autonomy(gateway)
         goals=Goals(gateway)
         organization_goals=OrganizationGoals(gateway)
+        department_plans=DepartmentPlans(gateway)
         plans=Plans(gateway)
         activities=ActivityQueue(gateway)
         activities.tick()
@@ -203,6 +205,47 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text.startswith('/dept-plan-options '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /dept-plan-options 部門ID')
+                    else:
+                        print(json.dumps(department_plans.options(parts[1]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dept-plan-current '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /dept-plan-current 部門ID')
+                    else:
+                        print(json.dumps(department_plans.current(parts[1]),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dept-plan-history '):
+                    parts=text.split()
+                    if len(parts) not in (2,3):
+                        print('使い方: /dept-plan-history 部門ID [件数1～100]')
+                    else:
+                        rows=department_plans.history(parts[1],int(parts[2]) if len(parts)==3 else 20)
+                        print(json.dumps([{k:v for k,v in row.items() if k!='signature'} for row in rows],ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dept-plan-review '):
+                    parts=text.split()
+                    if len(parts)!=2:
+                        print('使い方: /dept-plan-review 部門ID')
+                        continue
+                    scope=parts[1]
+                    scan=department_plans.options(scope)
+                    if not scan['options']:
+                        print('現在、担当部門の計画候補はありません。')
+                        continue
+                    if not isinstance(parser,ResilientParser):
+                        print('計画生成にはGemini接続が必要です。')
+                        continue
+                    if input('部門責任者に計画を求めますか？（最大1回の生成、業務実行なし） (yes/はい)> ').strip().lower() in ('yes','はい'):
+                        try:
+                            print(json.dumps(department_plans.propose(parser,scope),ensure_ascii=False,indent=2))
+                        except GeminiError as exc:
+                            print('部門計画を取得できません: '+str(exc))
                     continue
                 if text=='/org-goals' or text.startswith('/org-goals '):
                     parts=text.split()
