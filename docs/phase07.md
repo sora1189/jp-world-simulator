@@ -225,3 +225,7 @@ PowerShell：`python -X utf8 -u -m unittest discover -s tests` で266件を確�
 期待表示：
 `[PASS] Phase 07-04 acceptance: 275 tests passed.`
 この開発記録を作成した段階ではまだ実行ログを受領していないため、07-04受入れ合格とは記載しない。
+
+### 07-04 一括受入れ試験成功（2026-12-14 JST）
+
+ユーザーのWindows PowerShell環境で `python -X utf8 -u verify_phase07_04.py` を実行し、**Ran 275 tests in 8.874s / OK**、**[PASS] Phase 07-04 acceptance: 275 tests passed.** を確認。既存266件＋新規9件の一括回帰試験がすべて成功。個別コマンドの追加手動検証はユーザー方針に沿って省略。07-04の週次観測・経営者向け案件一覧・永続スケジューラーを受入れ完了とする。次の開発は小工程ごとに確認を挟まず、大きなまとまりで実装・一括テストする。main未変更。
