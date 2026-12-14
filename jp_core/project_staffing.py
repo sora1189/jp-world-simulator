@@ -61,6 +61,17 @@ def reserve(m, project_id, kind, staff, entities, day):
     scope='dept_research' if kind=='research' else 'dept_construction'
     preferred=PREFERRED_SKILL[scope]
     desk=active_desk(m)
+    # Keep the original owner's place reserved for returning from a
+    # temporary internal handoff; project staffing cannot silently take
+    # that person while the substitute is completing their document task.
+    if _exists(m,'staff_task_owners'):
+        desk |= {row['owner_id'] for row in m.conn.execute(
+            """SELECT o.owner_id FROM staff_task_owners o
+            JOIN internal_staff_tasks t
+            ON o.world_id=t.world_id AND o.plan_id=t.plan_id
+            AND o.step_id=t.step_id
+            WHERE o.world_id=? AND t.status='running'""",
+            (m.world_id,))}
     assigned={r['person_id'] for r in assignments(m)}
     members=[dict(row) for row in m.conn.execute(
         """SELECT person_id,skill,level FROM internal_staff_members
