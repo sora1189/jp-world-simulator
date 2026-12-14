@@ -75,9 +75,20 @@ class DepartmentDeskWork:
     def tick(self):
         """Called once at scheduled weekly review, exactly one new draft per head."""
         with self.g.m.transaction():
-            self.g.context()
-            self._table()
             day = self.g.context()['date']
+            # Never advance desk work outside a due, explicitly enabled
+            # organization review. Direct repeated calls cannot skip weeks.
+            enabled_table = self.g.m.conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='organization_schedule'"
+            ).fetchone()
+            schedule = self.g.m.conn.execute(
+                "SELECT enabled,next_review_date FROM organization_schedule WHERE world_id=?",
+                (self.g.m.world_id,)
+            ).fetchone() if enabled_table else None
+            if not schedule or not schedule['enabled'] or day < schedule['next_review_date']:
+                return {'date':day,'drafts_prepared':[],'drafts_cancelled':[],
+                        'api_calls':0,'action_executed':False}
+            self._table()
             rows = self._rows()
             prepared = []
             cancelled = []
