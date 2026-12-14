@@ -1,4 +1,4 @@
-# JP World Simulator — v0.0.6-alpha / Phase 07-13
+# JP World Simulator — v0.0.6-alpha / Phase 07-14
 
 非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリ中心。
 
@@ -6,17 +6,18 @@
 
 - **安定版 `main`：Phase 06（132/132件合格）**。未許可の統合はしない。
 - **開発版 `feature/autonomous-world`：Phase 07-12正式受入れ済み**。2026年12月14日の自宅Windows Python 3.14.11にて **423/423件 PASS、10.863秒**。
-- **最新Phase 07-13：GitHub実装済み・受入れ試験待ち**。条件に基づいて発生した07-12インシデントを正式イベントIDで追跡し、確認が必要な事象へ2ゲーム日で遷移。元の問題が解消すればArcを終了し、再発は別Arcで保持。経営者の選択は`monitor`／`prioritize_review`の履歴を保存するだけで、修理・支出・研究・採用を自動実行しない。分岐プレビューは仮想経路であり、プレイ可能な別世界線ではない。新機能は世界ごとに初期OFF。
+- **Phase 07-13：正式受入れ済み（452/452件 PASS、10.793秒）**。条件に基づいて発生した07-12インシデントを正式イベントIDで追跡し、確認が必要な事象へ2ゲーム日で遷移。元の問題が解消すればArcを終了し、再発は別Arcで保持。経営者の選択は`monitor`／`prioritize_review`の履歴を保存するだけで、修理・支出・研究・採用を自動実行しない。分岐プレビューは仮想経路であり、プレイ可能な別世界線ではない。新機能は世界ごとに初期OFF。
+- **最新Phase 07-14：GitHub実装済み・受入れ待ち**。365日連続・分割進行の再現性、セーブ復元、全体トランザクション巻戻し、複数世界線の参照隔離、因果履歴の読取専用整合監査を追加。ゲーム内 `/world-audit` で保存状態と履歴の不整合を検出可能（自動修復なし）。
 - Phase 07の完全な実装経緯と制限は [docs/phase07.md](docs/phase07.md) を正とする。
 
 **Windows新PCの一括オフライン受入れ試験**
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase07_13.py
+py -X utf8 -u verify_phase07_14.py
 ```
 
-既存423件＋新規29件で**合計452件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
+既存452件＋新規25件で**合計477件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
 
 **ゲーム内CLI**（CMDではなく `executive.py` の `指示>` に入力）：
 
@@ -28,6 +29,7 @@ py -X utf8 -u verify_phase07_13.py
 /causal-timeline
 /causal-paths security_coverage_gap ingen 1
 /causal-choose security_coverage_gap ingen 1 monitor
+/world-audit
 ```
 
 `/causal-on` は07-12の `/world-events-on` を自動で有効化しない。いずれも本番世界で初回有効化する前にセーブのバックアップを推奨。実DB・APIキーを公開GitHubに登録しない。
