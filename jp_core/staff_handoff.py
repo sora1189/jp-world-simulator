@@ -173,6 +173,11 @@ class StaffHandoff:
         self.m.conn.execute("""UPDATE internal_staff_tasks SET person_id=?
             WHERE world_id=? AND plan_id=? AND step_id=? AND status='running'""",
             (replacement,self.m.world_id,task['plan_id'],task['step_id']))
+        # Attendance was recorded before desk task handoff this day.
+        # Restore the released worker's recovery and charge fatigue to the
+        # person who will actually perform the documentation task.
+        wellbeing.reconcile_reassignment(current,day,False)
+        wellbeing.reconcile_reassignment(replacement,day,True)
         restoring=(replacement==owner)
         transition={'scope':scope,'plan_id':task['plan_id'],'step_id':task['step_id'],
                     'owner_id':owner,'from_id':current,'to_id':replacement,
