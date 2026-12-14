@@ -77,6 +77,9 @@ class AtomicManagement(Management):
         if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_cycles'").fetchone():
             from .goal_cycle import GoalCycle
             GoalCycle(CommandGateway(self.store,self.world_id)).tick()
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='organization_schedule'").fetchone():
+            from .organization_scheduler import OrganizationScheduler
+            OrganizationScheduler(CommandGateway(self.store,self.world_id)).tick()
 
 
 class CommandGateway:
