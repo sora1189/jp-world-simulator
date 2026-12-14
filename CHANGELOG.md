@@ -1,3 +1,7 @@
+## 2026-12-15 — Normalize README detail across all phases
+
+Replaced the uneven, subphase-heavy README with a uniform Phase 00–11 overview. Each phase now has one comparable summary and a clear implementation/acceptance status. Kept comprehensive technical records in docs/phase*.md rather than expanding only Phases 07–08. No runtime code or acceptance status changed.
+
 ## 2026-12-14 — Full phase-by-phase README rewrite
 Expanded the README into an implementation handbook covering Phase 00–06, every major Phase 07 step, all 27 Phase 08 steps, observed regression results and the planned Phase 09 UI. Clarified the GitHub main-vs-feature branch selector shown in the user's screenshot. Documentation-only; no runtime changes or new acceptance claims.
 
