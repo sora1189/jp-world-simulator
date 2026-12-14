@@ -182,3 +182,7 @@ py -X utf8 -u verify_phase08_06.py
 ```
 
 期待ログ：`Ran 638 tests`、`OK`、`[PASS] Phase 08-06 acceptance: 638 tests passed.`。現時点では**08-06実装済み・ユーザーWindows受入れ待ち**。合格後は確認を挟まず08-07へ進む。
+
+### Phase 08-06 正式受入れ完了（2026-12-14 JST）
+
+ユーザーのWindows環境で `git pull --ff-only` が `8061d85..d229b38` にFast-forwardされ、`py -X utf8 -u verify_phase08_06.py` の結果は **`Ran 638 tests in 12.822s`、`OK`、`[PASS] Phase 08-06 acceptance: 638 tests passed.`**。638/638件合格、失敗0・エラー0。胚識別台帳・培養段階の今回の実装範囲を正式受入れ完了とする。実物の胚の生物学的存在や孵化の完了を意味しない。ユーザー指示に従い即08-07へ着手する。mainは変更しない。
