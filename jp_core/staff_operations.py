@@ -258,6 +258,8 @@ class StaffOperations:
             result = {'date':day,'status':'processed','started':[],'progressed':[],
                       'completed':[],'cancelled':[],'action_executed':False,'api_calls':0}
             from .project_staffing import assignments, available_slots
+            from .staff_wellbeing import StaffWellbeing
+            wellbeing=StaffWellbeing(self.g)
             project_people = {r['person_id'] for r in assignments(self.g.m)}
             busy = {r['person_id'] for r in rows if r['status']=='running'} | project_people
             # Process only departments with registered staff or open tasks.
@@ -293,6 +295,10 @@ class StaffOperations:
                         result['cancelled'].append({'person_id':task['person_id'],
                                                      'step_id':task['step_id']})
                         busy.discard(task['person_id'])
+                        continue
+                    # Weekends, approved leave and fatigue recovery pause
+                    # the existing assignment rather than cancelling it.
+                    if not wellbeing.status_for(task['person_id'],day)['can_work']:
                         continue
                     member = next(m for m in members if m['person_id']==task['person_id'])
                     # Skills are explicitly recorded gameplay ratings, not AI opinions.
@@ -330,7 +336,8 @@ class StaffOperations:
                     continue
                 # Worker selection is deterministic, from explicitly enrolled staff only.
                 available = [m for m in members if m['scope']==scope and m['person_id'] not in busy
-                             and self._valid_employee(m['person_id'],scope,entities)]
+                             and self._valid_employee(m['person_id'],scope,entities)
+                             and wellbeing.status_for(m['person_id'],day)['can_work']]
                 if not available:
                     continue
                 required_skill = PREFERRED_SKILL[scope]
