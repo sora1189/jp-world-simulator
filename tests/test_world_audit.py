@@ -188,11 +188,25 @@ class WorldAuditTests(unittest.TestCase):
         self.engines()
         self.g.m.advance(1)
         arc=CausalHistory(self.g).status()['arcs'][0]
+        foreign=create_scenario(self.store,'cross-world')
+        other=CommandGateway(self.store,foreign)
+        with other.m.transaction():
+            other.m.event(other.context()['date'],'causal_history_choice_recorded',
+                          {'choice':'monitor'})
+            choice_id=other.m.conn.execute(
+                "SELECT last_insert_rowid()").fetchone()[0]
+            other.m.event(other.context()['date'],'world_incident_resolved',
+                          {'rule_id':'security_coverage_gap'})
+            resolution_id=other.m.conn.execute(
+                "SELECT last_insert_rowid()").fetchone()[0]
+        # Valid SQLite FK IDs, but their events belong to a *different*
+        # world. The world-scoped auditor must reject these references.
         with self.g.m.transaction():
             self.g.m.conn.execute("""UPDATE causal_story_arcs
-                SET choice_event_id=99999,status='closed',resolution_event_id=99999
+                SET choice_event_id=?,status='closed',resolution_event_id=?
                 WHERE world_id=? AND rule_id=? AND subject_id=? AND occurrence=?""",
-                (self.world,arc['rule_id'],arc['subject_id'],arc['occurrence']))
+                (choice_id,resolution_id,self.world,arc['rule_id'],
+                 arc['subject_id'],arc['occurrence']))
         codes=[x['code'] for x in self.audit.run()['findings']]
         self.assertIn('arc_missing_resolution',codes)
         self.assertIn('arc_missing_choice',codes)
