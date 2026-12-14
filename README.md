@@ -30,7 +30,7 @@
 
 ```powershell
 git pull --ff-only
-py -X utf8 -u verify_phase08_24.py
+py -X utf8 -u verify_phase08_25.py
 ```
 
 既存829件＋新規22件で**合計851件**の予定。テストは一時/メモリ内の世界だけを使用。Gemini API呼出しなし。
@@ -147,3 +147,6 @@ Phase08-18 Windows 904/904 PASS in 18.966 seconds. Nonfatal predator/prey pressu
 
 ### Phase 08-24
 08-23 Windows 1031/1031 PASS (20.935s). Explicit non-executing daily care case work plans, department/roster verification and staff readiness dashboard. /dinosaur-care-workplans. 24 new tests; 1055 expected; Windows acceptance pending.
+
+### Phase 08-25
+08-24 Windows 1055/1055 PASS (21.038s). Explicit staff-attested work report, separate from clinical care and follow-up normal observation; 20 new tests, 1075 expected, Windows acceptance pending.

@@ -1,3 +1,6 @@
+## Phase 08-25 — care-case staff work reports (pending)
+08-24 accepted 1055/1055 in 21.038s. Added staff-attested, nonclinical work reporting and audit trail, with no automatic resolution, treatment or spending. 20 additional tests, 1075 expected.
+
 ## Phase 08-24 — care case work plans (pending acceptance)
 08-23 Windows accepted 1031/1031 (20.935s). Staff/department/site-bound administrative planning, attendance readiness, deadline priority and blocking diagnostics. 24 new tests, 1055 expected.
 

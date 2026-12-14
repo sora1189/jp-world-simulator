@@ -54,6 +54,7 @@ from jp_core.dinosaur_social_dynamics import report as social_dynamics_report
 from jp_core.dinosaur_observations import report as observation_report
 from jp_core.dinosaur_care_cases import DinosaurCareCases
 from jp_core.dinosaur_care_workplans import DinosaurCareWorkplans
+from jp_core.dinosaur_care_work_reports import DinosaurCareWorkReports
 from jp_core.plans import Plans, options as plan_options
 from jp_core.plan_activities import PlanActivities
 from jp_core.goal_cycle import GoalCycle
@@ -120,6 +121,7 @@ def main():
         dinosaur_welfare=DinosaurWelfare(gateway)
         dinosaur_care_cases=DinosaurCareCases(gateway)
         dinosaur_care_workplans=DinosaurCareWorkplans(gateway)
+        dinosaur_care_work_reports=DinosaurCareWorkReports(gateway)
         welfare_cases=WelfareCases(gateway)
         welfare_followup=WelfareFollowup(gateway)
         paddocks=PaddockOperations(gateway)
@@ -270,6 +272,20 @@ def main():
                             cycles.tick()
                         except GeminiError as exc:
                             print('計画を取得できません: '+str(exc))
+                    continue
+                if text=='/dinosaur-care-work-reports':
+                    print(json.dumps(dinosaur_care_work_reports.status(),ensure_ascii=False,indent=2))
+                    continue
+                if text.startswith('/dinosaur-care-work-report '):
+                    parts=text.split(maxsplit=3)
+                    if len(parts)!=4:
+                        print('使い方: /dinosaur-care-work-report 案件番号 職員ID 作業確認内容')
+                    else:
+                        try:
+                            print(json.dumps(dinosaur_care_work_reports.attest(
+                                int(parts[1]),parts[2],parts[3]),ensure_ascii=False,indent=2))
+                        except ValueError as exc:
+                            print(str(exc))
                     continue
                 if text=='/dinosaur-care-workplans':
                     print(json.dumps(dinosaur_care_workplans.status(),ensure_ascii=False,indent=2))
