@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 10-01 accepted; 10-02 verified SQLite backup implementation (pending)
+10-01 Windows retest passed 1259/1259 (30.953s), confirming the SQLite date-column fix. Added SQLite Connection.backup() snapshot verification, distinct DB-specific destinations under ignored jp_backups/, no overwrite atomic hardlink publication, memory-demo refusal, source transaction safeguards, catalog/list endpoint, explicit UI backup button, and disposable --demo-backup mode. No restore/delete/upload/download endpoints. 37 new offline tests (expected 1296). Windows acceptance and manual backup UI testing not yet confirmed.
+
 ## 2026-12-15 — Fix Phase 10-01 SQLite CURRENT_DATE keyword bug (pending Windows acceptance)
 The second Windows run again failed 1/1259 at test_catalog_contains_dates. It revealed that the stored world date was 1985-01-01 while catalog returned today's date (2026-12-15). Root cause reproduced: unquoted `current_date` in a SQLite SELECT is the built-in CURRENT_DATE expression, not the `worlds.current_date` column. Fixed production catalog query to use `worlds."current_date" AS "current_date"`. Retained the improved regression comparing the catalog to the stored per-world dates. Test total remains 1259, Windows acceptance not yet confirmed. Earlier attribution to a brittle test was incomplete.
 
