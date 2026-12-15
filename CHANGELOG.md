@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 10-01 acceptance failure investigation and test correction
+Windows full regression failed 1/1259 at test_catalog_contains_dates, which compared the world list to the hardcoded 1985-01-01 value. Replaced that assertion with checks against each world's authoritative SQLite current_date, verified ISO date parsing, and added a divergent-date check after an approved one-day advance. Production save catalog and selection code unchanged; Phase 10-01 remains NOT accepted until the user reruns the full suite successfully. Actual unexpected date value from the first failed run was not printed, so a specific root cause is not asserted.
+
 ## 2026-12-15 — Phase 10-01 save catalog and in-session world selection (pending Windows acceptance)
 Added read-only list of worlds from the already opened SQLite file; current world selector in the Nublar console; locally scoped /api/worlds and guarded /api/worlds/select endpoints. Switch creates a new gateway and discards pending approval tokens. No browser-supplied paths, new saves, restores, deletions or clones. 33 new offline tests, 1259 expected full regression. Phase 09-04 accepted 1226/1226 Windows. No 10-01 acceptance claimed yet.
 

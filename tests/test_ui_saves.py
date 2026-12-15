@@ -47,8 +47,23 @@ class SaveCatalogTests(unittest.TestCase):
                          [self.first])
 
     def test_catalog_contains_dates(self):
-        self.assertTrue(all(w['current_date']=='1985-01-01'
-                            for w in catalog(self.g)['worlds']))
+        # A save catalog must reflect the authoritative date of *each*
+        # world, not assume that every world is still on its start date.
+        dates={w['world_id']:w['current_date'] for w in catalog(self.g)['worlds']}
+        expected={
+            wid:self.store.get_world(wid)['current_date']
+            for wid in (self.first,self.second)
+        }
+        self.assertEqual(dates,expected)
+        for value in dates.values():
+            date.fromisoformat(value)
+        # Verify that the projection also follows independent time advances.
+        token=draft(self.g,'1日進めて')['proposal']['token']
+        confirm(self.g,token)
+        advanced={w['world_id']:w['current_date'] for w in catalog(self.g)['worlds']}
+        self.assertEqual(advanced[self.first],self.g.context()['date'])
+        self.assertEqual(advanced[self.second],self.store.get_world(self.second)['current_date'])
+        self.assertNotEqual(advanced[self.first],advanced[self.second])
 
     def test_catalog_without_paths(self):
         result=catalog(self.g)
