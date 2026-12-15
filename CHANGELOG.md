@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 11-01 internal release readiness diagnostics (pending Windows)
+Added read-only world diagnostic projection covering 11 SQLite/world/UI invariants and seven explicit release gates. Exposed localhost GET /api/qa/diagnostics and a manual "現在の世界を診断" control in the Nublar console. It never grants public release: manual UI, live Gemini, full opening, visitor economy, incident chain, Sorna remote functions and geo-authentic paddocks remain outstanding or unimplemented. Added 27 offline integration tests, total expected 1401. Phase 10-04 accepted at 1374 tests, two skips; main remains unchanged.
+
 ## 2026-12-15 — Phase 10-04 accepted; automated Phase 10 complete
 Windows laptop: verify_phase10_04.py ran 1374 tests in 37.437s; zero failures/errors, two symlink-permission skips. Marked Phase 10 automated scope accepted. Manual browser workflow, live Gemini, real-save migration and unimplemented park-opening simulation are NOT verified. Begin Phase 11 release QA without merging to main.
 

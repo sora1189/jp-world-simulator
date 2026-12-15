@@ -18,6 +18,7 @@
 | Phase 10-02 | SQLite DB全体の上書き禁止バックアップ・**1,296/1,296件合格（80.203秒、スキップ1）** |
 | Phase 10-03 | 独立DBへの復元・世界線分岐・**1,341/1,341件合格（35.199秒、スキップ2）** |
 | Phase 10-04 | 最終セーブ統合回帰 **1,374件実行・失敗0・エラー0・スキップ2（37.437秒）** |
+| Phase 11-01 | 世界・保存・画面の内部QAと公開保留条件の表示を実装、**全1,401件Windows受入れ待ち** |
 
 **GitHubの注意：** トップ画面で `main` を表示していると最新開発は見えない。最新は **[`feature/autonomous-world`](https://github.com/sora1189/jp-world-simulator/tree/feature/autonomous-world)**。許可なく `main` には統合しない。
 
@@ -38,7 +39,7 @@
 | **08** | パーク運営基盤 | 島の施設・研究・孵化・恐竜の生態・飼育・繁殖・獣医・案件管理を実装。開園・観光などは未完成。 | 08-27まで全件回帰で受入れ済み |
 | **09** | ゲームUI | 経営表示、中央管制室、現任者別チャット、承認付き経営命令、ヌブラル参考区画図。 | **09-04まで全件受入れ済み** |
 | **10** | セーブ・世界線 | 世界の切替、全DBバックアップ、非破壊復元、独立分岐。最終統合テスト33件を追加。 | **Phase 10の自動受入れ完了**（手動UIは未確認） |
-| **11** | 総合検証・公開 | 主要操作の一連の体験、保存・権限・動作安定性を検証して初期版公開を判断する予定。 | 後続工程 |
+| **11** | 総合検証・公開 | 保存整合性・画面表示の内部QA診断、手動プレイ検証、性能・互換性と公開判断。 | 11-01実装済み・Windows受入れ待ち |
 
 **進捗の読み方：** テスト合格は記載された機能範囲の検証結果であり、パークの営業や安全性が完成したという意味ではない。Phase 08は小工程を08-27で打ち切り、画面統合を優先する。
 
@@ -55,12 +56,12 @@
 ```cmd
 git branch --show-current
 git pull --ff-only
-py -X utf8 -u verify_phase10_04.py
+py -X utf8 -u verify_phase11_01.py
 ```
 
-Phase 10-04まで**1,374件実行・失敗0・エラー0・スキップ2（37.437秒）**。Phase 10の自動受入れは完了。ブラウザ手動操作とGemini実通信は別途確認が必要。一時的なテスト世界を使い、Gemini APIや本番セーブを変更しない。
+Phase 10-04まで**1,374件実行・失敗0・エラー0・スキップ2（37.437秒）**。Phase 10の自動受入れは完了。Phase 11-01は新規27件を含む**全1,401件のWindows受入れ待ち**。ブラウザ手動操作とGemini実通信は別途確認が必要。一時的なテスト世界を使い、Gemini APIや本番セーブを変更しない。
 
-中央管制室のローカル画面（Gemini未設定ならチャット送信は無効）：
+中央管制室のローカル画面（Gemini未設定ならチャット送信は無効）。Phase 11の内部QAは右側の「現在の世界を診断」から手動で実行：
 
 ```cmd
 py -X utf8 -u run_dashboard.py --demo
@@ -73,7 +74,7 @@ py -X utf8 -u run_dashboard.py --demo
 このREADMEは概要版。各フェーズの仕様・小工程・モジュール・受入れと修正履歴は別資料に記録している。
 
 - [基本仕様（01）](docs/phase01.md)・[時間と経営（03）](docs/phase03.md)・[AI（04）](docs/phase04.md)・[記憶（05）](docs/phase05.md)・[人物（06）](docs/phase06.md)
-- [自律世界（07）](docs/phase07.md)・[パーク運営（08）](docs/phase08.md)・[UIとAIチャット（09）](docs/phase09.md)・[Phase 09統合・Phase 10引継ぎ](docs/phase09_handover.md)・[Phase 10セーブ管理](docs/phase10.md)・[Phase 10統合とPhase 11引継ぎ](docs/phase10_handover.md)
+- [自律世界（07）](docs/phase07.md)・[パーク運営（08）](docs/phase08.md)・[UIとAIチャット（09）](docs/phase09.md)・[Phase 09統合・Phase 10引継ぎ](docs/phase09_handover.md)・[Phase 10セーブ管理](docs/phase10.md)・[Phase 10統合とPhase 11引継ぎ](docs/phase10_handover.md)・[Phase 11総合QA](docs/phase11.md)
 - [Phase 00–08引継ぎ](docs/phase00_08_handover_20261214.md)・[CHANGELOG](CHANGELOG.md)
 
 開発中の暫定コスト・研究期間・動物行動等は、明示がなければ**ゲーム用の仮定**。本番DB、AIキー、個人情報、権利未確認の画像・地図素材はGitHubに保存しない。
