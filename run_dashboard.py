@@ -7,6 +7,7 @@ confirmation and authoritative CommandGateway approval. Chat remains read-only.\
 import argparse
 import json
 import sqlite3
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from urllib.parse import urlsplit,parse_qs
@@ -23,7 +24,7 @@ from jp_core.ui_saves import catalog,choose
 from jp_core.ui_backups import backup_catalog,create_backup
 
 
-def make_handler(gateway,parser=None,memory=None):
+def make_handler(gateway,parser=None,memory=None,temporary_backup_demo=False):
     # The HTTPServer handles requests sequentially; a switch is session-wide.
     # Each selection makes a fresh CommandGateway so old approval tokens expire.
     session={'gateway':gateway}
@@ -64,7 +65,11 @@ def make_handler(gateway,parser=None,memory=None):
                 elif url.path=='/api/worlds':
                     self._json(200,catalog(current()))
                 elif url.path=='/api/backups':
-                    self._json(200,backup_catalog(current()))
+                    b=backup_catalog(current())
+                    if temporary_backup_demo:
+                        b['reason']='一時ファイル版デモ。終了時にバックアップごと自動削除します。'
+                        b['temporary_demo']=True
+                    self._json(200,b)
                 elif url.path=='/api/overview':
                     self._json(200,overview(current()))
                 elif url.path=='/api/nublar-map':
@@ -145,6 +150,8 @@ def make_handler(gateway,parser=None,memory=None):
                     if body:
                         raise ValueError('バックアップ作成に引数は不要です。')
                     result=create_backup(current())
+                    if temporary_backup_demo:
+                        result['temporary_demo']=True
                 else:
                     if set(body)!={'token'}:
                         raise ValueError('tokenだけを指定してください。')
@@ -166,7 +173,9 @@ def make_handler(gateway,parser=None,memory=None):
 
 def main():
     p=argparse.ArgumentParser(description='InGen local control room')
-    p.add_argument('--demo',action='store_true',help='Disposable 1985 world')
+    p.add_argument('--demo',action='store_true',help='Disposable in-memory 1985 world')
+    p.add_argument('--demo-backup',action='store_true',
+                   help='Disposable file-backed 1985 world; all backups deleted on exit')
     p.add_argument('--db',help='Existing SQLite world database')
     p.add_argument('--world-id',help='Existing world ID')
     p.add_argument('--port',type=int,default=8765)
@@ -178,11 +187,16 @@ def main():
     args=p.parse_args()
     if not 1<=args.port<=65535:
         p.error('port must be 1..65535')
-    if args.demo:
-        if args.db or args.world_id:
-            p.error('Choose demo OR existing world')
-        store=WorldStore(':memory:')
-        wid=create_scenario(store,'UI demo')
+    ephemeral_demo=None
+    if args.demo or args.demo_backup:
+        if args.db or args.world_id or (args.demo and args.demo_backup):
+            p.error('Choose exactly one of --demo, --demo-backup, or existing world')
+        if args.demo_backup:
+            ephemeral_demo=TemporaryDirectory(prefix='jp-world-backup-demo-')
+            store=WorldStore(Path(ephemeral_demo.name)/'demo-world.db')
+        else:
+            store=WorldStore(':memory:')
+        wid=create_scenario(store,'UI disposable demo')
     else:
         if not args.db or not args.world_id or not Path(args.db).is_file():
             p.error('Provide existing --db and --world-id')
@@ -201,11 +215,15 @@ def main():
         if not args.no_memory:
             from jp_core.memory import MemoryStore
             memory=MemoryStore(store)
-    server=HTTPServer(('127.0.0.1',args.port),make_handler(gateway,parser,memory))
+    server=HTTPServer(('127.0.0.1',args.port),
+                      make_handler(gateway,parser,memory,
+                                   temporary_backup_demo=args.demo_backup))
     print('JP Control Room: http://127.0.0.1:'+str(args.port),flush=True)
     print('Gemini chat: '+('ENABLED (messages sent only on click)'
          if parser else 'DISABLED (UI preview)'),flush=True)
     print('Game commands: proposal and explicit confirmation only; Ctrl+C to exit.',flush=True)
+    if args.demo_backup:
+        print('Temporary save and backups will be deleted when this server exits.',flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -213,6 +231,8 @@ def main():
     finally:
         server.server_close()
         store.close()
+        if ephemeral_demo is not None:
+            ephemeral_demo.cleanup()
 
 
 if __name__=='__main__':
