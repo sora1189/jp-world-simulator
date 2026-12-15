@@ -1,3 +1,6 @@
+## 2026-12-15 — Fix Phase 10-01 SQLite CURRENT_DATE keyword bug (pending Windows acceptance)
+The second Windows run again failed 1/1259 at test_catalog_contains_dates. It revealed that the stored world date was 1985-01-01 while catalog returned today's date (2026-12-15). Root cause reproduced: unquoted `current_date` in a SQLite SELECT is the built-in CURRENT_DATE expression, not the `worlds.current_date` column. Fixed production catalog query to use `worlds."current_date" AS "current_date"`. Retained the improved regression comparing the catalog to the stored per-world dates. Test total remains 1259, Windows acceptance not yet confirmed. Earlier attribution to a brittle test was incomplete.
+
 ## 2026-12-15 — Phase 10-01 acceptance failure investigation and test correction
 Windows full regression failed 1/1259 at test_catalog_contains_dates, which compared the world list to the hardcoded 1985-01-01 value. Replaced that assertion with checks against each world's authoritative SQLite current_date, verified ISO date parsing, and added a divergent-date check after an approved one-day advance. Production save catalog and selection code unchanged; Phase 10-01 remains NOT accepted until the user reruns the full suite successfully. Actual unexpected date value from the first failed run was not printed, so a specific root cause is not asserted.
 

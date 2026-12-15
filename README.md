@@ -14,7 +14,7 @@
 | Phase 09-02 | 中央管制室と人物チャット・**1,167/1,167件合格（60.052秒）** |
 | Phase 09-03 | 経営指示・ヌブラル参考区画図、**1,195/1,195件合格（29.430秒）** |
 | Phase 09-04 | HTTP・世界分離・保存再開を含む**1,226/1,226件合格（60.429秒）** |
-| Phase 10-01 | 同じSQLite保存ファイル内の世界選択を実装、**全1,259件のWindows受入れ待ち** |
+| Phase 10-01 | 同じSQLite保存ファイル内の世界選択を実装。日付取得SQLの修正後、**全1,259件のWindows再受入れ待ち** |
 
 **GitHubの注意：** トップ画面で `main` を表示していると最新開発は見えない。最新は **[`feature/autonomous-world`](https://github.com/sora1189/jp-world-simulator/tree/feature/autonomous-world)**。許可なく `main` には統合しない。
 

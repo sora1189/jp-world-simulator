@@ -10,8 +10,12 @@ from .commands import CommandGateway
 def catalog(gateway):
     gateway.context()  # current executive must be authorized
     db=gateway.m.conn
+    # SQLite CURRENT_DATE is a built-in date literal; without quoting,
+    # SELECT current_date yields today's wall-clock date instead of the
+    # worlds.current_date value stored by the simulation.
     records=db.execute(
-        """SELECT world_id,name,current_date,schema_version,created_at
+        """SELECT world_id,name,worlds."current_date" AS "current_date",
+                  schema_version,created_at
            FROM worlds ORDER BY created_at DESC,world_id LIMIT 101"""
     ).fetchall()
     worlds=[]
