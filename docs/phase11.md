@@ -113,3 +113,7 @@ Windowsの実行ログを受領するまでPhase 11-04の自動QA受入れは未
 続けて`py -X utf8 -u qa_release_decision.py`の出力を確認：`internal_diagnostic.status=pass`（11/11）、`development_preview=available_in_disposable_local_demo`、`public_release_decision=HOLD`、`public_release_ready=false`、`unresolved_gate_count=7`。診断によるゲーム世界の状態変更なし、API呼び出し0。実行結果のworld_idは毎回新しい使い捨て世界のIDであり、実セーブを示すものではない。
 
 **Phase 11-01～11-04のオフライン自動受入れは完了。** ただしPhase 11の手動受入れ全体と一般公開は未完了。Chrome/Edgeによる23項目の実操作確認、実セーブの非破壊移行、Gemini実通信、長時間連続運転、未完成の開園・観光・安全事故連鎖などを自動テスト済みと混同しない。次は手動UI検証を実施し、失敗時は個別に修正する。
+
+## 2026-12-15 JST：ユーザーが今回の最終開発範囲をA～Dに決定
+
+旧Phase 11の自動QA達成がゲーム自体の完成を意味するわけではないため、**後続の追加工程A～Dまでを今回の開発ゴールとする**。A＝実機ブラウザQA、B＝開園・来園者・観光経営、C＝安全・事故連鎖と自律世界、D＝専用ゲーム画面・AI連動。工程E（ソルナ本格遠隔運営、Jurassic World時代発展、競合・政府、汎用世界）は**今回の完成目標から除外して将来の拡張案として保持**。詳細な完了条件は[今回の最終目標A～D](goal_scope_ad.md)を正本とする。一般公開判断HOLDと既存の自動QA受入れ記録は変更しない。

@@ -3,6 +3,12 @@
 > **開発概要｜2026年12月15日（JST）**  
 > 1985年のInGenを起点とした非公式のジュラシック・パーク世界・経営・人物AIシミュレーター。Python／SQLiteが正式な世界状態を管理し、Geminiは人物会話や命令候補の生成を担当する。
 
+## 今回の開発ゴール（2026年12月15日決定）
+
+**工程A～Dを目標として、1985年InGenの研究・建設・開園・観光経営・事故対応を実際に操作できるローカル版まで完成させる。** 工程E（Site B本格経営、Jurassic Worldへの時代発展、競合・政府、汎用世界制作機能）は今回の対象外。2026-12-15現在、旧Phase 11の自動QAは終了したが**Aの実機ブラウザ検証とB～Dのプレイ機能実装は未完了**。一般公開は引き続きHOLD。
+
+詳しい完了条件：[最終目標A～D](docs/goal_scope_ad.md)。
+
 ## 開発状況
 
 | 項目 | 現在地 |
@@ -77,7 +83,7 @@ py -X utf8 -u run_dashboard.py --demo
 このREADMEは概要版。各フェーズの仕様・小工程・モジュール・受入れと修正履歴は別資料に記録している。
 
 - [基本仕様（01）](docs/phase01.md)・[時間と経営（03）](docs/phase03.md)・[AI（04）](docs/phase04.md)・[記憶（05）](docs/phase05.md)・[人物（06）](docs/phase06.md)
-- [自律世界（07）](docs/phase07.md)・[パーク運営（08）](docs/phase08.md)・[UIとAIチャット（09）](docs/phase09.md)・[Phase 09統合・Phase 10引継ぎ](docs/phase09_handover.md)・[Phase 10セーブ管理](docs/phase10.md)・[Phase 10統合とPhase 11引継ぎ](docs/phase10_handover.md)・[Phase 11総合QA](docs/phase11.md)・[Phase 11ブラウザ手動確認表](docs/phase11_browser_manual_qa.md)・[Phase 11運用・性能QA](docs/phase11_operational_qa.md)・[Phase 11初期版公開判断](docs/phase11_release_decision.md)
+- [自律世界（07）](docs/phase07.md)・[パーク運営（08）](docs/phase08.md)・[UIとAIチャット（09）](docs/phase09.md)・[Phase 09統合・Phase 10引継ぎ](docs/phase09_handover.md)・[Phase 10セーブ管理](docs/phase10.md)・[Phase 10統合とPhase 11引継ぎ](docs/phase10_handover.md)・[Phase 11総合QA](docs/phase11.md)・[Phase 11ブラウザ手動確認表](docs/phase11_browser_manual_qa.md)・[Phase 11運用・性能QA](docs/phase11_operational_qa.md)・[Phase 11初期版公開判断](docs/phase11_release_decision.md)・[今回の最終目標A～D](docs/goal_scope_ad.md)
 - [Phase 00–08引継ぎ](docs/phase00_08_handover_20261214.md)・[CHANGELOG](CHANGELOG.md)
 
 開発中の暫定コスト・研究期間・動物行動等は、明示がなければ**ゲーム用の仮定**。本番DB、AIキー、個人情報、権利未確認の画像・地図素材はGitHubに保存しない。
