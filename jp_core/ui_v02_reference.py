@@ -169,7 +169,7 @@ aria-label="経営者の指示" placeholder="例：資金状況を確認 / 1日�
 <button type="button" id="v-transfer-reject" hidden>候補を破棄</button></section>
 <section><h3>内部QA・状態確認</h3><button type="button" id="v-qa-run">現在の世界を診断</button>
 <p id="v-qa-note">内部整合性と一般公開可否は別判定です。</p>
-<p>パークの開園は未承認。サイトBの地図・実通信は未実装。</p></section>
+<p>パーク：開園未承認。サイトBの地図・実通信は未実装。</p></section>
 </aside>
 <script>
 'use strict';
