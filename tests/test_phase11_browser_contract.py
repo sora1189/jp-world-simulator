@@ -309,9 +309,21 @@ class BrowserJourneyHttpTests(unittest.TestCase):
         self.assertEqual(self.json('/api/overview',headers={'Host':'other.invalid'})[0],403)
 
     def test_wrong_origin_rejected_before_action(self):
-        status,_=self.json('/api/backups/create',{},
-                           headers={'Origin':'https://other.invalid'})
+        # The server rejects foreign Origin before reading a POST body.
+        # Windows can reset a connection closed with unread request bytes
+        # (WinError 10053), obscuring the intended HTTP 403 assertion.
+        # Use a genuine POST with a zero-length body to isolate the Origin
+        # rule; test_phase11_stability separately covers JSON-body rejection.
+        before=self.json('/api/backups')[1]['backups']
+        status,raw,headers=self.call(
+            '/api/backups/create',method='POST',
+            headers={'Origin':'https://other.invalid',
+                     'Content-Type':'application/json','X-JP-Chat':'1'})
         self.assertEqual(status,403)
+        self.assertIn('application/json',headers.get('Content-Type',''))
+        self.assertIn('Same-origin',json.loads(raw.decode('utf-8'))['error'])
+        self.assertEqual(self.json('/api/backups')[1]['backups'],before)
+        self.assertIsNone(self.proc.poll())
 
     def test_unknown_action_route_disabled(self):
         status,_=self.json('/api/saves/restore/inplace',
