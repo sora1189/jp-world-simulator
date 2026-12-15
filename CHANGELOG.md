@@ -1,3 +1,6 @@
+## 2026-12-15 — 09-03 explicit order approval and Nublar reference map (pending)
+09-02 accepted on Windows: 1167/1167 PASS (60.052s). Added two-step, explicit executive action approval through existing gateway with single-use tokens; no chat-to-action autoexecution. Added 16 Nublar reference-image-pixel paddock candidates from the 2026-11-27 user-traced JSON, not surveyed geographic locations or active facilities. Sorna map excluded. 28 new offline tests; expected 1195. No API calls in tests.
+
 ## 2026-12-15 — Retrospective 08-27 acceptance via 09-01 full regression
 The 1134/1134 Windows 09-01 regression also covered all 20 tests added in Phase 08-27. Mark 08-27 accepted through comprehensive regression, not a claimed dedicated verify_phase08_27.py run. No new production world changes.
 
