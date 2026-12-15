@@ -30,6 +30,16 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 .note{margin:10px 0 0;color:#a8bcb2;font-size:.75rem;line-height:1.55}
 .panel{background:#1d302b;border:1px solid #3c5e4b;border-radius:10px;padding:13px;margin:10px 0}
 .panel strong{font-size:1.12rem;display:block;margin:5px 0 0}.warn{color:#f0c68b}
+.tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tab{background:#273e34;color:#d2e8d8;border:1px solid #57715e;border-radius:6px;padding:7px 13px;cursor:pointer}
+.tab:hover{background:#355845}[hidden]{display:none!important}
+.map-panel{padding:22px 26px;overflow:auto}.map-svg{width:100%;max-height:520px;background:#142523;border:1px dashed #587e65;border-radius:11px}
+.map-panel .reference-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:5px}
+.map-panel .reference-list button{text-align:left;border:1px solid #355544;background:#1e342d;color:#d0e6d4;border-radius:5px;padding:7px;cursor:pointer}
+.order-panel{padding:15px 25px;border-top:1px solid #344b3d;background:#1a3029}.order-panel form{display:flex;gap:8px}
+.order-panel input{flex:1;min-width:0;background:#10231f;color:#e9f6e9;border:1px solid #5b7968;border-radius:6px;padding:11px;font:inherit}
+.order-panel button{background:#416a52;color:#fff;border:0;padding:10px 14px;border-radius:6px;cursor:pointer}
+.order-panel button:disabled{opacity:.45;cursor:default}.order-preview{margin-top:8px;padding:9px;background:#27372e;border:1px solid #4b6851;border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.84rem}
+
 .divider{height:1px;background:#324940;margin:16px 0}.statusline{padding:8px 13px;color:#9fbdab;font-size:.8rem}
 @media(max-width:960px){.layout{grid-template-columns:225px 1fr}.right{grid-column:1/-1;border-left:0;border-top:1px solid #31463e}.message-list{max-height:60vh}}
 @media(max-width:630px){header{padding:15px}.layout{display:block}nav{border:0;border-bottom:1px solid #31463e}.message-list{min-height:270px;max-height:48vh}.conversation-head{padding:16px}.composer{padding:14px}}
@@ -45,14 +55,32 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 <div class="group-title">採用前の人物</div><div id="candidates"></div>
 <div class="group-title">サイトB — 遠隔通信</div><div id="sorna"></div></nav>
 <main><section class="conversation-head"><h2 id="speaker-name">中央管制・経営補佐</h2>
-<p id="speaker-description">こちらは仮想の経営補佐窓口です。実在のInGen社員ではありません。</p></section>
+<p id="speaker-description">こちらは仮想の経営補佐窓口です。実在のInGen社員ではありません。</p>
+<div class="tabs"><button type="button" class="tab" id="view-chat">通信・指示</button>
+<button type="button" class="tab" id="view-map">ヌブラル参考区画図</button></div></section>
+<section class="map-panel" id="map-panel" hidden><h2>ISLA NUBLAR / 参照区画図</h2>
+<p class="note">1985年の島の実施設配置ではありません。以前の手動トレース資料（2026年11月27日）から区画候補の画像内相対位置だけを表示。衛星座標・フェンスの完成・動物の現在位置は示しません。</p>
+<svg id="map-svg" class="map-svg" viewBox="430 185 360 505" role="img" aria-label="ヌブラル島の参考画像上にトレースされた16区画の相対位置をプロット"></svg>
+<p id="map-detail" class="note">番号をクリックすると候補区画名が表示されます。</p>
+<h3>参考区画の一覧（安全・稼働未確認）</h3><div class="reference-list" id="reference-list"></div>
+<h3>実際のゲーム内施設（位置情報未検証）</h3><ul id="map-game-facilities"></ul>
+<p class="note">ソルナ島の地図は用意していません。</p></section>
 <section id="messages" class="message-list" aria-live="polite">
 <p class="muted">連絡先を読み込んでいます。</p></section>
-<section class="composer"><form id="chat-form">
+<section class="composer" id="chat-composer"><form id="chat-form">
 <textarea id="chat-message" maxlength="2000" placeholder="担当者に相談・報告を依頼…" aria-label="チャットメッセージ"></textarea>
 <button id="chat-send" type="submit" class="send">送信</button></form>
 <p class="note" id="chat-mode">Geminiを明示的に設定した場合だけ実際のAI会話を開始します。</p>
-<p class="note">会話の返答は提案です。購入・採用・研究開始などのゲーム操作はこの画面だけで確定しません。</p></section></main>
+<p class="note">会話の返答は提案です。購入・採用・研究開始などのゲーム操作はこの画面だけで確定しません。</p></section>
+<section class="order-panel" id="order-panel">
+<h3>経営者への正式指示（会話とは別）</h3>
+<form id="order-form"><input id="order-input" maxlength="2000" aria-label="経営指示" placeholder="例：資金状況を確認 / 1日進めて / 研究用資材を10個購入して">
+<button type="submit" id="order-draft">候補を作成</button></form>
+<p class="note">命令を作成しても実行されません。費用・数量・日数の候補を確認し、別の「承認して実行」を押した場合のみゲーム世界が変化します。会話文からの自動実行はありません。</p>
+<div class="order-preview" id="order-preview">未提出。通常はオフラインの簡易命令解析を使用します。</div>
+<div class="tabs"><button type="button" id="order-approve" hidden>承認して実行</button>
+<button type="button" id="order-reject" hidden>候補を破棄</button></div>
+</section></main>
 <aside class="right" aria-label="管制概要"><h2>OPERATIONS STATUS</h2>
 <div class="panel"><small>ゲーム内日付</small><strong id="game-date">--</strong></div>
 <div class="panel"><small>InGen資金（USD）</small><strong id="cash">--</strong></div>
@@ -103,6 +131,78 @@ async function openSpeaker(speaker,name,info){
    for(let m of hist.messages)appendBubble(m.side,m.text,m.date);
  }catch(e){id('messages').replaceChildren(el('p','履歴の取得に失敗: '+e.message,'warn'))}
 }
+let selectedOrder=null,mapLoaded=false;
+async function loadMap(){
+ const d=await getJson('/api/nublar-map');
+ const svg=id('map-svg'),ns='http://www.w3.org/2000/svg';
+ svg.replaceChildren();
+ function svgNode(tag,attrs,text){let n=document.createElementNS(ns,tag);
+  for(let [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
+  if(text!==undefined)n.textContent=String(text);return n;}
+ for(let a of d.areas){
+   const g=svgNode('g',{'role':'button','tabindex':'0','aria-label':a.name});
+   g.append(svgNode('circle',{cx:a.x,cy:a.y,r:8,fill:'#c8b986',stroke:'#1a2620','stroke-width':1.5}),
+     svgNode('text',{x:a.x+10,y:a.y+4,fill:'#e9f0d9','font-size':13},a.id.replace('fence-both-','').replace('-south-triceratops','')));
+   const label=()=>{id('map-detail').textContent=a.name+' — 画像内の参考位置。区画の安全・完成・実際の使用は未確認。';};
+   g.addEventListener('click',label);g.addEventListener('keydown',e=>{if(e.key==='Enter')label();});
+   svg.append(g);
+ }
+ const list=id('reference-list');list.replaceChildren();
+ for(let a of d.areas){
+   const b=el('button',a.name);b.type='button';
+   b.addEventListener('click',()=>id('map-detail').textContent=a.name+' / 位置：参考画像の座標 '+a.x+', '+a.y+' / ゲーム内施設には未接続。');
+   list.append(b);
+ }
+ id('map-game-facilities').replaceChildren();
+ for(let f of d.game_facilities)id('map-game-facilities').append(el('li',f.name+' / '+f.status+'（位置情報未検証）'));
+ mapLoaded=true;
+}
+function showMode(isMap){
+ id('map-panel').hidden=!isMap;
+ id('messages').hidden=isMap;
+ id('chat-composer').hidden=isMap;
+ id('order-panel').hidden=isMap;
+ if(isMap&&!mapLoaded)loadMap().catch(e=>id('map-detail').textContent='参照図の取得失敗: '+e.message);
+}
+id('view-chat').addEventListener('click',()=>showMode(false));
+id('view-map').addEventListener('click',()=>showMode(true));
+function orderState(data){id('order-preview').textContent=JSON.stringify(data,null,2);}
+id('order-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const value=id('order-input').value.trim();
+ if(!value)return;
+ selectedOrder=null;id('order-approve').hidden=true;id('order-reject').hidden=true;
+ id('order-draft').disabled=true;orderState({status:'interpreting'});
+ try{
+  const result=await getJson('/api/orders/propose',{method:'POST',
+   headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:JSON.stringify({instruction:value})});
+  orderState(result);
+  if(result.proposal.status==='approval_required'){
+   selectedOrder=result.proposal.token;
+   id('order-approve').hidden=false;id('order-reject').hidden=false;
+  }
+ }catch(e){orderState({error:e.message});}
+ finally{id('order-draft').disabled=false;}
+});
+id('order-approve').addEventListener('click',async()=>{
+ if(!selectedOrder)return;
+ if(!window.confirm('この指示を実際にゲーム世界で実行しますか？ 購入・時間進行等は世界状態を変更します。'))return;
+ const token=selectedOrder;selectedOrder=null;id('order-approve').hidden=true;id('order-reject').hidden=true;
+ try{
+  const r=await getJson('/api/orders/confirm',{method:'POST',
+   headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:JSON.stringify({token})});
+  orderState(r);const o=await getJson('/api/overview');
+  id('game-date').textContent=o.date;id('cash').textContent=(o.cash_cents/100).toLocaleString('en-US');
+  id('staff-count').textContent=o.staff_count;
+ }catch(e){orderState({error:e.message});}
+});
+id('order-reject').addEventListener('click',async()=>{
+ if(!selectedOrder)return;
+ const token=selectedOrder;selectedOrder=null;id('order-approve').hidden=true;id('order-reject').hidden=true;
+ try{orderState(await getJson('/api/orders/reject',{method:'POST',
+   headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:JSON.stringify({token})}));}
+ catch(e){orderState({error:e.message});}
+});
 async function initialize(){
  try{
   let [d,o]=await Promise.all([getJson('/api/contacts'),getJson('/api/overview')]);
