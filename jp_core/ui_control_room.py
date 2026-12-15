@@ -41,7 +41,10 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
  border-radius:7px;padding:10px;margin-top:9px;background:#172b25;font-size:.76rem}
 .warn{color:#f0c68b}
 .tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tab{background:#273e34;color:#d2e8d8;border:1px solid #57715e;border-radius:6px;padding:7px 13px;cursor:pointer}
-.tab:hover{background:#355845}[hidden]{display:none!important}
+.tab:hover{background:#355845}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,
+svg [role="button"]:focus-visible{outline:3px solid #f0d38a;outline-offset:3px}
+[hidden]{display:none!important}
 .map-panel{padding:22px 26px;overflow:auto}.map-svg{width:100%;max-height:520px;background:#142523;border:1px dashed #587e65;border-radius:11px}
 .map-panel .reference-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:5px}
 .map-panel .reference-list button{text-align:left;border:1px solid #355544;background:#1e342d;color:#d0e6d4;border-radius:5px;padding:7px;cursor:pointer}
@@ -66,8 +69,8 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 <div class="group-title">サイトB — 遠隔通信</div><div id="sorna"></div></nav>
 <main><section class="conversation-head"><h2 id="speaker-name">中央管制・経営補佐</h2>
 <p id="speaker-description">こちらは仮想の経営補佐窓口です。実在のInGen社員ではありません。</p>
-<div class="tabs"><button type="button" class="tab" id="view-chat">通信・指示</button>
-<button type="button" class="tab" id="view-map">ヌブラル参考区画図</button></div></section>
+<div class="tabs"><button type="button" class="tab" id="view-chat" aria-pressed="true" aria-controls="messages">通信・指示</button>
+<button type="button" class="tab" id="view-map" aria-pressed="false" aria-controls="map-panel">ヌブラル参考区画図</button></div></section>
 <section class="map-panel" id="map-panel" hidden><h2>ISLA NUBLAR / 参照区画図</h2>
 <p class="note">1985年の島の実施設配置ではありません。以前の手動トレース資料（2026年11月27日）から区画候補の画像内相対位置だけを表示。衛星座標・フェンスの完成・動物の現在位置は示しません。</p>
 <svg id="map-svg" class="map-svg" viewBox="430 185 360 505" role="img" aria-label="ヌブラル島の参考画像上にトレースされた16区画の相対位置をプロット"></svg>
@@ -87,7 +90,7 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 <form id="order-form"><input id="order-input" maxlength="2000" aria-label="経営指示" placeholder="例：資金状況を確認 / 1日進めて / 研究用資材を10個購入して">
 <button type="submit" id="order-draft">候補を作成</button></form>
 <p class="note">命令を作成しても実行されません。費用・数量・日数の候補を確認し、別の「承認して実行」を押した場合のみゲーム世界が変化します。会話文からの自動実行はありません。</p>
-<div class="order-preview" id="order-preview">未提出。通常はオフラインの簡易命令解析を使用します。</div>
+<div class="order-preview" id="order-preview" role="status" aria-live="polite">未提出。通常はオフラインの簡易命令解析を使用します。</div>
 <div class="tabs"><button type="button" id="order-approve" hidden>承認して実行</button>
 <button type="button" id="order-reject" hidden>候補を破棄</button></div>
 </section></main>
@@ -184,7 +187,8 @@ async function openSpeaker(speaker,name,info){
    id('messages').replaceChildren();
    if(!hist.messages.length)id('messages').append(el('p','この相手との記録済みの会話はありません。','muted'));
    for(let m of hist.messages)appendBubble(m.side,m.text,m.date);
- }catch(e){id('messages').replaceChildren(el('p','履歴の取得に失敗: '+e.message,'warn'))}
+ }catch(e){if(selected===speaker&&revision===worldRevision)
+    id('messages').replaceChildren(el('p','履歴の取得に失敗: '+e.message,'warn'));}
 }
 let selectedOrder=null,mapLoaded=false;
 async function refreshBackups(){
@@ -264,6 +268,9 @@ async function beginTransfer(kind){
  }catch(e){clearTransfer('候補検証に失敗: '+e.message);}
  finally{backupBusy=false;updateWorldControl();}
 }
+id('restore-picker').addEventListener('change',()=>{
+ clearTransfer('復元するバックアップを変更しました。候補をもう一度検査してください。');
+});
 id('restore-preview').addEventListener('click',()=>beginTransfer('restore'));
 id('branch-preview').addEventListener('click',()=>beginTransfer('clone'));
 id('transfer-confirm').addEventListener('click',async()=>{
@@ -318,7 +325,7 @@ async function refreshWorlds(){
  worldCount=data.worlds.filter(w=>w.selectable).length;
  updateWorldControl();
  id('world-mode').textContent=(current?'選択中: '+current.name+' / ':'')+
-   '表示先だけを切替。旧世界の未承認指示は失効。作成・削除・復元は未実装。';
+   '表示先だけを切替。旧世界の未承認指示は失効。復元・分岐は下の専用欄で新規ファイルを作成。削除は未実装。';
 }
 id('world-select').addEventListener('change',async()=>{
  const picker=id('world-select'),next=picker.value;
@@ -344,7 +351,9 @@ id('world-select').addEventListener('change',async()=>{
  finally{worldSwitching=false;updateWorldControl();picker.value=currentWorldId;}
 });
 async function loadMap(){
+ const revision=worldRevision;
  const d=await getJson('/api/nublar-map');
+ if(revision!==worldRevision)return;
  const svg=id('map-svg'),ns='http://www.w3.org/2000/svg';
  svg.replaceChildren();
  function svgNode(tag,attrs,text){let n=document.createElementNS(ns,tag);
@@ -355,7 +364,10 @@ async function loadMap(){
    g.append(svgNode('circle',{cx:a.x,cy:a.y,r:8,fill:'#c8b986',stroke:'#1a2620','stroke-width':1.5}),
      svgNode('text',{x:a.x+10,y:a.y+4,fill:'#e9f0d9','font-size':13},a.id.replace('fence-both-','').replace('-south-triceratops','')));
    const label=()=>{id('map-detail').textContent=a.name+' — 画像内の参考位置。区画の安全・完成・実際の使用は未確認。';};
-   g.addEventListener('click',label);g.addEventListener('keydown',e=>{if(e.key==='Enter')label();});
+   g.addEventListener('click',label);
+   g.addEventListener('keydown',e=>{
+     if(e.key==='Enter'||e.key===' '){e.preventDefault();label();}
+   });
    svg.append(g);
  }
  const list=id('reference-list');list.replaceChildren();
@@ -369,6 +381,8 @@ async function loadMap(){
  mapLoaded=true;
 }
 function showMode(isMap){
+ id('view-chat').setAttribute('aria-pressed',String(!isMap));
+ id('view-map').setAttribute('aria-pressed',String(isMap));
  id('map-panel').hidden=!isMap;
  id('messages').hidden=isMap;
  id('chat-composer').hidden=isMap;
