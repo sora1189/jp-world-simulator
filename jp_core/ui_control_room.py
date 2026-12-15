@@ -119,6 +119,7 @@ function setBusy(v){
  busy=v;id('chat-message').disabled=!gemini||busy;id('chat-send').disabled=!gemini||busy;
 }
 async function openSpeaker(speaker,name,info){
+ showMode(false);
  selected=speaker;selectedName=name;id('speaker-name').textContent=name;
  id('speaker-description').textContent=info;
  refreshSelected();id('messages').replaceChildren(el('p','会話履歴を取得中…','muted'));
@@ -191,9 +192,8 @@ id('order-approve').addEventListener('click',async()=>{
  try{
   const r=await getJson('/api/orders/confirm',{method:'POST',
    headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:JSON.stringify({token})});
-  orderState(r);const o=await getJson('/api/overview');
-  id('game-date').textContent=o.date;id('cash').textContent=(o.cash_cents/100).toLocaleString('en-US');
-  id('staff-count').textContent=o.staff_count;
+  orderState(r);
+  await initialize(selected);
  }catch(e){orderState({error:e.message});}
 });
 id('order-reject').addEventListener('click',async()=>{
@@ -203,7 +203,7 @@ id('order-reject').addEventListener('click',async()=>{
    headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:JSON.stringify({token})}));}
  catch(e){orderState({error:e.message});}
 });
-async function initialize(){
+async function initialize(preferredSpeaker='advisor'){
  try{
   let [d,o]=await Promise.all([getJson('/api/contacts'),getJson('/api/overview')]);
   contacts=d;gemini=!!d.gemini_enabled;
@@ -228,7 +228,9 @@ async function initialize(){
   if(!d.candidates.length)id('candidates').append(el('p','候補者なし','muted'));
   for(let c of d.candidates)addContact(id('candidates'),c.name,'在職未確認（この画面では連絡不可）',null,false);
   addContact(id('sorna'),d.site_b.name,'遠隔連絡先は未設定',null,false);
-  await openSpeaker('advisor',d.desk.name,'仮想の経営補佐窓口／実在する職員ではありません');
+  const previous=d.people.find(p=>p.speaker_id===preferredSpeaker);
+  if(previous)await openSpeaker(previous.speaker_id,previous.name,previous.display_role);
+  else await openSpeaker('advisor',d.desk.name,'仮想の経営補佐窓口／実在する職員ではありません');
  }catch(e){id('world-status').textContent='管制データ取得失敗';id('messages').replaceChildren(el('p',e.message,'warn'));}
 }
 id('chat-form').addEventListener('submit',async event=>{

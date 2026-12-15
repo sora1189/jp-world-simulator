@@ -20,7 +20,8 @@ from jp_core.commands import CommandGateway
 from jp_core.dinosaur_biology import initial_state
 from jp_core.reproduction import founder
 from jp_core.scenario import create_scenario
-from jp_core.ui_contacts import directory
+from jp_core.memory import MemoryStore
+from jp_core.ui_contacts import directory, chat, recent_history
 from jp_core.ui_dashboard import overview
 from jp_core.ui_executive_orders import cancel, confirm, draft
 from jp_core.ui_nublar_map import nublar_reference_map
@@ -298,6 +299,23 @@ class SaveAndIsolationIntegrationTests(unittest.TestCase):
                                               ensure_ascii=False))
         self.assertNotIn('secret-001',json.dumps(overview(self.other_g),
                                               ensure_ascii=False))
+
+    def test_offline_stub_chat_persists_without_api(self):
+        class StubDialogue:
+            last_model='offline-integration-stub'
+            def generate(self, question, context, system, validator):
+                return json.dumps({'reply':'保存された模擬返信です。'}, ensure_ascii=False)
+        memory=MemoryStore(self.store)
+        before=self.g.fingerprint()
+        output=chat(self.g,StubDialogue(),'advisor','この世界の状態を確認',memory)
+        self.assertIn('模擬返信',output['reply'])
+        self.assertEqual(before,self.g.fingerprint())
+        self.reopen()
+        history=recent_history(self.g,'advisor')['messages']
+        self.assertEqual(len(history),2)
+        self.assertEqual(history[0]['text'],'この世界の状態を確認')
+        self.assertIn('模擬返信',history[1]['text'])
+        self.assertEqual(recent_history(self.other_g,'advisor')['messages'],[])
 
     def test_game_facility_changes_do_not_create_false_map_positions(self):
         self.assertFalse(any(f['position_verified'] for f in
