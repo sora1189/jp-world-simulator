@@ -29,7 +29,10 @@ button.send{align-self:end;background:#397c61;color:white;border:0;border-radius
 button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 .note{margin:10px 0 0;color:#a8bcb2;font-size:.75rem;line-height:1.55}
 .panel{background:#1d302b;border:1px solid #3c5e4b;border-radius:10px;padding:13px;margin:10px 0}
-.panel strong{font-size:1.12rem;display:block;margin:5px 0 0}.warn{color:#f0c68b}
+.panel strong{font-size:1.12rem;display:block;margin:5px 0 0}
+.world-select{width:100%;padding:10px 8px;background:#10251d;border:1px solid #58866e;
+ border-radius:7px;color:#e3f1e7;font:inherit;margin-top:9px}
+.world-select:disabled{opacity:.55;cursor:default}.warn{color:#f0c68b}
 .tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tab{background:#273e34;color:#d2e8d8;border:1px solid #57715e;border-radius:6px;padding:7px 13px;cursor:pointer}
 .tab:hover{background:#355845}[hidden]{display:none!important}
 .map-panel{padding:22px 26px;overflow:auto}.map-svg{width:100%;max-height:520px;background:#142523;border:1px dashed #587e65;border-radius:11px}
@@ -81,7 +84,11 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 <div class="tabs"><button type="button" id="order-approve" hidden>承認して実行</button>
 <button type="button" id="order-reject" hidden>候補を破棄</button></div>
 </section></main>
-<aside class="right" aria-label="管制概要"><h2>OPERATIONS STATUS</h2>
+<aside class="right" aria-label="管制概要"><h2>WORLD / SAVE</h2>
+<div class="panel"><small>現在のゲーム世界（この保存ファイル内のみ）</small>
+<select id="world-select" class="world-select" aria-label="保存済み世界を選択" disabled><option>一覧を取得中</option></select>
+<p class="note" id="world-mode">世界の切り替えではセーブは変更されません。未確定の承認候補は破棄されます。</p></div>
+<h2>OPERATIONS STATUS</h2>
 <div class="panel"><small>ゲーム内日付</small><strong id="game-date">--</strong></div>
 <div class="panel"><small>InGen資金（USD）</small><strong id="cash">--</strong></div>
 <div class="panel"><small>在職職員数（企業設定）</small><strong id="staff-count">--</strong></div>
@@ -97,6 +104,9 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 <script>
 'use strict';
 let selected='advisor',selectedName='中央管制・経営補佐',gemini=false,contacts=null,busy=false;
+let worldRevision=0,currentWorldId=null,worldCount=1,worldSwitching=false,orderBusy=false;
+function updateWorldControl(){const picker=document.getElementById('world-select');
+ if(picker)picker.disabled=busy||worldSwitching||orderBusy||worldCount<2;}
 const id=x=>document.getElementById(x);
 const el=(tag,text,cls)=>{let n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};
 async function getJson(path,opts){let r=await fetch(path,{cache:'no-store',...opts});let v=await r.json();if(!r.ok)throw Error(v.error||('HTTP '+r.status));return v}
@@ -117,8 +127,10 @@ function appendBubble(side,text,date){
 }
 function setBusy(v){
  busy=v;id('chat-message').disabled=!gemini||busy;id('chat-send').disabled=!gemini||busy;
+ updateWorldControl();
 }
 async function openSpeaker(speaker,name,info){
+ const revision=worldRevision;
  showMode(false);
  selected=speaker;selectedName=name;id('speaker-name').textContent=name;
  id('speaker-description').textContent=info;
@@ -126,13 +138,48 @@ async function openSpeaker(speaker,name,info){
  setBusy(false);
  try{
    const hist=await getJson('/api/history?speaker_id='+encodeURIComponent(speaker));
-   if(selected!==speaker)return;
+   if(selected!==speaker||revision!==worldRevision)return;
    id('messages').replaceChildren();
    if(!hist.messages.length)id('messages').append(el('p','この相手との記録済みの会話はありません。','muted'));
    for(let m of hist.messages)appendBubble(m.side,m.text,m.date);
  }catch(e){id('messages').replaceChildren(el('p','履歴の取得に失敗: '+e.message,'warn'))}
 }
 let selectedOrder=null,mapLoaded=false;
+async function refreshWorlds(){
+ const data=await getJson('/api/worlds'),picker=id('world-select');
+ currentWorldId=data.selected_world_id;
+ const current=data.worlds.find(w=>w.world_id===currentWorldId);
+ picker.replaceChildren();
+ for(let w of data.worlds){
+   const option=el('option',w.name+' / '+w.current_date+(w.selectable?'':'（選択不可）'));
+   option.value=w.world_id;option.disabled=!w.selectable;picker.append(option);
+ }
+ picker.value=currentWorldId;
+ worldCount=data.worlds.filter(w=>w.selectable).length;
+ updateWorldControl();
+ id('world-mode').textContent=(current?'選択中: '+current.name+' / ':'')+
+   '表示先だけを切替。旧世界の未承認指示は失効。作成・削除・復元は未実装。';
+}
+id('world-select').addEventListener('change',async()=>{
+ const picker=id('world-select'),next=picker.value;
+ if(worldSwitching||orderBusy||busy){picker.value=currentWorldId;return;}
+ if(next===currentWorldId)return;
+ worldSwitching=true;updateWorldControl();
+ try{
+  const selectedResult=await getJson('/api/worlds/select',{method:'POST',
+    headers:{'Content-Type':'application/json','X-JP-Chat':'1'},
+    body:JSON.stringify({world_id:next})});
+  worldRevision++;
+  selectedOrder=null;
+  id('order-approve').hidden=true;id('order-reject').hidden=true;
+  orderState({status:'discarded',message:'世界の切替により承認候補を失効させました。'});
+  id('order-input').value='';
+  mapLoaded=false;
+  id('map-svg').replaceChildren();
+  await initialize('advisor');
+ }catch(e){id('world-mode').textContent='世界の切替に失敗: '+e.message;}
+ finally{worldSwitching=false;updateWorldControl();picker.value=currentWorldId;}
+});
 async function loadMap(){
  const d=await getJson('/api/nublar-map');
  const svg=id('map-svg'),ns='http://www.w3.org/2000/svg';
@@ -173,6 +220,7 @@ id('order-form').addEventListener('submit',async e=>{
  const value=id('order-input').value.trim();
  if(!value)return;
  selectedOrder=null;id('order-approve').hidden=true;id('order-reject').hidden=true;
+ orderBusy=true;updateWorldControl();
  id('order-draft').disabled=true;orderState({status:'interpreting'});
  try{
   const result=await getJson('/api/orders/propose',{method:'POST',
@@ -183,30 +231,35 @@ id('order-form').addEventListener('submit',async e=>{
    id('order-approve').hidden=false;id('order-reject').hidden=false;
   }
  }catch(e){orderState({error:e.message});}
- finally{id('order-draft').disabled=false;}
+ finally{orderBusy=false;updateWorldControl();id('order-draft').disabled=false;}
 });
 id('order-approve').addEventListener('click',async()=>{
  if(!selectedOrder)return;
  if(!window.confirm('この指示を実際にゲーム世界で実行しますか？ 購入・時間進行等は世界状態を変更します。'))return;
  const token=selectedOrder;selectedOrder=null;id('order-approve').hidden=true;id('order-reject').hidden=true;
+ orderBusy=true;updateWorldControl();
  try{
   const r=await getJson('/api/orders/confirm',{method:'POST',
    headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:JSON.stringify({token})});
   orderState(r);
   await initialize(selected);
  }catch(e){orderState({error:e.message});}
+ finally{orderBusy=false;updateWorldControl();}
 });
 id('order-reject').addEventListener('click',async()=>{
  if(!selectedOrder)return;
  const token=selectedOrder;selectedOrder=null;id('order-approve').hidden=true;id('order-reject').hidden=true;
+ orderBusy=true;updateWorldControl();
  try{orderState(await getJson('/api/orders/reject',{method:'POST',
    headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:JSON.stringify({token})}));}
  catch(e){orderState({error:e.message});}
+ finally{orderBusy=false;updateWorldControl();}
 });
 async function initialize(preferredSpeaker='advisor'){
  try{
   let [d,o]=await Promise.all([getJson('/api/contacts'),getJson('/api/overview')]);
   contacts=d;gemini=!!d.gemini_enabled;
+  await refreshWorlds();
   id('world-status').textContent='ゲーム内 '+o.date+' / '+(gemini?'Gemini会話利用可':'会話機能は未接続');
   id('game-date').textContent=o.date;
   id('cash').textContent=(o.cash_cents/100).toLocaleString('en-US');
@@ -236,13 +289,13 @@ async function initialize(preferredSpeaker='advisor'){
 id('chat-form').addEventListener('submit',async event=>{
  event.preventDefault();if(busy||!gemini)return;
  let message=id('chat-message').value.trim();if(!message)return;
- let speaker=selected,name=selectedName;setBusy(true);
+ let speaker=selected,revision=worldRevision;setBusy(true);
  id('chat-message').value='';appendBubble('player',message);
  try{
   const answer=await getJson('/api/chat',{method:'POST',headers:{'Content-Type':'application/json','X-JP-Chat':'1'},
      body:JSON.stringify({speaker_id:speaker,message})});
-  if(selected===speaker)appendBubble('speaker',answer.reply);
- }catch(e){if(selected===speaker)appendBubble('speaker','通信失敗: '+e.message);id('chat-message').value=message;}
+  if(selected===speaker&&revision===worldRevision)appendBubble('speaker',answer.reply);
+ }catch(e){if(selected===speaker&&revision===worldRevision){appendBubble('speaker','通信失敗: '+e.message);id('chat-message').value=message;}}
  finally{setBusy(false);}
 });
 initialize();
