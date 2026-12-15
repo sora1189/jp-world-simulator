@@ -11,3 +11,6 @@ __pycache__/
 !.env.example
 dev-progress.log
 gemini_0703a_check.json
+
+# Local full-world SQLite snapshots (never commit)
+jp_backups/
