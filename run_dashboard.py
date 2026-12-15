@@ -1,8 +1,8 @@
-"""09-02 InGen local console: contacts, optional read-only Gemini chat.
+"""09-03 InGen local console: contacts, explicit orders, Nublar reference map.
 
 No cloud model is invoked until the user explicitly passes --gemini-model and
-sends a chat message. No world action/approval endpoint exists. Chat history
-can be recorded in the selected world when Gemini is explicitly enabled.
+sends a chat message. Separate orders require browser preview, explicit
+confirmation and authoritative CommandGateway approval. Chat remains read-only.
 """
 import argparse
 import json
@@ -16,6 +16,8 @@ from jp_core.ui_dashboard import overview,page_html as legacy_html
 from jp_core.ui_control_room import page_html as control_room_html
 from jp_core.ui_contacts import directory,recent_history,chat
 from jp_core.gemini import GeminiError
+from jp_core.ui_nublar_map import nublar_reference_map
+from jp_core.ui_executive_orders import draft,confirm,cancel
 
 
 def make_handler(gateway,parser=None,memory=None):
@@ -52,6 +54,8 @@ def make_handler(gateway,parser=None,memory=None):
                     self._send(200,'text/html; charset=utf-8',legacy_html().encode('utf-8'))
                 elif url.path=='/api/overview':
                     self._json(200,overview(gateway))
+                elif url.path=='/api/nublar-map':
+                    self._json(200,nublar_reference_map(gateway))
                 elif url.path=='/api/contacts':
                     data=directory(gateway)
                     data['gemini_enabled']=parser is not None
@@ -70,20 +74,21 @@ def make_handler(gateway,parser=None,memory=None):
             if not self._allowed_host():
                 self._json(403,{'error':'Loopback host required'})
                 return
-            if urlsplit(self.path).path!='/api/chat':
-                self._json(405,{'error':'This endpoint is read-only'})
+            path=urlsplit(self.path).path
+            if path not in ('/api/chat','/api/orders/propose',
+                            '/api/orders/confirm','/api/orders/reject'):
+                self._json(405,{'error':'No such action'})
                 return
-            if parser is None:
+            if path=='/api/chat' and parser is None:
                 self._json(503,{'error':'Geminiが未設定です。明示的に--gemini-modelで起動してください。'})
                 return
-            # Custom header and strict same-origin validation prevent form CSRF
-            # or browser cross-origin writes to the local dialogue memory.
+            # Explicit same-origin request, not an HTML form or 3rd-party site.
             host=self.headers.get('Host','')
             origin=self.headers.get('Origin')
             if (origin is not None and origin!='http://'+host or
                 self.headers.get('X-JP-Chat')!='1' or
                 self.headers.get('Content-Type','').split(';')[0].lower()!='application/json'):
-                self._json(403,{'error':'Same-origin JSON chat only'})
+                self._json(403,{'error':'Same-origin JSON request only'})
                 return
             try:
                 n=int(self.headers.get('Content-Length','0'))
@@ -93,18 +98,38 @@ def make_handler(gateway,parser=None,memory=None):
                 def no_duplicates(pairs):
                     obj={}
                     for key,value in pairs:
-                        if key in obj:raise ValueError('重複したJSONキーです。')
+                        if key in obj:
+                            raise ValueError('重複したJSONキーです。')
                         obj[key]=value
                     return obj
                 body=json.loads(raw.decode('utf-8'),object_pairs_hook=no_duplicates)
-                if type(body) is not dict or set(body)!={'speaker_id','message'}:
-                    raise ValueError('speaker_idとmessageが必要です。')
-                result=chat(gateway,parser,body['speaker_id'],body['message'],memory)
+                if type(body) is not dict:
+                    raise ValueError('JSONオブジェクトが必要です。')
+                if path=='/api/chat':
+                    if set(body)!={'speaker_id','message'}:
+                        raise ValueError('speaker_idとmessageが必要です。')
+                    result=chat(gateway,parser,body['speaker_id'],body['message'],memory)
+                elif path=='/api/orders/propose':
+                    if set(body)!={'instruction'}:
+                        raise ValueError('instructionだけを指定してください。')
+                    # Deliberately use offline deterministic parser for UI
+                    # commands; a chat response cannot become executable.
+                    result=draft(gateway,body['instruction'])
+                elif path=='/api/orders/confirm':
+                    if set(body)!={'token'}:
+                        raise ValueError('tokenだけを指定してください。')
+                    result=confirm(gateway,body['token'])
+                else:
+                    if set(body)!={'token'}:
+                        raise ValueError('tokenだけを指定してください。')
+                    result=cancel(gateway,body['token'])
                 self._json(200,result)
             except (ValueError,TypeError,KeyError,UnicodeError) as exc:
                 self._json(400,{'error':str(exc)})
             except GeminiError:
                 self._json(502,{'error':'Geminiとの通信に失敗しました。モデル・通信・利用枠を確認してください。'})
+            except (OSError,RuntimeError):
+                self._json(500,{'error':'ゲームの状態更新に失敗しました。世界データとログを確認してください。'})
 
         def do_PUT(self):
             self._json(405,{'error':'No world mutation API'})
@@ -154,7 +179,7 @@ def main():
     print('JP Control Room: http://127.0.0.1:'+str(args.port),flush=True)
     print('Gemini chat: '+('ENABLED (messages sent only on click)'
          if parser else 'DISABLED (UI preview)'),flush=True)
-    print('Read-only game actions; Ctrl+C to exit.',flush=True)
+    print('Game commands: proposal and explicit confirmation only; Ctrl+C to exit.',flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
