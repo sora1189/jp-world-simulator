@@ -16,6 +16,7 @@ from jp_core.scenario import create_scenario
 from jp_core.commands import CommandGateway
 from jp_core.ui_dashboard import overview,page_html as legacy_html
 from jp_core.ui_control_room import page_html as control_room_html
+from jp_core.ui_v02_reference import page_html as prototype_v02_html
 from jp_core.ui_contacts import directory,recent_history,chat
 from jp_core.gemini import GeminiError
 from jp_core.ui_nublar_map import nublar_reference_map
@@ -63,6 +64,8 @@ def make_handler(gateway,parser=None,memory=None,temporary_backup_demo=False):
             try:
                 if url.path=='/':
                     self._send(200,'text/html; charset=utf-8',control_room_html().encode('utf-8'))
+                elif url.path=='/ui-v02':
+                    self._send(200,'text/html; charset=utf-8',prototype_v02_html().encode('utf-8'))
                 elif url.path=='/legacy-dashboard':
                     self._send(200,'text/html; charset=utf-8',legacy_html().encode('utf-8'))
                 elif url.path=='/api/worlds':
