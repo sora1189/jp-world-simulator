@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 10-02 accepted; 10-03 non-destructive restore and branch (pending)
+Windows 10-02 acceptance: 1296/1296 PASS (80.203s; 1 permission-gated skip). Added guarded backup restore to *new independent DB file*, separate selected-world branch file (does not modify current DB or delete other worlds in the source), 10-minute preview/confirm tokens, original backup hash verification, full SQLite integrity/FK checks, no overwrite hardlink publication and safe local HTTP/UI. New tests: 45; expected all: 1341. No in-place restore, no active save overwrite, no cross-file UI selection, no live Gemini tests. Windows acceptance pending.
+
 ## 2026-12-15 — Phase 10-02 Windows test cleanup and UI assertion fixes (pending retest)
 First full Windows run: 1296 tests, 1 failed, 9 errors, 1 skipped (49.152s). Backup-read tests and HTTP suite teardown leaked sqlite3.Connection objects because a `with sqlite3.connect(...)` block commits/rolls back but does NOT close the connection. Windows then refused temporary database deletion (WinError 32). Replaced 11 inspection blocks with `contextlib.closing(...)`. Also updated the previous world-switch UI assertion to include the added backupBusy guard. No production backup/HTTP/UI logic changed. 1296-test Windows acceptance remains pending.
 
