@@ -210,7 +210,12 @@ class BrowserJourneyHttpTests(unittest.TestCase):
             with self.client.open(req,timeout=6) as response:
                 return response.status,response.read(),response.headers
         except error.HTTPError as response:
-            return response.code,response.read(),response.headers
+            # Explicitly close the urllib response on Python 3.14/Windows.
+            # Without this, a successful HTTP rejection may emit ResourceWarning.
+            try:
+                return response.code,response.read(),response.headers
+            finally:
+                response.close()
 
     def json(self,path,body=None,headers=None,method=None):
         status,raw,hdr=self.call(path,body,headers,method)

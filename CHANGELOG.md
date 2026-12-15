@@ -1,3 +1,6 @@
+## 2026-12-15 — UI v0.2 full 1538-case Windows acceptance and HTTPError cleanup
+After the Windows-specific foreign-Origin test change, test_phase11_browser_contract.py passed 36/36 in 1.143s, and verify_ui_v02.py passed full 1538 tests (1536 successful, 2 skips, 0 failures/errors, 42.606s). Explicitly close HTTPError objects in the test HTTP helper to avoid ResourceWarning on Python 3.14/Windows; that warning cleanup remains unverified on Windows. Backend security and production state unchanged. Manual browser UI is still pending; goals A–D still not complete, public release HOLD.
+
 ## 2026-12-15 — Isolate Windows WinError 10053 from wrong-Origin HTTP assertions (pending recheck)
 Windows Python 3.14 verify_ui_v02.py ran 1538 cases with 0 assertion failures, 1 transport error and 2 skips. The only error was a ConnectionAbortedError (WinError 10053) during the foreign-Origin POST rejection test, before the client could read HTTP 403. Updated that focused security test to send a zero-byte POST (avoids possible unread-body reset on Windows) and assert 403 JSON, no new backup, and continued server life. Backend origin policy remains unchanged; separate malformed-origin test with JSON body remains. Still requires Windows re-run; no claim of full acceptance and no main merge.
 
