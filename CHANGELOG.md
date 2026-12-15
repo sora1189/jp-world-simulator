@@ -1,3 +1,6 @@
+## 2026-12-15 — A–D goal scope pulled and full offline regression rerun on Windows
+After pulling commit 0aa5497, Windows full discover via old verify_phase10_02.py executed all 1504 tests: 1502 succeeded, 2 symlink-permission skips, 0 failures/errors, 44.692 seconds, PASS. Second disposable-world 30-iteration performance smoke passed; p95 (ms): overview 3.97, contacts 0.99, save catalog 1.01, Nublar reference map 3.19, internal diagnostics 9.35; single SQLite backup 8.97. This is NOT Chrome manual UI acceptance (23 items pending), nor completion of milestones B–D. No main merge.
+
 ## 2026-12-15 — Final project scope confirmed as milestones A–D
 User set A (manual browser QA), B (playable park opening and visitors/economy), C (power/fence/safety incidents and autonomous response), D (full operational UI and AI integration) as the project's completion target. E (Site B expanded gameplay, Jurassic World progression, competitors/governments, generalized world engine) excluded from current release scope, retained as future options. Added docs/goal_scope_ad.md and README pointer. Existing automated Phase 11 acceptance remains true but game is not complete; public release remains HOLD. No main merge or production mutation.
 

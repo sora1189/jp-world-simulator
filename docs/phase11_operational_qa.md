@@ -59,3 +59,19 @@ py -X utf8 -u qa_performance_smoke.py --iterations 30
 | 内部QA | 8.17 | 8.52 | 9.33 | 9.40 |
 
 30回測定。バックアップ1回8.54ms。測定スクリプト`status=ok`、`read_only_operations_changed_world=false`、`public_release_ready=false`。
+
+### 2026-12-15 JST：第2回Windows性能スモーク（工程A～Dへの切替後）
+
+`git pull --ff-only`で`0aa5497`まで取得した後、`qa_performance_smoke.py --iterations 30`で使い捨てSQLite世界を再計測。結果は`status=ok`、`backup_status=created`、`read_only_operations_changed_world=false`、`public_release_ready=false`。
+
+| 処理 | 最小(ms) | 中央値(ms) | p95(ms) | 最大(ms) |
+|---|---:|---:|---:|---:|
+| 概要 | 2.98 | 3.06 | 3.97 | 4.01 |
+| 人物連絡先 | 0.86 | 0.89 | 0.99 | 1.14 |
+| セーブ一覧 | 0.90 | 0.92 | 1.01 | 1.05 |
+| 参考区画図 | 2.53 | 2.59 | 3.19 | 3.39 |
+| 内部QA | 8.01 | 8.19 | 9.35 | 9.53 |
+
+全DBバックアップ1回：**8.97ms**。小規模な関数単位のスモークであり、ブラウザ描画、長時間負荷や大規模DBを保証しない。
+
+同時に旧名称`verify_phase10_02.py`の全件discoverで**1,504件実行・1,502件成功・2件スキップ・失敗0・エラー0・44.692秒・PASS**を再確認。工程A～Dの計画書追加は既存機能を壊していない。**工程Aの手動23項目は未実施のまま**。
