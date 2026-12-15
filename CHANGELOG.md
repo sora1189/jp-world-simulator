@@ -1,3 +1,6 @@
+## 2026-12-15 — 10-03 accepted; Phase 10-04 save journey integration pending
+10-03 Windows offline acceptance: 1341/1341 tests in 35.199s, 0 failures/errors, 2 symlink-permission skips. Added 33 new integration tests covering independent worlds, approved research/spending, full backup then separate historical restore, independent forks with scoped memory/events, post-branch time/cash isolation, token expiry and actual loopback HTTP endpoints. Total expected 1374; Windows execution and manual browser walkthrough pending. No new production mutation routes, no main merge.
+
 ## 2026-12-15 — Phase 10-02 accepted; 10-03 non-destructive restore and branch (pending)
 Windows 10-02 acceptance: 1296/1296 PASS (80.203s; 1 permission-gated skip). Added guarded backup restore to *new independent DB file*, separate selected-world branch file (does not modify current DB or delete other worlds in the source), 10-minute preview/confirm tokens, original backup hash verification, full SQLite integrity/FK checks, no overwrite hardlink publication and safe local HTTP/UI. New tests: 45; expected all: 1341. No in-place restore, no active save overwrite, no cross-file UI selection, no live Gemini tests. Windows acceptance pending.
 
