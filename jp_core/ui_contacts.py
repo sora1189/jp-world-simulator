@@ -41,11 +41,17 @@ def directory(g):
             'display_role':'現職の部門責任者' if person['entity_id'] in heads
                 else '在職中の職員（現職責任者ではない）',
             'is_department_head':person['entity_id'] in heads})
+    candidates=[{'speaker_id':p['entity_id'],'name':p['name']}
+        for p in sorted(es.values(),key=lambda x:x['entity_id'])
+        if p['entity_type']=='person' and p['entity_id']!='player'
+        and not _working(p) and p['state'].get('alive') is not False
+        and p['state'].get('employment') in ('unknown','unemployed',None)
+        and p['state'].get('organization_id') is None]
     return {'date':context['date'],'site_id':'nublar',
         'desk':{'speaker_id':'advisor',
             'name':'中央管制・経営補佐（仮想窓口）',
             'is_real_employee':False,'contactable':True},
-        'departments':departments,'people':people,
+        'departments':departments,'people':people,'candidates':candidates,
         'site_b':{'name':'イスラ・ソルナ／サイトB',
             'mode':'remote_reports_only','map_available':False,
             'contactable':False,'reason':'通信先と実行経路は次工程で検証'},
