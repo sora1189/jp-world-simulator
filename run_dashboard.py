@@ -23,6 +23,7 @@ from jp_core.ui_executive_orders import draft,confirm,cancel
 from jp_core.ui_saves import catalog,choose
 from jp_core.ui_backups import backup_catalog,create_backup
 from jp_core.ui_restore import SaveTransfers
+from jp_core.release_diagnostics import inspect_release_world
 
 
 def make_handler(gateway,parser=None,memory=None,temporary_backup_demo=False):
@@ -72,6 +73,8 @@ def make_handler(gateway,parser=None,memory=None,temporary_backup_demo=False):
                         b['reason']='一時ファイル版デモ。終了時にバックアップごと自動削除します。'
                         b['temporary_demo']=True
                     self._json(200,b)
+                elif url.path=='/api/qa/diagnostics':
+                    self._json(200,inspect_release_world(current()))
                 elif url.path=='/api/overview':
                     self._json(200,overview(current()))
                 elif url.path=='/api/nublar-map':
