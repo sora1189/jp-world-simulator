@@ -149,7 +149,10 @@ class CommandGateway:
                 preview['opening_review']=review
                 if action=='park_open' and not review['can_authorize']:
                     return {'status':'blocked','action':action,'preview':preview,
-                            'message':'開園条件が未達成、または既に承認済みです。'}
+                            'message':'この世界線では既に開園しています。'}
+                if action=='park_open' and review['missing_requirements']:
+                    preview['override_warning']='安全・設備の不備があります。経営者承認で強行開園できます。'
+                    preview['override_required']=True
                 if action=='park_close' and not review['can_close']:
                     return {'status':'blocked','action':action,'preview':preview,
                             'message':'休園対象の開園許可がありません。'}
