@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 10-01 save catalog and in-session world selection (pending Windows acceptance)
+Added read-only list of worlds from the already opened SQLite file; current world selector in the Nublar console; locally scoped /api/worlds and guarded /api/worlds/select endpoints. Switch creates a new gateway and discards pending approval tokens. No browser-supplied paths, new saves, restores, deletions or clones. 33 new offline tests, 1259 expected full regression. Phase 09-04 accepted 1226/1226 Windows. No 10-01 acceptance claimed yet.
+
 ## 2026-12-15 — Phase 09 full automated acceptance
 09-04 passed on notebook Windows: 1,226/1,226 tests, 60.429s, 0 failures or errors. This closes Phase 09 automated acceptance, including local HTTP and persistence regression. Manual browser walkthrough and live Gemini are still outstanding, not claimed. Next Phase 10: selected SQLite worlds, save management and backups.
 
