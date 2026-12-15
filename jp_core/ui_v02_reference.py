@@ -339,9 +339,13 @@ V('v-chat-form').addEventListener('submit',async e=>{e.preventDefault();
 function yenlessMoney(cents){
  return Number.isFinite(cents)?'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'未確認';
 }
+function japaneseDate(value){
+ const match=String(value||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ return match?Number(match[1])+'年'+Number(match[2])+'月'+Number(match[3])+'日':String(value||'日付未確認');
+}
 function summarizeDaily(result,before,after){
  const r=result.result||{}, days=Number.isInteger(r.advanced_days)?r.advanced_days:0;
- const date=after?.date||result.date||r.current_date||'日付未確認';
+ const date=japaneseDate(after?.date||result.date||r.current_date);
  const lines=[days>0?'経営補佐より、'+date+'の業務報告です。'+days+'日分の時間が経過しました。':
   '経営補佐より、'+date+'の報告です。今回は時間進行を完了できませんでした。'];
  if(before&&after&&Number.isFinite(before.cash_cents)&&Number.isFinite(after.cash_cents)){
@@ -442,7 +446,11 @@ for(const item of [['v-day-one','1日進めて'],['v-day-week','1週間進めて
  V(item[0]).addEventListener('click',()=>{V('v-order-input').value=item[1];
   V('v-order-form').requestSubmit()})
 }
-function recordAction(title,text){localActions.push({title,text,date:overviewData?overviewData.date:'--'});changeTab('story')}
+function recordAction(title,text){
+ localActions.push({title,text,date:overviewData?overviewData.date:'--'});
+ changeTab('story');
+ V('v-feed').scrollTop=V('v-feed').scrollHeight;
+}
 V('v-order-approve').addEventListener('click',async()=>{
  if(!currentToken||working)return;
  if(!window.confirm('この指示を実行して世界データを変更しますか？'))return;
