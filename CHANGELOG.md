@@ -1,3 +1,6 @@
+## 2026-12-15 — 11-01 accepted via full discovery; 11-02 browser QA implementation pending
+Windows full discover run via verify_phase10_03.py executed all 1401 tests (37.938s, 0 failures/errors, 2 skips), including 27 new Phase 11-01 diagnostics tests. The runner label was older but all tests were included; accepted 11-01 offline automation only. Added accessible focus, native button toggle state, Enter/Space SVG keyboard input, stale async view protection and correct new-file restore guidance. Added 36 browser markup/localhost HTTP contract tests, total 1437 expected. Created a separate 23-step real Chrome/Edge manual QA checklist (not yet verified). Not public release-ready; no main merge.
+
 ## 2026-12-15 — Phase 11-01 internal release readiness diagnostics (pending Windows)
 Added read-only world diagnostic projection covering 11 SQLite/world/UI invariants and seven explicit release gates. Exposed localhost GET /api/qa/diagnostics and a manual "現在の世界を診断" control in the Nublar console. It never grants public release: manual UI, live Gemini, full opening, visitor economy, incident chain, Sorna remote functions and geo-authentic paddocks remain outstanding or unimplemented. Added 27 offline integration tests, total expected 1401. Phase 10-04 accepted at 1374 tests, two skips; main remains unchanged.
 
