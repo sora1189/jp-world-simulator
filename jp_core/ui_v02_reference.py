@@ -233,9 +233,9 @@ function renderView(){
     '現在の状態：'+openingData.status+'。'+
     openingData.checks.map(c=>(names[c.id]||c.id)+'：'+
       (c.ready?'確認条件を満たす':'未達成')).join('／')+
-    '。実際のフェンス安全・電力実測は未認証です。','B-01 / 経営上の許可');
+    '。未達条件は警告であり、経営者の明示承認で開園可能。実際のフェンス安全・電力実測は未認証です。','B-01 / 経営上の許可');
    if(openingData.can_authorize){
-    const b=E('button','開園許可の候補を作成する');
+    const b=E('button',openingData.missing_requirements.length?'警告を承知で強行開園を申請する':'開園許可の候補を作成する');
     b.type='button';b.addEventListener('click',()=>{V('v-order-input').value='ヌブラル島を開園して';
       V('v-order-form').requestSubmit()});feed.append(b);
    }else if(openingData.can_close){
