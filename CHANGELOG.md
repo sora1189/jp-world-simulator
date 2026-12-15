@@ -1,3 +1,6 @@
+## 2026-12-15 — Optional reference-layout UI v0.2 preview (not yet Windows accepted)
+Adapted user-supplied standalone HTML prototype as a layout reference: Nublar map on left, world/management tabs in center, real-contact chat on right, top live metrics and bottom navigation, with optional world/save drawer. New independent /ui-v02 endpoint leaves / unchanged. All data comes from existing authoritative local APIs; no fictitious $3000 per day, fake dinosaurs, fictional hires, auto-actions or Gemini unless explicitly configured. 16 candidate paddock points are opt-in and explicitly non-operational. Added 26 tests, total expected 1530; Windows acceptance and visual review pending. Only feature/autonomous-world; public release remains HOLD.
+
 ## 2026-12-15 — A–D goal scope pulled and full offline regression rerun on Windows
 After pulling commit 0aa5497, Windows full discover via old verify_phase10_02.py executed all 1504 tests: 1502 succeeded, 2 symlink-permission skips, 0 failures/errors, 44.692 seconds, PASS. Second disposable-world 30-iteration performance smoke passed; p95 (ms): overview 3.97, contacts 0.99, save catalog 1.01, Nublar reference map 3.19, internal diagnostics 9.35; single SQLite backup 8.97. This is NOT Chrome manual UI acceptance (23 items pending), nor completion of milestones B–D. No main merge.
 
