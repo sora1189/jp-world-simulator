@@ -438,6 +438,19 @@ def main():
                     else:
                         print('取消。')
                     continue
+                if text.startswith('/paddock-force-release '):
+                    parts=text.split(maxsplit=3)
+                    if len(parts)!=4:
+                        print('使い方: /paddock-force-release 個体ID 区画ID 強行理由')
+                    else:
+                        print('重大警告: 柵・電力・給餌・職員・定員が不足していても移動します。')
+                        print('脱走や事故はこの命令だけでは確定しません。')
+                        if input('危険を承知で強行しますか？ (override/強行)> ').strip().lower() in ('override','強行'):
+                            print(json.dumps(paddocks.force_release(parts[1],parts[2],parts[3]),
+                                             ensure_ascii=False,indent=2))
+                        else:
+                            print('取消。')
+                    continue
                 if text.startswith(('/paddock-transfer ','/paddock-return ')):
                     parts=text.split(maxsplit=4)
                     if len(parts)!=5:
