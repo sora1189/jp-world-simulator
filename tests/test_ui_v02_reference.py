@@ -129,6 +129,53 @@ class ReferenceUiDocumentTests(unittest.TestCase):
         self.assertNotEqual(original_html(),self.html)
 
 
+
+class ReferenceUiNarrationContractTests(unittest.TestCase):
+    """UI prose is display-only; backend values remain authoritative."""
+    @classmethod
+    def setUpClass(cls):
+        cls.html=reference_html()
+
+    def test_execution_result_is_in_natural_language(self):
+        self.assertIn("function narrateOrder(data,before,after)",self.html)
+        self.assertIn("経営補佐より、",self.html)
+        self.assertIn("日分の時間が経過しました",self.html)
+
+    def test_result_is_not_directly_dumped_in_story(self):
+        self.assertNotIn("recordAction('承認して実行',JSON.stringify(response))",self.html)
+        self.assertIn("recordAction(response.action==='advance'?'経営補佐 — 日次報告'",self.html)
+
+    def test_story_is_built_after_authoritative_refresh(self):
+        self.assertIn("const token=currentToken,before=overviewData",self.html)
+        self.assertIn("await refreshAll();",self.html)
+        self.assertIn("narrateOrder(response,before,overviewData)",self.html)
+
+    def test_current_report_is_visible_in_story_feed(self):
+        self.assertIn("changeTab('story');",self.html)
+        self.assertIn("V('v-feed').scrollTop=V('v-feed').scrollHeight;",self.html)
+
+    def test_report_mentions_financial_change_without_fake_costs(self):
+        self.assertIn("const delta=after.cash_cents-before.cash_cents",self.html)
+        self.assertIn("直前から",self.html)
+        self.assertNotIn("day*3000",self.html)
+
+    def test_stopped_advance_is_reported_without_claiming_completion(self):
+        self.assertIn("insufficient_resources:",self.html)
+        self.assertIn("insufficient_funds:",self.html)
+        self.assertIn("project_completed:",self.html)
+        self.assertIn("処理できたのは",self.html)
+
+    def test_japanese_game_date_used_in_narrative(self):
+        self.assertIn("function japaneseDate(value)",self.html)
+        self.assertIn("japaneseDate(after?.date||result.date||r.current_date)",self.html)
+
+    def test_raw_json_is_optional_collapsed_diagnostic(self):
+        self.assertIn('id="v-order-raw" hidden',self.html)
+        self.assertIn("details.open=false;",self.html)
+        self.assertIn("V('v-order-json').textContent=JSON.stringify(data,null,2)",self.html)
+        self.assertNotIn("V('v-order-text').textContent=JSON.stringify(data,null,2)",self.html)
+
+
 class ReferenceUiHttpTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

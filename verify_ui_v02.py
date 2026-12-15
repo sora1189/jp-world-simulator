@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 
-EXPECTED_MINIMUM=1530
+EXPECTED_MINIMUM=1538
 
 
 def main():
