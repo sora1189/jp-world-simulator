@@ -22,7 +22,7 @@ RELEASE_GATES = (
     ('real_save_migration','not_verified',
      '実セーブのコピーを使う移行と復元の手動確認待ち'),
     ('park_opening','not_implemented',
-     '正式な開園承認・来園者・観光収益のプレイ機能は未完成'),
+     'B-01の開園許可管理は実装済み。来園者・観光収益と公開用の安全確認は未完成'),
     ('safety_incident_chain','not_implemented',
      '実用的な電力・フェンス安全・事故連鎖の統合シミュレーションは未完成'),
     ('isla_sorna_remote','not_implemented',
@@ -78,10 +78,10 @@ def inspect_release_world(gateway):
           and sum(1 for w in saves['worlds'] if w['selected'])==1,
           '保存済み世界の選択状態')
     check('no_unverified_opening',
-          overview_data['opening_authorized'] is False and
-          all(site['opening_authorized'] is False
+          overview_data['visitor_admission_enabled'] is False and
+          all(site['visitor_admission_enabled'] is False
               for site in overview_data['sites']),
-          '未完成のパークを開園済みと誤表示しない')
+          'B-01の管理上の開園許可を来園者の営業開始・安全認証と混同しない')
     check('nublar_reference_only',
           map_data['site_id']=='nublar'
           and map_data['gps_coordinates'] is False

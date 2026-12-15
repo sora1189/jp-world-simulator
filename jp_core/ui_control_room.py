@@ -123,7 +123,7 @@ svg [role="button"]:focus-visible{outline:3px solid #f0d38a;outline-offset:3px}
 <div class="panel"><small>ゲーム内日付</small><strong id="game-date">--</strong></div>
 <div class="panel"><small>InGen資金（USD）</small><strong id="cash">--</strong></div>
 <div class="panel"><small>在職職員数（企業設定）</small><strong id="staff-count">--</strong></div>
-<div class="panel"><small>パーク営業状況</small><strong class="warn">開園未承認</strong></div>
+<div class="panel"><small>パーク営業状況</small><strong class="warn" id="park-opening-status">開園未承認</strong></div>
 <div class="divider"></div><h3>NUBLAR / 概況</h3>
 <p id="nublar-status" class="muted">施設情報を取得中</p>
 <div class="divider"></div><h3>SITE B / ISLA SORNA</h3>
@@ -442,6 +442,8 @@ async function initialize(preferredSpeaker='advisor'){
   id('game-date').textContent=o.date;
   id('cash').textContent=(o.cash_cents/100).toLocaleString('en-US');
   id('staff-count').textContent=o.staff_count;
+  id('park-opening-status').textContent=o.opening_authorized?
+    'B-01：経営上の開園許可あり／来園者未受入':'開園未承認';
   let n=o.sites.find(s=>s.id==='nublar');
   id('nublar-status').textContent=n?n.facilities.length+'施設を登録 / '+n.dinosaurs.length+'既知個体 / '+n.status:'データなし';
   id('chat-mode').textContent=gemini?'Geminiとの読み取り専用会話が有効です。質問は外部AIへ送信されます。':'チャットを利用するには --gemini-model とローカル環境変数 GEMINI_API_KEY を設定して起動してください。';
