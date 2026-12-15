@@ -1,8 +1,8 @@
-"""09-03 InGen local console: contacts, explicit orders, Nublar reference map.
+"""Phase 10-01 InGen console: approved orders, Nublar map, session save selection.
 
 No cloud model is invoked until the user explicitly passes --gemini-model and
 sends a chat message. Separate orders require browser preview, explicit
-confirmation and authoritative CommandGateway approval. Chat remains read-only.
+confirmation and authoritative CommandGateway approval. Chat remains read-only.\nSwitching between already opened SQLite worlds is session-only.
 """
 import argparse
 import json
@@ -18,9 +18,16 @@ from jp_core.ui_contacts import directory,recent_history,chat
 from jp_core.gemini import GeminiError
 from jp_core.ui_nublar_map import nublar_reference_map
 from jp_core.ui_executive_orders import draft,confirm,cancel
+from jp_core.ui_saves import catalog,choose
 
 
 def make_handler(gateway,parser=None,memory=None):
+    # The HTTPServer handles requests sequentially; a switch is session-wide.
+    # Each selection makes a fresh CommandGateway so old approval tokens expire.
+    session={'gateway':gateway}
+    def current():
+        return session['gateway']
+
     class Handler(BaseHTTPRequestHandler):
         def _allowed_host(self):
             host=self.headers.get('Host','')
@@ -52,19 +59,21 @@ def make_handler(gateway,parser=None,memory=None):
                     self._send(200,'text/html; charset=utf-8',control_room_html().encode('utf-8'))
                 elif url.path=='/legacy-dashboard':
                     self._send(200,'text/html; charset=utf-8',legacy_html().encode('utf-8'))
+                elif url.path=='/api/worlds':
+                    self._json(200,catalog(current()))
                 elif url.path=='/api/overview':
-                    self._json(200,overview(gateway))
+                    self._json(200,overview(current()))
                 elif url.path=='/api/nublar-map':
-                    self._json(200,nublar_reference_map(gateway))
+                    self._json(200,nublar_reference_map(current()))
                 elif url.path=='/api/contacts':
-                    data=directory(gateway)
+                    data=directory(current())
                     data['gemini_enabled']=parser is not None
                     self._json(200,data)
                 elif url.path=='/api/history':
                     qs=parse_qs(url.query)
                     if set(qs)!={'speaker_id'} or len(qs['speaker_id'])!=1:
                         raise ValueError('speaker_idを指定してください。')
-                    self._json(200,recent_history(gateway,qs['speaker_id'][0]))
+                    self._json(200,recent_history(current(),qs['speaker_id'][0]))
                 else:
                     self._json(404,{'error':'Not found'})
             except (ValueError,KeyError,TypeError) as exc:
@@ -76,7 +85,8 @@ def make_handler(gateway,parser=None,memory=None):
                 return
             path=urlsplit(self.path).path
             if path not in ('/api/chat','/api/orders/propose',
-                            '/api/orders/confirm','/api/orders/reject'):
+                            '/api/orders/confirm','/api/orders/reject',
+                            '/api/worlds/select'):
                 self._json(405,{'error':'No such action'})
                 return
             if path=='/api/chat' and parser is None:
@@ -108,21 +118,28 @@ def make_handler(gateway,parser=None,memory=None):
                 if path=='/api/chat':
                     if set(body)!={'speaker_id','message'}:
                         raise ValueError('speaker_idとmessageが必要です。')
-                    result=chat(gateway,parser,body['speaker_id'],body['message'],memory)
+                    result=chat(current(),parser,body['speaker_id'],body['message'],memory)
                 elif path=='/api/orders/propose':
                     if set(body)!={'instruction'}:
                         raise ValueError('instructionだけを指定してください。')
                     # Deliberately use offline deterministic parser for UI
                     # commands; a chat response cannot become executable.
-                    result=draft(gateway,body['instruction'])
+                    result=draft(current(),body['instruction'])
                 elif path=='/api/orders/confirm':
                     if set(body)!={'token'}:
                         raise ValueError('tokenだけを指定してください。')
-                    result=confirm(gateway,body['token'])
+                    result=confirm(current(),body['token'])
+                elif path=='/api/worlds/select':
+                    if set(body)!={'world_id'}:
+                        raise ValueError('world_idだけを指定してください。')
+                    selected=choose(current(),body['world_id'])
+                    session['gateway']=selected
+                    result={'status':'selected','world_id':selected.m.world_id,
+                            'session_only':True,'expired_previous_approvals':True}
                 else:
                     if set(body)!={'token'}:
                         raise ValueError('tokenだけを指定してください。')
-                    result=cancel(gateway,body['token'])
+                    result=cancel(current(),body['token'])
                 self._json(200,result)
             except (ValueError,TypeError,KeyError,UnicodeError) as exc:
                 self._json(400,{'error':str(exc)})
