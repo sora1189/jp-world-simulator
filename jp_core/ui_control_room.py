@@ -37,6 +37,8 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
  border:1px solid #609873;border-radius:7px;cursor:pointer;width:100%;font:inherit}
 .backup-btn:disabled{opacity:.5;cursor:default}
 .backup-files{padding-left:18px;font-size:.74rem;line-height:1.5;overflow-wrap:anywhere}
+.transfer-result{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #47674c;
+ border-radius:7px;padding:10px;margin-top:9px;background:#172b25;font-size:.76rem}
 .warn{color:#f0c68b}
 .tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tab{background:#273e34;color:#d2e8d8;border:1px solid #57715e;border-radius:6px;padding:7px 13px;cursor:pointer}
 .tab:hover{background:#355845}[hidden]{display:none!important}
@@ -97,7 +99,17 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 <button type="button" id="backup-create" class="backup-btn" disabled>バックアップを作成</button>
 <p class="note" id="backup-status">保存先の設定を確認中…</p>
 <ul id="backup-list" class="backup-files"></ul>
-<p class="note">指定したDBと同じフォルダーの jp_backups 内に、DB別の保存先を作ります。既存のファイルは上書きしません。復元・削除機能はまだありません。</p>
+<p class="note">指定したDBと同じフォルダーの jp_backups 内に、DB別の保存先を作ります。既存のファイルは上書きしません。</p>
+</div>
+<div class="panel"><small>復元・世界線の分岐（元のセーブは保護）</small>
+<label for="restore-picker" class="note">復元する既存バックアップ</label>
+<select id="restore-picker" class="world-select" disabled><option>バックアップなし</option></select>
+<button type="button" id="restore-preview" class="backup-btn" disabled>復元候補を検査</button>
+<button type="button" id="branch-preview" class="backup-btn" disabled>現在の世界線を別ファイルに複製</button>
+<p class="note">復元・複製は必ず新しい独立したDBファイルを作ります。現在使用中のセーブと元バックアップは上書きしません。生成したDBへ移る場合はサーバーを別途起動してください。</p>
+<div class="transfer-result" id="transfer-result" aria-live="polite">操作を選択してください。</div>
+<button type="button" id="transfer-confirm" class="backup-btn" hidden>確認して新しいファイルを作成</button>
+<button type="button" id="transfer-reject" class="backup-btn" hidden>候補を破棄</button>
 </div>
 <h2>OPERATIONS STATUS</h2>
 <div class="panel"><small>ゲーム内日付</small><strong id="game-date">--</strong></div>
@@ -116,10 +128,17 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 'use strict';
 let selected='advisor',selectedName='中央管制・経営補佐',gemini=false,contacts=null,busy=false;
 let worldRevision=0,currentWorldId=null,worldCount=1,worldSwitching=false,orderBusy=false;
-let backupBusy=false,backupEnabled=false;
+let backupBusy=false,backupEnabled=false,restoreCount=0,transferPending=null;
+function updateTransferControl(){
+ const safe=!backupBusy&&!busy&&!orderBusy&&!worldSwitching;
+ id('restore-picker').disabled=!backupEnabled||restoreCount===0||!safe;
+ id('restore-preview').disabled=!backupEnabled||restoreCount===0||!safe;
+ id('branch-preview').disabled=!backupEnabled||!safe;
+}
 function updateBackupControl(){
  const b=document.getElementById('backup-create');
  if(b)b.disabled=!backupEnabled||backupBusy||busy||orderBusy||worldSwitching;
+ updateTransferControl();
 }
 function updateWorldControl(){const picker=document.getElementById('world-select');
  if(picker)picker.disabled=busy||worldSwitching||orderBusy||backupBusy||worldCount<2;
@@ -169,16 +188,79 @@ async function refreshBackups(){
   backupEnabled=!!d.enabled;
   id('backup-status').textContent=d.reason+(d.enabled?' / '+d.backups.length+'件を表示':'');
   list.replaceChildren();
-  for(const item of d.backups)list.append(el('li',
-   item.filename+' ('+Math.round(item.bytes/1024)+' KiB)'));
+  const picker=id('restore-picker'),previous=picker.value;
+  picker.replaceChildren();
+  restoreCount=d.backups.length;
+  for(const item of d.backups){
+   list.append(el('li',item.filename+' ('+Math.round(item.bytes/1024)+' KiB)'));
+   const option=el('option',item.filename);
+   option.value=item.filename;picker.append(option);
+  }
+  if(d.backups.some(x=>x.filename===previous))picker.value=previous;
+  if(!d.backups.length)picker.append(el('option','復元用バックアップがありません'));
   if(d.truncated)list.append(el('li','直近100件を表示しています。'));
  }catch(e){
   backupEnabled=false;
+  restoreCount=0;
   id('backup-status').textContent='一覧の取得失敗: '+e.message;
   list.replaceChildren();
  }
  updateBackupControl();
 }
+function clearTransfer(message){
+ transferPending=null;
+ id('transfer-confirm').hidden=true;
+ id('transfer-reject').hidden=true;
+ if(message)id('transfer-result').textContent=message;
+}
+async function beginTransfer(kind){
+ if(backupBusy||busy||orderBusy||worldSwitching||!backupEnabled)return;
+ const file=id('restore-picker').value;
+ if(kind==='restore'&&restoreCount===0)return;
+ clearTransfer('復元・複製対象を検査しています…');
+ backupBusy=true;updateWorldControl();
+ try{
+  const path=kind==='restore'?'/api/saves/restore/preview':'/api/saves/clone/preview';
+  const body=kind==='restore'?{filename:file}:{};
+  const v=await getJson(path,{method:'POST',
+   headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:JSON.stringify(body)});
+  transferPending=v.token;
+  id('transfer-result').textContent=
+   (kind==='restore'?'バックアップからの復元':'現在の世界線の複製')+'：\n'+
+   v.worlds.map(w=>w.name+' / '+w.date+' / '+w.world_id).join('\n')+
+   '\n\n元セーブは変更せず、新しい独立DBファイルに保存します。';
+  id('transfer-confirm').hidden=false;id('transfer-reject').hidden=false;
+ }catch(e){clearTransfer('候補検証に失敗: '+e.message);}
+ finally{backupBusy=false;updateWorldControl();}
+}
+id('restore-preview').addEventListener('click',()=>beginTransfer('restore'));
+id('branch-preview').addEventListener('click',()=>beginTransfer('clone'));
+id('transfer-confirm').addEventListener('click',async()=>{
+ if(!transferPending||backupBusy||worldSwitching||orderBusy||busy)return;
+ if(!window.confirm('新しい独立DBを作成します。元のセーブは上書きしません。続けますか？'))return;
+ const token=transferPending;clearTransfer('新しいDBの作成と整合性検査中…');
+ backupBusy=true;updateWorldControl();
+ try{
+  const result=await getJson('/api/saves/transfer/confirm',{method:'POST',
+   headers:{'Content-Type':'application/json','X-JP-Chat':'1'},
+   body:JSON.stringify({token})});
+  id('transfer-result').textContent='新しいDBの作成成功（元セーブは変更なし）：\n'+
+   result.relative_path+'\n対象の世界ID：\n'+
+   result.worlds.map(w=>w.world_id).join('\n')+
+   '\nサーバーの再起動時に --db と --world-id でこのファイルを選択してください。';
+ }catch(e){clearTransfer('実行に失敗: '+e.message);}
+ finally{backupBusy=false;updateWorldControl();}
+});
+id('transfer-reject').addEventListener('click',async()=>{
+ if(!transferPending||backupBusy)return;
+ const token=transferPending;clearTransfer('候補を破棄しました。');
+ backupBusy=true;updateWorldControl();
+ try{await getJson('/api/saves/transfer/reject',{method:'POST',
+   headers:{'Content-Type':'application/json','X-JP-Chat':'1'},
+   body:JSON.stringify({token})});}
+ catch(e){id('transfer-result').textContent='候補の破棄に失敗: '+e.message;}
+ finally{backupBusy=false;updateWorldControl();}
+});
 id('backup-create').addEventListener('click',async()=>{
  if(backupBusy||!backupEnabled||busy||orderBusy||worldSwitching)return;
  if(!window.confirm('現在開いているSQLiteセーブ全体（すべての世界線）を新しいファイルにバックアップしますか？'))return;
@@ -218,6 +300,7 @@ id('world-select').addEventListener('change',async()=>{
     body:JSON.stringify({world_id:next})});
   worldRevision++;
   selectedOrder=null;
+  clearTransfer('世界の切替により復元・複製の確認候補は失効しました。');
   id('order-approve').hidden=true;id('order-reject').hidden=true;
   orderState({status:'discarded',message:'世界の切替により承認候補を失効させました。'});
   id('order-input').value='';
