@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 09 full automated acceptance
+09-04 passed on notebook Windows: 1,226/1,226 tests, 60.429s, 0 failures or errors. This closes Phase 09 automated acceptance, including local HTTP and persistence regression. Manual browser walkthrough and live Gemini are still outstanding, not claimed. Next Phase 10: selected SQLite worlds, save management and backups.
+
 ## 2026-12-15 — Phase 09-03 accepted; Phase 09-04 integration suite pending
 09-03 Windows acceptance: 1195/1195 PASS (29.430s). Demo HTTP GET /, /api/contacts, /api/overview, /api/history returned 200; favicon 404 noncritical. Added 31 new offline integration tests (real loopback subprocess, command preview/rejection/approval, security headers, persistence, cross-world isolation, role-scoped contact updates, an actual first research day). UI refreshes status and roster after accepted commands. Expected full 09-04: 1226; Windows verification not yet received. No Gemini live API test, no completed park opening claims.
 
