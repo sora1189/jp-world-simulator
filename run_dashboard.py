@@ -1,4 +1,4 @@
-"""Phase 10-02 InGen console: approved orders, world switch and safe backups.
+"""Phase 10-03 InGen console: approved orders, safe backups and isolated restores.
 
 No cloud model is invoked until the user explicitly passes --gemini-model and
 sends a chat message. Separate orders require browser preview, explicit
@@ -22,12 +22,14 @@ from jp_core.ui_nublar_map import nublar_reference_map
 from jp_core.ui_executive_orders import draft,confirm,cancel
 from jp_core.ui_saves import catalog,choose
 from jp_core.ui_backups import backup_catalog,create_backup
+from jp_core.ui_restore import SaveTransfers
 
 
 def make_handler(gateway,parser=None,memory=None,temporary_backup_demo=False):
     # The HTTPServer handles requests sequentially; a switch is session-wide.
     # Each selection makes a fresh CommandGateway so old approval tokens expire.
     session={'gateway':gateway}
+    transfers=SaveTransfers()
     def current():
         return session['gateway']
 
@@ -95,7 +97,9 @@ def make_handler(gateway,parser=None,memory=None,temporary_backup_demo=False):
             path=urlsplit(self.path).path
             if path not in ('/api/chat','/api/orders/propose',
                             '/api/orders/confirm','/api/orders/reject',
-                            '/api/worlds/select','/api/backups/create'):
+                            '/api/worlds/select','/api/backups/create',
+                            '/api/saves/restore/preview','/api/saves/clone/preview',
+                            '/api/saves/transfer/confirm','/api/saves/transfer/reject'):
                 self._json(405,{'error':'No such action'})
                 return
             if path=='/api/chat' and parser is None:
@@ -143,6 +147,7 @@ def make_handler(gateway,parser=None,memory=None,temporary_backup_demo=False):
                         raise ValueError('world_idだけを指定してください。')
                     selected=choose(current(),body['world_id'])
                     session['gateway']=selected
+                    transfers.pending.clear()
                     result={'status':'selected','world_id':selected.m.world_id,
                             'session_only':True,'expired_previous_approvals':True}
                 elif path=='/api/backups/create':
@@ -152,6 +157,22 @@ def make_handler(gateway,parser=None,memory=None,temporary_backup_demo=False):
                     result=create_backup(current())
                     if temporary_backup_demo:
                         result['temporary_demo']=True
+                elif path=='/api/saves/restore/preview':
+                    if set(body)!={'filename'}:
+                        raise ValueError('filenameだけを指定してください。')
+                    result=transfers.preview_restore(current(),body['filename'])
+                elif path=='/api/saves/clone/preview':
+                    if body:
+                        raise ValueError('世界線複製のプレビューに引数は不要です。')
+                    result=transfers.preview_clone(current())
+                elif path=='/api/saves/transfer/confirm':
+                    if set(body)!={'token'}:
+                        raise ValueError('tokenだけを指定してください。')
+                    result=transfers.confirm(current(),body['token'])
+                elif path=='/api/saves/transfer/reject':
+                    if set(body)!={'token'}:
+                        raise ValueError('tokenだけを指定してください。')
+                    result=transfers.reject(body['token'])
                 else:
                     if set(body)!={'token'}:
                         raise ValueError('tokenだけを指定してください。')
