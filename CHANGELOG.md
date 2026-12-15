@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 11-04 explicit release HOLD, scope inventory, acceptance tests (pending)
+Phase 11-03 Windows full discovery passed 1484 tests, 2 skips, 0 failures/errors, 43.013 seconds. Disposable DB performance was measured and recorded. Added release assessment separating internal SQLite health from product/public readiness; public_release_decision always HOLD and network/publication not authorized. Added qa_release_decision.py (temporary SQLite only), 20 tests (expected full 1504), and a release-blocker/scope/handoff document. Manual browser 23 items, real-save migration, multi-hour load, Gemini live and unfinished park operations remain unverified/unfinished. No merge to main.
+
 ## 2026-12-15 — Phase 11-03 Windows accepted and disposable-world latency measured
 After pulling c46660a, old verify_phase10_02.py runner discovered ALL 1484 tests including 47 new 11-03 cases: 0 failures/errors, 2 permission-dependent skips, 43.013 s, PASS. Dedicated 11-03 script was not separately executed. Windows performance smoke with 30 iterations: p95 overview 4.28ms, contacts 1.27ms, catalog 1.16ms, reference map 3.56ms, internal diagnostics 9.33ms, one full backup 8.54ms. Does not measure multi-hour endurance, large saves, UI rendering or Gemini. Manual browser checklist 23/23 still pending; main remains unchanged.
 
