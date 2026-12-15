@@ -21,6 +21,19 @@ py -X utf8 -u run_dashboard.py --demo --port 8766
 
 Chrome/Edgeで **http://127.0.0.1:8766/ui-v02** を開き、従来画面`/`と比較する。詳しくは[UI v0.2の参考デザイン反映](docs/ui_reference_v02.md)を参照。
 
+## 工程B-01：ヌブラル島開園管理（2026-12-15、Windows受入れ待ち）
+
+**施設・土地利用権・計画電力・有効な囲い点検**の審査に基づく、プレイヤー承認付きの開園・休園許可管理を追加。初期世界は未整備のため開園できない。許可はゲーム内の経営上の決定であり、物理的な安全認証や来園者受入れではない。API `GET /api/park/opening`、新UIの「イベント」タブで審査状況を確認。**38件の追加テスト／全1,576件のWindows受入れ待ち**。
+
+```cmd
+git pull --ff-only
+py -X utf8 -m unittest discover -s tests -p test_park_opening.py -v
+py -X utf8 -u verify_b01.py
+py -X utf8 -u run_dashboard.py --demo --port 8768
+```
+
+ブラウザで`http://127.0.0.1:8768/ui-v02`→イベント。詳細：[B-01開園許可管理](docs/phaseB01_opening.md)。
+
 ## 開発状況
 
 | 項目 | 現在地 |
@@ -95,7 +108,7 @@ py -X utf8 -u run_dashboard.py --demo
 このREADMEは概要版。各フェーズの仕様・小工程・モジュール・受入れと修正履歴は別資料に記録している。
 
 - [基本仕様（01）](docs/phase01.md)・[時間と経営（03）](docs/phase03.md)・[AI（04）](docs/phase04.md)・[記憶（05）](docs/phase05.md)・[人物（06）](docs/phase06.md)
-- [自律世界（07）](docs/phase07.md)・[パーク運営（08）](docs/phase08.md)・[UIとAIチャット（09）](docs/phase09.md)・[Phase 09統合・Phase 10引継ぎ](docs/phase09_handover.md)・[Phase 10セーブ管理](docs/phase10.md)・[Phase 10統合とPhase 11引継ぎ](docs/phase10_handover.md)・[Phase 11総合QA](docs/phase11.md)・[Phase 11ブラウザ手動確認表](docs/phase11_browser_manual_qa.md)・[Phase 11運用・性能QA](docs/phase11_operational_qa.md)・[Phase 11初期版公開判断](docs/phase11_release_decision.md)・[今回の最終目標A～D](docs/goal_scope_ad.md)・[UI v0.2参考デザインの適用](docs/ui_reference_v02.md)
+- [自律世界（07）](docs/phase07.md)・[パーク運営（08）](docs/phase08.md)・[UIとAIチャット（09）](docs/phase09.md)・[Phase 09統合・Phase 10引継ぎ](docs/phase09_handover.md)・[Phase 10セーブ管理](docs/phase10.md)・[Phase 10統合とPhase 11引継ぎ](docs/phase10_handover.md)・[Phase 11総合QA](docs/phase11.md)・[Phase 11ブラウザ手動確認表](docs/phase11_browser_manual_qa.md)・[Phase 11運用・性能QA](docs/phase11_operational_qa.md)・[Phase 11初期版公開判断](docs/phase11_release_decision.md)・[今回の最終目標A～D](docs/goal_scope_ad.md)・[UI v0.2参考デザインの適用](docs/ui_reference_v02.md)・[B-01開園許可管理](docs/phaseB01_opening.md)
 - [Phase 00–08引継ぎ](docs/phase00_08_handover_20261214.md)・[CHANGELOG](CHANGELOG.md)
 
 開発中の暫定コスト・研究期間・動物行動等は、明示がなければ**ゲーム用の仮定**。本番DB、AIキー、個人情報、権利未確認の画像・地図素材はGitHubに保存しない。

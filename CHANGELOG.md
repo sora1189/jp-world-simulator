@@ -1,3 +1,6 @@
+## 2026-12-15 — B-01 Nublar park-opening permit and management state (pending Windows)
+Added conservative world-scoped administrative opening review, explicit player approval/closure via CommandGateway, prereqs from infrastructure, planned powered loads and recent self-reported enclosure inspections. Opened/closed state stored in SQLite and audited; opening blocks initial 1985 demo. Local read-only /api/park/opening, live summaries in both UIs, v0.2 events-tab opening review and draft buttons. No customers, ticket income, physical safety certification or automatic world mutation. Added 38 tests and verify_b01.py (total target 1576); actual Windows acceptance pending. Public release HOLD and main untouched.
+
 ## 2026-12-15 — UI v0.2 full 1538-case Windows acceptance and HTTPError cleanup
 After the Windows-specific foreign-Origin test change, test_phase11_browser_contract.py passed 36/36 in 1.143s, and verify_ui_v02.py passed full 1538 tests (1536 successful, 2 skips, 0 failures/errors, 42.606s). Explicitly close HTTPError objects in the test HTTP helper to avoid ResourceWarning on Python 3.14/Windows; that warning cleanup remains unverified on Windows. Backend security and production state unchanged. Manual browser UI is still pending; goals A–D still not complete, public release HOLD.
 
