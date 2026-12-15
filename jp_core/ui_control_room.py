@@ -32,7 +32,12 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 .panel strong{font-size:1.12rem;display:block;margin:5px 0 0}
 .world-select{width:100%;padding:10px 8px;background:#10251d;border:1px solid #58866e;
  border-radius:7px;color:#e3f1e7;font:inherit;margin-top:9px}
-.world-select:disabled{opacity:.55;cursor:default}.warn{color:#f0c68b}
+.world-select:disabled{opacity:.55;cursor:default}
+.backup-btn{margin:10px 0 0;background:#355f4a;color:#f2fff4;padding:10px 12px;
+ border:1px solid #609873;border-radius:7px;cursor:pointer;width:100%;font:inherit}
+.backup-btn:disabled{opacity:.5;cursor:default}
+.backup-files{padding-left:18px;font-size:.74rem;line-height:1.5;overflow-wrap:anywhere}
+.warn{color:#f0c68b}
 .tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.tab{background:#273e34;color:#d2e8d8;border:1px solid #57715e;border-radius:6px;padding:7px 13px;cursor:pointer}
 .tab:hover{background:#355845}[hidden]{display:none!important}
 .map-panel{padding:22px 26px;overflow:auto}.map-svg{width:100%;max-height:520px;background:#142523;border:1px dashed #587e65;border-radius:11px}
@@ -88,6 +93,12 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 <div class="panel"><small>現在のゲーム世界（この保存ファイル内のみ）</small>
 <select id="world-select" class="world-select" aria-label="保存済み世界を選択" disabled><option>一覧を取得中</option></select>
 <p class="note" id="world-mode">世界の切り替えではセーブは変更されません。未確定の承認候補は破棄されます。</p></div>
+<div class="panel"><small>セーブ全体のバックアップ</small>
+<button type="button" id="backup-create" class="backup-btn" disabled>バックアップを作成</button>
+<p class="note" id="backup-status">保存先の設定を確認中…</p>
+<ul id="backup-list" class="backup-files"></ul>
+<p class="note">指定したDBと同じフォルダーの jp_backups に保存します。既存のファイルは上書きしません。復元・削除機能はまだありません。</p>
+</div>
 <h2>OPERATIONS STATUS</h2>
 <div class="panel"><small>ゲーム内日付</small><strong id="game-date">--</strong></div>
 <div class="panel"><small>InGen資金（USD）</small><strong id="cash">--</strong></div>
@@ -105,8 +116,14 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 'use strict';
 let selected='advisor',selectedName='中央管制・経営補佐',gemini=false,contacts=null,busy=false;
 let worldRevision=0,currentWorldId=null,worldCount=1,worldSwitching=false,orderBusy=false;
+let backupBusy=false,backupEnabled=false;
+function updateBackupControl(){
+ const b=document.getElementById('backup-create');
+ if(b)b.disabled=!backupEnabled||backupBusy||busy||orderBusy||worldSwitching;
+}
 function updateWorldControl(){const picker=document.getElementById('world-select');
- if(picker)picker.disabled=busy||worldSwitching||orderBusy||worldCount<2;}
+ if(picker)picker.disabled=busy||worldSwitching||orderBusy||backupBusy||worldCount<2;
+ updateBackupControl();}
 const id=x=>document.getElementById(x);
 const el=(tag,text,cls)=>{let n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n};
 async function getJson(path,opts){let r=await fetch(path,{cache:'no-store',...opts});let v=await r.json();if(!r.ok)throw Error(v.error||('HTTP '+r.status));return v}
@@ -145,6 +162,36 @@ async function openSpeaker(speaker,name,info){
  }catch(e){id('messages').replaceChildren(el('p','履歴の取得に失敗: '+e.message,'warn'))}
 }
 let selectedOrder=null,mapLoaded=false;
+async function refreshBackups(){
+ const list=id('backup-list');
+ try{
+  const d=await getJson('/api/backups');
+  backupEnabled=!!d.enabled;
+  id('backup-status').textContent=d.reason+(d.enabled?' / '+d.backups.length+'件を表示':'');
+  list.replaceChildren();
+  for(const item of d.backups)list.append(el('li',
+   item.filename+' ('+Math.round(item.bytes/1024)+' KiB)'));
+  if(d.truncated)list.append(el('li','直近100件を表示しています。'));
+ }catch(e){
+  backupEnabled=false;
+  id('backup-status').textContent='一覧の取得失敗: '+e.message;
+  list.replaceChildren();
+ }
+ updateBackupControl();
+}
+id('backup-create').addEventListener('click',async()=>{
+ if(backupBusy||!backupEnabled||busy||orderBusy||worldSwitching)return;
+ if(!window.confirm('現在開いているSQLiteセーブ全体（すべての世界線）を新しいファイルにバックアップしますか？'))return;
+ backupBusy=true;updateWorldControl();id('backup-status').textContent='バックアップを検証して保存中…';
+ try{
+  const result=await getJson('/api/backups/create',{method:'POST',
+   headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:'{}'});
+  id('backup-status').textContent='バックアップ成功: '+result.backup.filename+
+    ' / '+result.world_count+'世界を含みます。';
+  await refreshBackups();
+ }catch(e){id('backup-status').textContent='バックアップ失敗: '+e.message;}
+ finally{backupBusy=false;updateWorldControl();}
+});
 async function refreshWorlds(){
  const data=await getJson('/api/worlds'),picker=id('world-select');
  currentWorldId=data.selected_world_id;
@@ -162,7 +209,7 @@ async function refreshWorlds(){
 }
 id('world-select').addEventListener('change',async()=>{
  const picker=id('world-select'),next=picker.value;
- if(worldSwitching||orderBusy||busy){picker.value=currentWorldId;return;}
+ if(worldSwitching||orderBusy||backupBusy||busy){picker.value=currentWorldId;return;}
  if(next===currentWorldId)return;
  worldSwitching=true;updateWorldControl();
  try{
@@ -260,6 +307,7 @@ async function initialize(preferredSpeaker='advisor'){
   let [d,o]=await Promise.all([getJson('/api/contacts'),getJson('/api/overview')]);
   contacts=d;gemini=!!d.gemini_enabled;
   await refreshWorlds();
+  await refreshBackups();
   id('world-status').textContent='ゲーム内 '+o.date+' / '+(gemini?'Gemini会話利用可':'会話機能は未接続');
   id('game-date').textContent=o.date;
   id('cash').textContent=(o.cash_cents/100).toLocaleString('en-US');
