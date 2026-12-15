@@ -58,7 +58,7 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 <div class="panel"><small>InGen資金（USD）</small><strong id="cash">--</strong></div>
 <div class="panel"><small>在職職員数（企業設定）</small><strong id="staff-count">--</strong></div>
 <div class="panel"><small>パーク営業状況</small><strong class="warn">開園未承認</strong></div>
-<div class="divider"></div><h3>NUBlAR / 概況</h3>
+<div class="divider"></div><h3>NUBLAR / 概況</h3>
 <p id="nublar-status" class="muted">施設情報を取得中</p>
 <div class="divider"></div><h3>SITE B / ISLA SORNA</h3>
 <p class="muted">ソルナは遠隔報告・連絡のみ。地図は表示しません。通信先の接続は次の工程で検証します。</p>

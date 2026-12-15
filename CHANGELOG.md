@@ -1,3 +1,6 @@
+## 2026-12-15 — Retrospective 08-27 acceptance via 09-01 full regression
+The 1134/1134 Windows 09-01 regression also covered all 20 tests added in Phase 08-27. Mark 08-27 accepted through comprehensive regression, not a claimed dedicated verify_phase08_27.py run. No new production world changes.
+
 ## 2026-12-15 — Phase 09-02: Nublar control room and personnel chat (pending)
 Phase 09-01 formally accepted on laptop Windows: 1134/1134 PASS (39.024s). Added current-appointment-bound employee directory, individual chat history with world/role isolation, control-room UI, and optional explicit Gemini read-only chat. Sorna remains remote-only placeholder without a map. 33 new offline tests; expected full regression 1167. No new world mutations or action confirmation UI.
 
