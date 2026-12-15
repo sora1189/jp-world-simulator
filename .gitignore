@@ -14,3 +14,6 @@ gemini_0703a_check.json
 
 # Local full-world SQLite snapshots (never commit)
 jp_backups/
+
+# Restored/branched save DBs remain local
+jp_restores/
