@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 11-03 bounded stability and compatibility QA implementation (pending Windows)
+11-02 Windows full discover passed 1437 tests in 41.288s (2 skips, 0 failures/errors); manual 23-item browser journey still outstanding. Added 47 offline tests for repeated read-only projections, approved world-day advances, file-backed save reopen, legacy base schema, future schema detection, WAL snapshot, independent restore/fork and many malformed/same-origin HTTP requests. Total expected 1484. Added optional disposable-db latency sampler qa_performance_smoke.py for min/median/p95/max and one backup. This is not a multi-hour endurance certification or performance SLA. No production saves or live Gemini, and no main merge.
+
 ## 2026-12-15 — Phase 11-02 automatic regression accepted (manual browser QA still pending)
 Windows log after pulling d7ce8ca: 1437 tests discovered by older verify_phase10_03.py runner, 0 failures/errors, 2 permission-dependent skips, 41.288 seconds, PASS. This includes Phase 11-02's 36 HTML/HTTP tests. Do not interpret it as 23-item manual Chrome/Edge validation. Next: Phase 11-03 long-running stability, compatibility, performance and malformed-input QA; no main merge.
 
