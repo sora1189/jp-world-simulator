@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 11-03 Windows accepted and disposable-world latency measured
+After pulling c46660a, old verify_phase10_02.py runner discovered ALL 1484 tests including 47 new 11-03 cases: 0 failures/errors, 2 permission-dependent skips, 43.013 s, PASS. Dedicated 11-03 script was not separately executed. Windows performance smoke with 30 iterations: p95 overview 4.28ms, contacts 1.27ms, catalog 1.16ms, reference map 3.56ms, internal diagnostics 9.33ms, one full backup 8.54ms. Does not measure multi-hour endurance, large saves, UI rendering or Gemini. Manual browser checklist 23/23 still pending; main remains unchanged.
+
 ## 2026-12-15 — Phase 11-03 bounded stability and compatibility QA implementation (pending Windows)
 11-02 Windows full discover passed 1437 tests in 41.288s (2 skips, 0 failures/errors); manual 23-item browser journey still outstanding. Added 47 offline tests for repeated read-only projections, approved world-day advances, file-backed save reopen, legacy base schema, future schema detection, WAL snapshot, independent restore/fork and many malformed/same-origin HTTP requests. Total expected 1484. Added optional disposable-db latency sampler qa_performance_smoke.py for min/median/p95/max and one backup. This is not a multi-hour endurance certification or performance SLA. No production saves or live Gemini, and no main merge.
 
