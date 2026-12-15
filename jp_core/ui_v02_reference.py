@@ -181,7 +181,7 @@ const S=(tag,attrs)=>{const n=document.createElementNS(NS,tag);for(const key in 
 async function api(path,opts){const r=await fetch(path,{cache:'no-store',...opts});
  const d=await r.json();if(!r.ok)throw Error(d.error||'HTTP '+r.status);return d}
 function post(path,body){return api(path,{method:'POST',headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:JSON.stringify(body)})}
-let view='story',overviewData=null,contactsData=null,worldId=null,gemini=false;
+let view='story',overviewData=null,contactsData=null,worldId=null,gemini=false,openingData=null;
 let mapData=null,showCandidates=false,selectedPin=null,mapZoom=1,panX=0,panY=0;
 let currentToken=null,transferToken=null,pendingWorld=false,working=false,activeSpeaker=null;
 let localActions=[];
@@ -205,7 +205,9 @@ function renderView(){
  const o=overviewData;
  if(view==='story'){
   addEntry(feed,'InGen — 現在の世界',o.date+'。会社の資金 $'+(o.cash_cents/100).toLocaleString('en-US')+
-    '、在職職員 '+o.staff_count+'名。パークの開園は未承認です。','保存済み世界の現在値');
+    '、在職職員 '+o.staff_count+'名。'+(openingData?.authorization_recorded?
+     'ヌブラル島の経営上の開園許可は記録済みですが、来園者の受入れは未実装です。':
+     'パークの開園は未承認です。'),'保存済み世界の現在値');
   addEntry(feed,'経営補佐からの案内','資金・研究の確認や日付進行は指示候補を作り、必要な操作のみ明示承認してください。AI応答で世界は変更されません。');
   for(const action of localActions.slice(-12))addEntry(feed,action.title,action.text,action.date);
  }else if(view==='overview'){
@@ -213,14 +215,35 @@ function renderView(){
     ' / 在職職員：'+o.staff_count+'名 / ゲーム内日付：'+o.date);
   for(const site of o.sites){
    addEntry(feed,site.name,site.status+' / 登録施設：'+site.facilities.length+
-    ' / 既知の恐竜：'+site.dinosaurs.length+' / 開園承認：なし');
+    ' / 既知の恐竜：'+site.dinosaurs.length+' / 開園承認：'+
+     (site.opening_authorized?'経営上の許可あり（来園者未受入）':'なし'));
   }
  }else if(view==='research'){
   addEntry(feed,'研究・開発の確認','研究進捗は正式な経営指示「研究状況を確認」で参照できます。試作画面に架空の進捗率は表示しません。');
   const b=E('button','研究状況を確認する指示を入力');
   b.type='button';b.addEventListener('click',()=>{V('v-order-input').value='研究状況を確認';V('v-order-input').focus()});feed.append(b);
  }else if(view==='events'){
-  addEntry(feed,'イベント・開園状態','現在の開園承認：未承認。正式な全イベント履歴を取得する専用APIはこの画面では未接続です。');
+  addEntry(feed,'イベント・開園状態',openingData?.authorization_recorded?
+    '経営上の開園許可が記録されています。ただし現段階では来園者・観光売上は発生しません。':
+    '正式な開園許可は未承認です。来園者・観光売上はまだ実装されていません。');
+  if(openingData){
+   const names={land_rights:'土地利用権',infrastructure:'必要施設・警備',
+      power_planning:'電力計画（実測ではない）',containment_review:'フェンス点検（自己申告）'};
+   addEntry(feed,'ヌブラル島の開園審査',
+    '現在の状態：'+openingData.status+'。'+
+    openingData.checks.map(c=>(names[c.id]||c.id)+'：'+
+      (c.ready?'確認条件を満たす':'未達成')).join('／')+
+    '。実際のフェンス安全・電力実測は未認証です。','B-01 / 経営上の許可');
+   if(openingData.can_authorize){
+    const b=E('button','開園許可の候補を作成する');
+    b.type='button';b.addEventListener('click',()=>{V('v-order-input').value='ヌブラル島を開園して';
+      V('v-order-form').requestSubmit()});feed.append(b);
+   }else if(openingData.can_close){
+    const b=E('button','経営上の開園許可を取り消す（休園）');
+    b.type='button';b.addEventListener('click',()=>{V('v-order-input').value='ヌブラル島を休園して';
+      V('v-order-form').requestSubmit()});feed.append(b);
+   }
+  }
   for(const site of o.sites){
    if(site.missing_opening_prerequisites.length)
     addEntry(feed,site.name+'：未達成条件',site.missing_opening_prerequisites.join('、'),'現在の正式状態');
@@ -398,6 +421,10 @@ function narrateOrder(data,before,after){
  if(data.status==='rejected')return '経営補佐：指示候補を破棄しました。ゲーム世界の状態は変更していません。';
  if(data.status==='executed'){
   if(data.action==='advance')return summarizeDaily(data,before,after);
+  if(data.action==='park_open')
+   return '経営補佐：ヌブラル島のゲーム内の経営上の開園許可を記録しました。これは電気柵の物理的な安全認証ではなく、来園者の受け入れ・観光収益はまだ始まりません。';
+  if(data.action==='park_close')
+   return '経営補佐：ヌブラル島の経営上の開園許可を取り消しました。休園状態を世界データに記録しました。';
   const names={start:'研究・建設計画の開始',buy_stock:'資材の購入',appoint:'部門責任者の任命'};
   const delta=before&&after?after.cash_cents-before.cash_cents:null;
   return '経営補佐：'+(names[data.action]||'経営指示')+'を実行しました。'+
@@ -406,7 +433,13 @@ function narrateOrder(data,before,after){
     (delta<0?'減少':'増加')+'しました。':'');
  }
  const p=data.proposal||{},v=p.preview||{};
+ if(p.status==='blocked'||data.status==='blocked')
+  return '経営補佐：開園・休園の条件が未達成のため、実行候補は作成されませんでした。イベント画面の審査項目を確認してください。世界は変更していません。';
  if(p.status==='approval_required'){
+  if(p.action==='park_open')
+   return '経営補佐：ヌブラル島の経営上の開園許可を提案します。許可は来園者の受け入れや物理的な安全認証を意味しません。承認するまで世界は変更しません。';
+  if(p.action==='park_close')
+   return '経営補佐：ヌブラル島の開園許可を取り消す案です。確認して承認するまで休園処理は行われません。';
   if(p.action==='advance')
    return '経営補佐：'+v.days+'日分の時間進行をご提案します。給与・維持費・研究費は実行時の世界状態で計算します。まだ実行していません。ご確認のうえ承認してください。';
   if(p.action==='buy_stock')
@@ -560,9 +593,11 @@ V('v-qa-run').addEventListener('click',async()=>{
  catch(err){V('v-qa-note').textContent='診断失敗: '+err.message}finally{setWorking(false)}
 });
 async function refreshAll(){
- const [o,c,w,b,m]=await Promise.all([
-  api('/api/overview'),api('/api/contacts'),api('/api/worlds'),api('/api/backups'),api('/api/nublar-map')]);
- overviewData=o;contactsData=c;gemini=!!c.gemini_enabled;worldId=w.selected_world_id;mapData=m;
+ const [o,c,w,b,m,opening]=await Promise.all([
+  api('/api/overview'),api('/api/contacts'),api('/api/worlds'),api('/api/backups'),
+  api('/api/nublar-map'),api('/api/park/opening')]);
+ overviewData=o;contactsData=c;gemini=!!c.gemini_enabled;worldId=w.selected_world_id;
+ mapData=m;openingData=opening;
  V('v-date').textContent=o.date;
  V('v-cash').textContent='$'+(o.cash_cents/100).toLocaleString('en-US');
  V('v-count').textContent=o.staff_count+' / '+o.sites.reduce((n,s)=>n+s.dinosaurs.length,0);
