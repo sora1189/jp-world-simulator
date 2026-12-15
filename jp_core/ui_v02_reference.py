@@ -186,7 +186,7 @@ let currentToken=null,transferToken=null,pendingWorld=false,working=false,active
 let localActions=[];
 function setStatus(message){V('v-status').textContent='● LOCAL / '+message}
 function setWorking(flag){working=flag;
- V('v-order-draft').disabled=flag;V('v-world-select').disabled=flag||pendingWorld||V('v-world-select').options.length<2;
+ V('v-order-draft').disabled=flag;V('v-world-select').disabled=flag||pendingWorld||Number(V('v-world-select').dataset.selectableCount||0)<2;
  V('v-backup-create').disabled=flag||!V('v-backup-create').dataset.enabled;
  V('v-restore-select').disabled=flag||!V('v-restore-select').dataset.enabled;
  V('v-restore-preview').disabled=flag||!V('v-restore-select').dataset.enabled;
@@ -384,7 +384,8 @@ async function readWorlds(){
   option.disabled=!w.selectable;sel.append(option)}
  sel.value=worldId;V('v-world-note').textContent='選択中：'+(result.worlds.find(w=>w.world_id===worldId)||{}).name+
   '。別世界に切り替えると未承認の操作候補は失効します。';
- sel.disabled=result.worlds.filter(w=>w.selectable).length<2}
+ sel.dataset.selectableCount=String(result.worlds.filter(w=>w.selectable).length);
+ sel.disabled=Number(sel.dataset.selectableCount)<2}
 async function readBackups(){
  const result=await api('/api/backups'),list=V('v-backup-list'),sel=V('v-restore-select');
  list.replaceChildren();const previous=sel.value;sel.replaceChildren();
