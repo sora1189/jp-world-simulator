@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 10-02 Windows test cleanup and UI assertion fixes (pending retest)
+First full Windows run: 1296 tests, 1 failed, 9 errors, 1 skipped (49.152s). Backup-read tests and HTTP suite teardown leaked sqlite3.Connection objects because a `with sqlite3.connect(...)` block commits/rolls back but does NOT close the connection. Windows then refused temporary database deletion (WinError 32). Replaced 11 inspection blocks with `contextlib.closing(...)`. Also updated the previous world-switch UI assertion to include the added backupBusy guard. No production backup/HTTP/UI logic changed. 1296-test Windows acceptance remains pending.
+
 ## 2026-12-15 — Phase 10-01 accepted; 10-02 verified SQLite backup implementation (pending)
 10-01 Windows retest passed 1259/1259 (30.953s), confirming the SQLite date-column fix. Added SQLite Connection.backup() snapshot verification, distinct DB-specific destinations under ignored jp_backups/, no overwrite atomic hardlink publication, memory-demo refusal, source transaction safeguards, catalog/list endpoint, explicit UI backup button, and disposable --demo-backup mode. No restore/delete/upload/download endpoints. 37 new offline tests (expected 1296). Windows acceptance and manual backup UI testing not yet confirmed.
 

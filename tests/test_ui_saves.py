@@ -164,7 +164,7 @@ class SaveCatalogTests(unittest.TestCase):
         self.assertIn("await initialize('advisor')",page_html())
 
     def test_ui_disables_switch_during_inflight_requests(self):
-        self.assertIn('worldSwitching||orderBusy||worldCount',page_html())
+        self.assertIn('worldSwitching||orderBusy||backupBusy||worldCount<2',page_html())
 
     def test_ui_safe_world_name(self):
         self.assertIn('option=el(',page_html())

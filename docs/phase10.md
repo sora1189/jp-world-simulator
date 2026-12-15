@@ -71,3 +71,13 @@ py -X utf8 -u run_dashboard.py --demo-backup
 ブラウザ：`http://127.0.0.1:8765/`、WORLD / SAVEの「バックアップを作成」で一時DBへの実動作を確認し、最後はCtrl+Cで終了。テスト失敗時はバックアップの本番運用を開始しない。
 
 **状態：10-02実装済み／Windowsの1296件全件受入れ待ち。復元・削除・複製は10-03以降の工程。**
+
+## 2026-12-15 JST：10-02初回Windows試験の不合格と修正
+
+ノートPCの初回実行は **1,296件中、失敗1件・エラー9件・スキップ1件（49.152秒）**。Phase 10-02はこの時点では受入れ未完了。
+
+- **WindowsのWinError 32（エラー9件）**：バックアップを調べるテストの`with sqlite3.connect(path) as conn:`は、PythonのSQLite接続を**閉じる構文ではなくトランザクション処理だけ**を行う。接続が残ったまま`TemporaryDirectory.cleanup()`でバックアップDBを削除しようとしてWindowsのファイルロックに失敗した。バックアップ本体が壊れた証拠ではない。テストファイル内のバックアップDBを開く**11か所**を`with contextlib.closing(sqlite3.connect(...)) as conn:`へ変更し、検査終了時に確実に接続を閉じる。
+- **既存UIテストの失敗1件**：世界切り替え禁止条件がバックアップ処理中にも対応するよう`backupBusy`を追加したのに、テストが古いJavaScript文字列`worldSwitching||orderBusy||worldCount`を固定比較していた。現行の`worldSwitching||orderBusy||backupBusy||worldCount<2`に合わせて更新。バックアップ中の切替抑止を引き続き確認する。
+- **スキップ1件**：Windowsでシンボリックリンク作成が許可されない環境では、リンク悪用防止テストをスキップする設計。受入結果でも実際のスキップ数を別途記録する。
+
+本修正では**バックアップ本体の生成コード、DBスキーマ、API、実セーブを変更していない**。総テスト数は **1,296件のまま**。Windowsの全件再実行に合格するまで受入れとはしない。

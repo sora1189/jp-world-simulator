@@ -3,6 +3,7 @@ import json
 import os
 import socket
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -74,14 +75,14 @@ class BackupDatabaseTests(unittest.TestCase):
         second=create_scenario(self.store,'Backup world B')
         result,path=self.backup()
         self.assertEqual(result['world_count'],2)
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn:
             ids={row[0] for row in conn.execute('SELECT world_id FROM worlds')}
         self.assertEqual(ids,{self.first,second})
 
     def test_backup_copies_authoritative_game_dates(self):
         confirm(self.g,draft(self.g,'1日進めて')['proposal']['token'])
         _,path=self.backup()
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn:
             row=conn.execute('SELECT "current_date" FROM worlds WHERE world_id=?',
                              (self.first,)).fetchone()
         self.assertEqual(row[0],'1985-01-02')
@@ -89,7 +90,7 @@ class BackupDatabaseTests(unittest.TestCase):
     def test_backup_includes_accounting_events(self):
         confirm(self.g,draft(self.g,'1日進めて')['proposal']['token'])
         _,path=self.backup()
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn:
             event_count=conn.execute(
                 "SELECT COUNT(*) FROM events WHERE world_id=? AND event_type='daily_accounting'",
                 (self.first,)).fetchone()[0]
@@ -99,21 +100,21 @@ class BackupDatabaseTests(unittest.TestCase):
         m=MemoryStore(self.store)
         m.append(self.first,'advisor','1985-01-01','確認','バックアップ会話')
         _,path=self.backup()
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn:
             reply=conn.execute('SELECT reply FROM dialogue_memory WHERE world_id=?',
                                (self.first,)).fetchone()[0]
         self.assertEqual(reply,'バックアップ会話')
 
     def test_backup_includes_world_entities(self):
         _,path=self.backup()
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn:
             count=conn.execute('SELECT COUNT(*) FROM entities WHERE world_id=?',
                                (self.first,)).fetchone()[0]
         self.assertEqual(count,len(self.store.get_entities(self.first)))
 
     def test_database_integrity_check_passes(self):
         _,path=self.backup()
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn:
             result=conn.execute('PRAGMA integrity_check').fetchone()[0]
         self.assertEqual(result,'ok')
 
@@ -139,15 +140,15 @@ class BackupDatabaseTests(unittest.TestCase):
 
     def test_second_backup_does_not_overwrite_first(self):
         one,path=self.backup()
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn:
             old=conn.execute('SELECT "current_date" FROM worlds WHERE world_id=?',
                              (self.first,)).fetchone()[0]
         confirm(self.g,draft(self.g,'1日進めて')['proposal']['token'])
         _,another=self.backup()
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn:
             still=conn.execute('SELECT "current_date" FROM worlds WHERE world_id=?',
                                (self.first,)).fetchone()[0]
-        with sqlite3.connect(another) as conn:
+        with closing(sqlite3.connect(another)) as conn:
             new=conn.execute('SELECT "current_date" FROM worlds WHERE world_id=?',
                              (self.first,)).fetchone()[0]
         self.assertEqual(old,still)
@@ -210,7 +211,7 @@ class BackupDatabaseTests(unittest.TestCase):
         self.store.connection.execute('PRAGMA journal_mode=WAL').fetchone()
         self.store.record_event(self.first,'test_committed',{'ok':True})
         _,path=self.backup()
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn:
             self.assertEqual(conn.execute(
                 "SELECT COUNT(*) FROM events WHERE event_type='test_committed'"
             ).fetchone()[0],1)
@@ -344,6 +345,6 @@ class BackupHttpTests(unittest.TestCase):
         status,data=self.ask('/api/backups/create',{})
         self.assertEqual(status,200)
         file=next((Path(self.temp.name)/BACKUP_DIR).rglob(data['backup']['filename']))
-        with sqlite3.connect(file) as conn:
+        with closing(sqlite3.connect(file)) as conn:
             self.assertEqual(conn.execute('PRAGMA integrity_check').fetchone()[0],'ok')
             self.assertEqual(conn.execute('SELECT COUNT(*) FROM worlds').fetchone()[0],1)
