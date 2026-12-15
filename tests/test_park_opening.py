@@ -237,7 +237,7 @@ class OpeningTests(unittest.TestCase):
         review=self.park.review()
         self.assertEqual(review['status'],'authorized_with_warnings')
         self.assertFalse(review['visitor_admission_enabled'])
-        self.assertTrue(review['can_authorize'])
+        self.assertFalse(review['can_authorize'])
 
     def test_close_requires_existing_authorization(self):
         result=self.propose('ヌブラル島を休園して')
