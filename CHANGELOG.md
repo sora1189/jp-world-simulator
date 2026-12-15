@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 11-02 automatic regression accepted (manual browser QA still pending)
+Windows log after pulling d7ce8ca: 1437 tests discovered by older verify_phase10_03.py runner, 0 failures/errors, 2 permission-dependent skips, 41.288 seconds, PASS. This includes Phase 11-02's 36 HTML/HTTP tests. Do not interpret it as 23-item manual Chrome/Edge validation. Next: Phase 11-03 long-running stability, compatibility, performance and malformed-input QA; no main merge.
+
 ## 2026-12-15 — 11-01 accepted via full discovery; 11-02 browser QA implementation pending
 Windows full discover run via verify_phase10_03.py executed all 1401 tests (37.938s, 0 failures/errors, 2 skips), including 27 new Phase 11-01 diagnostics tests. The runner label was older but all tests were included; accepted 11-01 offline automation only. Added accessible focus, native button toggle state, Enter/Space SVG keyboard input, stale async view protection and correct new-file restore guidance. Added 36 browser markup/localhost HTTP contract tests, total 1437 expected. Created a separate 23-step real Chrome/Edge manual QA checklist (not yet verified). Not public release-ready; no main merge.
 
