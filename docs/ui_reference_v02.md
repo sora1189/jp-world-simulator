@@ -62,3 +62,18 @@ py -X utf8 -u verify_ui_v02.py
 py -X utf8 -u run_dashboard.py --demo --port 8766
 ```
 `http://127.0.0.1:8766/ui-v02`で「＋1日」→「承認して実行」を選ぶと、中央のストーリーに日次報告が表示される。`/ui-v02`と`/`は別画面であり、従来画面のJSON表示は今回の変更対象外。
+
+## 2026-12-15 JST：Windows 3.14でのHTTP拒否テスト安定化（再検証待ち）
+
+ユーザーのWindowsログにて`verify_ui_v02.py`は全1,538件中**アサーション失敗0、エラー1、スキップ2**（65.924秒）。エラー対象は`test_phase11_browser_contract.BrowserJourneyHttpTests.test_wrong_origin_rejected_before_action`。処理は不正Originを指定したローカルHTTPのバックアップ作成POSTで、`ConnectionAbortedError: [WinError 10053]`が発生。HTTPステータスの確認前にクライアント側の接続が中断されており、**不正Originによるバックアップ作成が成功したという証拠ではない**。
+
+考えられる原因は、`run_dashboard.py`が不正Originのリクエストを本文読取前に403拒否するため、Windowsで本文の未読バイトが残る接続がRSTになり得ること（仮説であり、実機での確定原因ではない）。対策として対象テストのリクエストを**本文0バイトのPOST**に変更し、Origin以外の条件は正しく指定した状態でHTTP 403・JSONエラー・バックアップ一覧不変・サーバー生存を検査する。製品サーバー側の同一Origin拒否処理は変更せず、本文付きの不正Origin拒否は`tests/test_phase11_stability.py`でも継続検証する。
+
+### 再確認コマンド
+```cmd
+git pull --ff-only
+py -X utf8 -m unittest discover -s tests -p test_phase11_browser_contract.py -v
+py -X utf8 -u verify_ui_v02.py
+```
+
+**全1,538件の合格は再実行ログを受領するまで保留**。本番保存DBは使わない。実機画面は別途`http://127.0.0.1:8767/ui-v02`から確認でき、既に起動したサーバーがコマンドプロンプトを占有するのは正常。コードを更新して確認する際には、サーバーを停止・再起動してから表示を更新する。
