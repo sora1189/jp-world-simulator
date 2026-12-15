@@ -86,6 +86,16 @@ class ParkOperations:
                        'care','visitor','security')
         ready={x['area'] for x in checks if x['ready']}
         missing=[a for a in required_open if a not in ready]
+        # B-01 stores only a human game-administrative decision.
+        # It is not a physical safety certificate or visitor admission.
+        recorded=self.m.conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='park_opening_state'"
+        ).fetchone()
+        authorization=False
+        if recorded and site_id=='nublar':
+            authorization=bool(self.m.conn.execute(
+                "SELECT 1 FROM park_opening_state WHERE world_id=? AND site_id=? AND decision='authorized'",
+                (self.m.world_id,site_id)).fetchone())
         # Fully populated facilities are necessary, not sufficient, for opening.
         # No assumption that fences work, dinosaurs are safe, or visitors arrive.
         return {'date':today,'site_id':site_id,'site_name':site['name'],
@@ -93,13 +103,16 @@ class ParkOperations:
                 'facilities':active,'checks':checks,
                 'infrastructure_prerequisites_met':not missing,
                 'missing_opening_prerequisites':missing,
-                'opening_authorized':False,
+                'opening_authorized':authorization,
+                'visitor_admission_enabled':False,
+                'opening_scope':'provisional_in_game_administrative_permission',
                 'power_supply_present':bool(seen['power']),
                 'power_capacity_verified':False,
                 'power_load_verified':False,
                 'animal_welfare_verified':False,
                 'visitor_safety_verified':False,
-                'status':('infrastructure_candidate' if not missing
+                'status':('administratively_authorized' if authorization
+                          else 'infrastructure_candidate' if not missing
                           else 'infrastructure_incomplete'),
                 'rule_basis':'provisional_park_design_not_film_canon',
                 'action_executed':False,'api_calls':0,'read_only':True}

@@ -18,11 +18,13 @@ def overview(g):
             'land_rights':raw['land_rights'],'status':raw['status'],
             'facilities':raw['facilities'],'dinosaurs':animals,
             'missing_opening_prerequisites':raw['missing_opening_prerequisites'],
-            'opening_authorized':False})
+            'opening_authorized':raw['opening_authorized'],
+            'visitor_admission_enabled':False})
     return {'date':c['date'],'company':'InGen','cash_cents':c['cash_cents'],
         'staff_count':c['staff_count'],'sites':sites,
         'map_accuracy':'schematic_only_no_geocoordinates',
-        'opening_authorized':False,'read_only':True,'api_calls':0}
+        'opening_authorized':any(site['opening_authorized'] for site in sites),
+        'visitor_admission_enabled':False,'read_only':True,'api_calls':0}
 
 def page_html():
     return """<!doctype html><html lang="ja"><head><meta charset="utf-8">

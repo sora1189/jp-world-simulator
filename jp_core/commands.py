@@ -16,7 +16,8 @@ PROJECTS = {'research_specimen': (30, 500000, 3, 2),
 PRICES = {'lab_supplies': 10000, 'building_materials': 50000}
 FIELDS = {'query': {'topic'}, 'advance': {'days'}, 'start': {'entity_id'},
           'buy_stock': {'resource', 'quantity'}, 'appoint': {'person_id', 'department_id'},
-          'query_many': {'topics'}, 'unsupported': set()}
+          'query_many': {'topics'}, 'park_open': {'site_id'},
+          'park_close': {'site_id'}, 'unsupported': set()}
 
 
 def validate(raw):
@@ -49,6 +50,8 @@ def validate(raw):
             raise ValueError('Invalid identifier')
     if action == 'query' and args['topic'] not in ('overview', 'research', 'facility', 'organization', 'inventory', 'finance'):
         raise ValueError('Unknown report')
+    if action in ('park_open','park_close') and args['site_id']!='nublar':
+        raise ValueError('開園管理はヌブラル島のみです。')
     if action == 'start' and args['entity_id'] not in PROJECTS:
         raise ValueError('Project not yet supported')
     if action == 'buy_stock' and args['resource'] not in PRICES:
@@ -140,6 +143,16 @@ class CommandGateway:
                                staff=staff, resource_units_per_day=units, resource_units_total=days*units)
             elif action == 'buy_stock':
                 preview['cost_cents'] = PRICES[args['resource']]*args['quantity']
+            elif action in ('park_open','park_close'):
+                from .park_opening import ParkOpening
+                review=ParkOpening(self).review(args['site_id'])
+                preview['opening_review']=review
+                if action=='park_open' and not review['can_authorize']:
+                    return {'status':'blocked','action':action,'preview':preview,
+                            'message':'開園条件が未達成、または既に承認済みです。'}
+                if action=='park_close' and not review['can_close']:
+                    return {'status':'blocked','action':action,'preview':preview,
+                            'message':'休園対象の開園許可がありません。'}
             self.pending.clear()
             self.pending[token] = (cmd, self.fingerprint())
             return {'status': 'approval_required', 'token': token, 'action': action, 'preview': preview,
@@ -167,6 +180,12 @@ class CommandGateway:
                 result = self.m.buy_stock(resource, x['quantity'], PRICES[resource], token)
             elif a == 'appoint':
                 result = self.m.appoint(x['person_id'], x['department_id'])
+            elif a == 'park_open':
+                from .park_opening import ParkOpening
+                result=ParkOpening(self).authorize()
+            elif a == 'park_close':
+                from .park_opening import ParkOpening
+                result=ParkOpening(self).close()
             else:
                 raise ValueError('Not executable')
             w, _ = self.m.snapshot()
