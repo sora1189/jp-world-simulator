@@ -111,6 +111,11 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 <button type="button" id="transfer-confirm" class="backup-btn" hidden>確認して新しいファイルを作成</button>
 <button type="button" id="transfer-reject" class="backup-btn" hidden>候補を破棄</button>
 </div>
+<div class="panel"><small>内部QA / データ診断</small>
+<button type="button" id="qa-run" class="backup-btn">現在の世界を診断</button>
+<p class="note" id="qa-status">未実施。内部データの検査は一般公開の許可ではありません。</p>
+<ul id="qa-results" class="backup-files"></ul>
+</div>
 <h2>OPERATIONS STATUS</h2>
 <div class="panel"><small>ゲーム内日付</small><strong id="game-date">--</strong></div>
 <div class="panel"><small>InGen資金（USD）</small><strong id="cash">--</strong></div>
@@ -129,6 +134,7 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 let selected='advisor',selectedName='中央管制・経営補佐',gemini=false,contacts=null,busy=false;
 let worldRevision=0,currentWorldId=null,worldCount=1,worldSwitching=false,orderBusy=false;
 let backupBusy=false,backupEnabled=false,restoreCount=0,transferPending=null;
+let qaBusy=false;
 function updateTransferControl(){
  const safe=!backupBusy&&!busy&&!orderBusy&&!worldSwitching;
  id('restore-picker').disabled=!backupEnabled||restoreCount===0||!safe;
@@ -207,6 +213,31 @@ async function refreshBackups(){
  }
  updateBackupControl();
 }
+id('qa-run').addEventListener('click',async()=>{
+ if(qaBusy)return;
+ const generation=worldRevision;
+ qaBusy=true;id('qa-run').disabled=true;
+ id('qa-status').textContent='現在の世界データを読み取り専用で診断しています…';
+ id('qa-results').replaceChildren();
+ try{
+  const report=await getJson('/api/qa/diagnostics');
+  if(generation!==worldRevision)return;
+  id('qa-status').textContent=
+   (report.diagnostic_status==='pass'?'内部データ検査：合格':'内部データ検査：要確認')+
+   ' / '+report.passed_count+' / '+report.checks.length+
+   '件。一般公開の準備が完了したわけではありません。';
+  for(const item of report.checks){
+   if(!item.passed)id('qa-results').append(el('li',item.description+'：要確認'));
+  }
+  if(report.failed_count===0)id('qa-results').append(
+    el('li','DBと現在の画面表示の整合性を確認。未完成機能は引き続き対象外。'));
+  id('qa-results').append(
+    el('li','公開前に必要な追加確認：'+
+      report.release_gates.filter(g=>g.status!=='passed').length+'項目'));
+ }catch(e){
+  if(generation===worldRevision)id('qa-status').textContent='診断失敗: '+e.message;
+ }finally{qaBusy=false;id('qa-run').disabled=false;}
+});
 function clearTransfer(message){
  transferPending=null;
  id('transfer-confirm').hidden=true;
@@ -299,6 +330,8 @@ id('world-select').addEventListener('change',async()=>{
     headers:{'Content-Type':'application/json','X-JP-Chat':'1'},
     body:JSON.stringify({world_id:next})});
   worldRevision++;
+  id('qa-status').textContent='世界を変更したため、再診断が必要です。';
+  id('qa-results').replaceChildren();
   selectedOrder=null;
   clearTransfer('世界の切替により復元・複製の確認候補は失効しました。');
   id('order-approve').hidden=true;id('order-reject').hidden=true;
