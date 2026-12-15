@@ -1,4 +1,4 @@
-"""B-01: conservative InGen Nublar opening authorization (not visitor admission).
+"""B-01: executive-controlled InGen opening declaration with advisory risk checks.
 
 A human-authorized, world-scoped *game administrative decision*, not a real
 physical-safety certificate. Infrastructure/power/fence reviews are only
@@ -75,10 +75,8 @@ class ParkOpening:
         missing=[item['id'] for item in checks if not item['ready']]
         record=self._stored()
         authorized=bool(record and record['decision']=='authorized')
-        if authorized and missing:
-            status='authorized_but_suspended'
-        elif authorized:
-            status='authorized_planning_only'
+        if authorized:
+            status='authorized_with_warnings' if missing else 'authorized_planning_only'
         elif record and record['decision']=='closed':
             status='closed'
         else:
@@ -87,7 +85,9 @@ class ParkOpening:
             'site_id':SITE,'date':today,'status':status,
             'authorization_recorded':authorized,
             'authorization_date':record['decided_at'] if record else None,
-            'can_authorize':not missing and not authorized,
+            'can_authorize':not authorized,
+            'advisory_only':True,'override_available':bool(missing) and not authorized,
+            'risk_warnings':missing,
             'can_close':authorized,
             'checks':checks,'missing_requirements':missing,
             'active_facilities_considered':[x['entity_id'] for x in required_facilities],
@@ -116,9 +116,6 @@ class ParkOpening:
             review=self.review()
             if review['authorization_recorded']:
                 raise ValueError('開園承認はすでに記録されています。')
-            if review['missing_requirements']:
-                raise ValueError('開園条件が未達成です: '+
-                                 ', '.join(review['missing_requirements']))
             day=self.g.context()['date']
             self._ensure_table()
             self.m.conn.execute("""INSERT INTO park_opening_state
@@ -132,8 +129,13 @@ class ParkOpening:
                 'physical_safety_certified':False,
                 'visitor_admission_enabled':False,
                 'checks':[{'id':c['id'],'ready':c['ready']} for c in review['checks']],
+                'override_used':bool(review['missing_requirements']),
+                'risk_warnings':list(review['missing_requirements']),
                 'api_calls':0})
-            return {'status':'authorized','site_id':SITE,'date':day,
+            return {'status':'authorized_with_warnings' if review['missing_requirements'] else 'authorized',
+                    'risk_warnings':list(review['missing_requirements']),
+                    'override_used':bool(review['missing_requirements']),
+                    'site_id':SITE,'date':day,
                     'physical_safety_certified':False,
                     'visitor_admission_enabled':False,'action_executed':True}
 
