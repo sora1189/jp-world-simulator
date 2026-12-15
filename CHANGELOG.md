@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 09-03 accepted; Phase 09-04 integration suite pending
+09-03 Windows acceptance: 1195/1195 PASS (29.430s). Demo HTTP GET /, /api/contacts, /api/overview, /api/history returned 200; favicon 404 noncritical. Added 31 new offline integration tests (real loopback subprocess, command preview/rejection/approval, security headers, persistence, cross-world isolation, role-scoped contact updates, an actual first research day). UI refreshes status and roster after accepted commands. Expected full 09-04: 1226; Windows verification not yet received. No Gemini live API test, no completed park opening claims.
+
 ## 2026-12-15 — 09-03 explicit order approval and Nublar reference map (pending)
 09-02 accepted on Windows: 1167/1167 PASS (60.052s). Added two-step, explicit executive action approval through existing gateway with single-use tokens; no chat-to-action autoexecution. Added 16 Nublar reference-image-pixel paddock candidates from the 2026-11-27 user-traced JSON, not surveyed geographic locations or active facilities. Sorna map excluded. 28 new offline tests; expected 1195. No API calls in tests.
 
