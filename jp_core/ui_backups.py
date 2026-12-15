@@ -6,6 +6,7 @@ download, upload, or delete endpoint. Files are deliberately ignored by Git.
 """
 import os
 import re
+import hashlib
 import sqlite3
 import tempfile
 from datetime import datetime, timezone
@@ -27,15 +28,20 @@ def _source(store):
 
 
 def _folder(path, create=False):
-    folder = path.parent / BACKUP_DIR
-    if folder.is_symlink():
-        raise ValueError('バックアップ先にシンボリックリンクは使用できません。')
-    if create:
-        folder.mkdir(mode=0o700, exist_ok=True)
-    if folder.exists() and not folder.is_dir():
-        raise ValueError('バックアップ先がフォルダーではありません。')
-    if folder.is_symlink():
-        raise ValueError('バックアップ先にシンボリックリンクは使用できません。')
+    # Keep separate databases in the same parent directory isolated from
+    # each other's backup catalogs. Never reveal an original DB pathname.
+    identity=hashlib.sha256(os.path.normcase(str(path)).encode('utf-8')).hexdigest()[:16]
+    root=path.parent / BACKUP_DIR
+    folder=root / identity
+    for directory in (root,folder):
+        if directory.is_symlink():
+            raise ValueError('バックアップ先にシンボリックリンクは使用できません。')
+        if create:
+            directory.mkdir(mode=0o700, exist_ok=True)
+        if directory.exists() and not directory.is_dir():
+            raise ValueError('バックアップ先がフォルダーではありません。')
+        if directory.is_symlink():
+            raise ValueError('バックアップ先にシンボリックリンクは使用できません。')
     return folder
 
 

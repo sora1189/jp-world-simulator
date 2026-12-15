@@ -97,7 +97,7 @@ button.send:disabled,textarea:disabled{opacity:.48;cursor:not-allowed}
 <button type="button" id="backup-create" class="backup-btn" disabled>バックアップを作成</button>
 <p class="note" id="backup-status">保存先の設定を確認中…</p>
 <ul id="backup-list" class="backup-files"></ul>
-<p class="note">指定したDBと同じフォルダーの jp_backups に保存します。既存のファイルは上書きしません。復元・削除機能はまだありません。</p>
+<p class="note">指定したDBと同じフォルダーの jp_backups 内に、DB別の保存先を作ります。既存のファイルは上書きしません。復元・削除機能はまだありません。</p>
 </div>
 <h2>OPERATIONS STATUS</h2>
 <div class="panel"><small>ゲーム内日付</small><strong id="game-date">--</strong></div>
@@ -186,9 +186,9 @@ id('backup-create').addEventListener('click',async()=>{
  try{
   const result=await getJson('/api/backups/create',{method:'POST',
    headers:{'Content-Type':'application/json','X-JP-Chat':'1'},body:'{}'});
+  await refreshBackups();
   id('backup-status').textContent='バックアップ成功: '+result.backup.filename+
     ' / '+result.world_count+'世界を含みます。';
-  await refreshBackups();
  }catch(e){id('backup-status').textContent='バックアップ失敗: '+e.message;}
  finally{backupBusy=false;updateWorldControl();}
 });
