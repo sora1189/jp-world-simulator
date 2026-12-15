@@ -1,3 +1,6 @@
+## 2026-12-15 — Phase 09-02: Nublar control room and personnel chat (pending)
+Phase 09-01 formally accepted on laptop Windows: 1134/1134 PASS (39.024s). Added current-appointment-bound employee directory, individual chat history with world/role isolation, control-room UI, and optional explicit Gemini read-only chat. Sorna remains remote-only placeholder without a map. 33 new offline tests; expected full regression 1167. No new world mutations or action confirmation UI.
+
 ## 2026-12-15 — Normalize README detail across all phases
 
 Replaced the uneven, subphase-heavy README with a uniform Phase 00–11 overview. Each phase now has one comparable summary and a clear implementation/acceptance status. Kept comprehensive technical records in docs/phase*.md rather than expanding only Phases 07–08. No runtime code or acceptance status changed.
