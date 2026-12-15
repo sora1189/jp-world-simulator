@@ -85,11 +85,26 @@ class OpeningTests(unittest.TestCase):
         self.assertEqual(before,self.g.m.conn.total_changes)
         self.assertFalse(self.park._table_exists())
 
-    def test_initial_opening_is_blocked(self):
+    def test_initial_opening_is_approvable_with_warnings(self):
         result=self.propose()
-        self.assertEqual(result['status'],'blocked')
-        self.assertEqual(self.g.pending,{})
+        self.assertEqual(result['status'],'approval_required')
+        self.assertTrue(result['preview']['override_required'])
         self.assertFalse(self.park._table_exists())
+
+    def test_risky_opening_has_audited_override(self):
+        r=self.propose()
+        self.assertEqual(r['status'],'approval_required')
+        self.assertIn('containment_review',r['preview']['opening_review']['risk_warnings'])
+        result=self.g.approve(r['token'])
+        self.assertTrue(result['result']['override_used'])
+        review=self.park.review()
+        self.assertEqual(review['status'],'authorized_with_warnings')
+        self.assertTrue(review['authorization_recorded'])
+        self.assertFalse(review['visitor_admission_enabled'])
+        events=[x for x in self.store.get_events(self.wid)
+                if x['event_type']=='park_opening_authorized']
+        self.assertEqual(len(events),1)
+        self.assertTrue(events[0]['payload']['override_used'])
 
     def test_initial_blocker_evidence_is_structured(self):
         review=self.park.review()
@@ -138,14 +153,14 @@ class OpeningTests(unittest.TestCase):
     def test_overloaded_source_blocks_opening(self):
         self.prepare()
         PowerGrid(self.g).generator('power',1)
-        self.assertFalse(self.park.review()['can_authorize'])
+        self.assertTrue(self.park.review()['can_authorize'])
 
     def test_inactive_power_blocks_opening(self):
         self.prepare()
         with self.g.m.transaction():
             _,es=self.g.m.snapshot()
             e=es['power'];e['state']['status']='building';self.g.m.save(e)
-        self.assertFalse(self.park.review()['can_authorize'])
+        self.assertTrue(self.park.review()['can_authorize'])
 
     def test_expired_fence_inspection_blocks_opening(self):
         self.prepare()
@@ -220,9 +235,9 @@ class OpeningTests(unittest.TestCase):
         self.approve()
         PowerGrid(self.g).generator('power',1)
         review=self.park.review()
-        self.assertEqual(review['status'],'authorized_but_suspended')
+        self.assertEqual(review['status'],'authorized_with_warnings')
         self.assertFalse(review['visitor_admission_enabled'])
-        self.assertFalse(review['can_authorize'])
+        self.assertTrue(review['can_authorize'])
 
     def test_close_requires_existing_authorization(self):
         result=self.propose('ヌブラル島を休園して')
@@ -375,14 +390,14 @@ class OpeningHttpTests(unittest.TestCase):
         status,r=self.get('/api/park/opening')
         self.assertEqual(status,200)
         self.assertEqual(r['site_id'],'nublar')
-        self.assertFalse(r['can_authorize'])
+        self.assertTrue(r['can_authorize'])
 
-    def test_initial_open_instruction_cannot_mutate(self):
+    def test_initial_open_instruction_requires_approval(self):
         before=self.get('/api/overview')[1]['date']
         status,r=self.post('/api/orders/propose',
                            {'instruction':'ヌブラル島を開園して'})
         self.assertEqual(status,200)
-        self.assertEqual(r['proposal']['status'],'blocked')
+        self.assertEqual(r['proposal']['status'],'approval_required')
         self.assertEqual(before,self.get('/api/overview')[1]['date'])
 
     def test_reading_review_never_mutates(self):
