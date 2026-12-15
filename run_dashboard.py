@@ -1,4 +1,4 @@
-"""Phase 10-01 InGen console: approved orders, Nublar map, session save selection.
+"""Phase 10-02 InGen console: approved orders, world switch and safe backups.
 
 No cloud model is invoked until the user explicitly passes --gemini-model and
 sends a chat message. Separate orders require browser preview, explicit
@@ -6,6 +6,7 @@ confirmation and authoritative CommandGateway approval. Chat remains read-only.\
 """
 import argparse
 import json
+import sqlite3
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from urllib.parse import urlsplit,parse_qs
@@ -19,6 +20,7 @@ from jp_core.gemini import GeminiError
 from jp_core.ui_nublar_map import nublar_reference_map
 from jp_core.ui_executive_orders import draft,confirm,cancel
 from jp_core.ui_saves import catalog,choose
+from jp_core.ui_backups import backup_catalog,create_backup
 
 
 def make_handler(gateway,parser=None,memory=None):
@@ -61,6 +63,8 @@ def make_handler(gateway,parser=None,memory=None):
                     self._send(200,'text/html; charset=utf-8',legacy_html().encode('utf-8'))
                 elif url.path=='/api/worlds':
                     self._json(200,catalog(current()))
+                elif url.path=='/api/backups':
+                    self._json(200,backup_catalog(current()))
                 elif url.path=='/api/overview':
                     self._json(200,overview(current()))
                 elif url.path=='/api/nublar-map':
@@ -86,7 +90,7 @@ def make_handler(gateway,parser=None,memory=None):
             path=urlsplit(self.path).path
             if path not in ('/api/chat','/api/orders/propose',
                             '/api/orders/confirm','/api/orders/reject',
-                            '/api/worlds/select'):
+                            '/api/worlds/select','/api/backups/create'):
                 self._json(405,{'error':'No such action'})
                 return
             if path=='/api/chat' and parser is None:
@@ -136,6 +140,11 @@ def make_handler(gateway,parser=None,memory=None):
                     session['gateway']=selected
                     result={'status':'selected','world_id':selected.m.world_id,
                             'session_only':True,'expired_previous_approvals':True}
+                elif path=='/api/backups/create':
+                    # No client-side path, filename or overwrite arguments.
+                    if body:
+                        raise ValueError('バックアップ作成に引数は不要です。')
+                    result=create_backup(current())
                 else:
                     if set(body)!={'token'}:
                         raise ValueError('tokenだけを指定してください。')
@@ -145,7 +154,7 @@ def make_handler(gateway,parser=None,memory=None):
                 self._json(400,{'error':str(exc)})
             except GeminiError:
                 self._json(502,{'error':'Geminiとの通信に失敗しました。モデル・通信・利用枠を確認してください。'})
-            except (OSError,RuntimeError):
+            except (OSError,RuntimeError,sqlite3.Error):
                 self._json(500,{'error':'ゲームの状態更新に失敗しました。世界データとログを確認してください。'})
 
         def do_PUT(self):
