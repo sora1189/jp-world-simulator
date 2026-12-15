@@ -123,7 +123,8 @@ box-shadow:0 20px 60px #000b;z-index:10}.save-drawer h2{font-size:17px;margin:6p
 aria-label="経営者の指示" placeholder="例：資金状況を確認 / 1日進めて / 研究用資材を3個購入して">
 <button type="submit" id="v-order-draft">候補を作成</button></form>
 <div class="approval" id="v-order-preview" role="status" aria-live="polite" hidden>
-<strong>経営指示の検証結果</strong><pre id="v-order-text"></pre>
+<strong>経営補佐からの報告</strong><p id="v-order-text" style="white-space:pre-wrap;line-height:1.8"></p>
+<details id="v-order-raw" hidden><summary>技術的な結果を見る</summary><pre id="v-order-json"></pre></details>
 <button type="button" id="v-order-approve" hidden>承認して実行</button>
 <button type="button" id="v-order-reject" hidden>候補を破棄</button></div>
 <p class="note">送信時は実行せず指示候補を検査します。費用・日付を変える操作には、別途明示承認が必要です。</p>
@@ -334,8 +335,100 @@ V('v-chat-form').addEventListener('submit',async e=>{e.preventDefault();
  catch(err){if(activeSpeaker===speaker){appendChat('speaker','通信失敗: '+err.message);V('v-chat-input').value=message}}
  finally{V('v-chat-input').disabled=!gemini;V('v-chat-send').disabled=!gemini}
 });
-function showOrder(data){V('v-order-preview').hidden=false;
- V('v-order-text').textContent=JSON.stringify(data,null,2)}
+// All narrative statements come from the approved command and SQLite before/after snapshots.
+function yenlessMoney(cents){
+ return Number.isFinite(cents)?'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'未確認';
+}
+function summarizeDaily(result,before,after){
+ const r=result.result||{}, days=Number.isInteger(r.advanced_days)?r.advanced_days:0;
+ const date=after?.date||result.date||r.current_date||'日付未確認';
+ const lines=[days>0?'経営補佐より、'+date+'の業務報告です。'+days+'日分の時間が経過しました。':
+  '経営補佐より、'+date+'の報告です。今回は時間進行を完了できませんでした。'];
+ if(before&&after&&Number.isFinite(before.cash_cents)&&Number.isFinite(after.cash_cents)){
+  const delta=after.cash_cents-before.cash_cents;
+  lines.push('InGenの保有資金は'+yenlessMoney(after.cash_cents)+'です。'+
+   (delta<0?'直前から'+yenlessMoney(-delta)+'減少しました。':
+   delta>0?'直前から'+yenlessMoney(delta)+'増加しました。':'直前からの資金変動はありません。'));
+ }
+ if(after&&Number.isInteger(after.staff_count)){
+  const count=after.sites?.reduce((n,site)=>n+(site.dinosaurs?.length||0),0);
+  lines.push('在職職員は'+after.staff_count+'名'+
+   (Number.isInteger(count)?'、確認済みの恐竜は'+count+'頭です。':'です。'));
+ }
+ const stops={
+  insufficient_funds:'資金が不足しているため、時間進行は停止しました。財務状況を確認してください。',
+  insufficient_resources:'必要な資材が不足しているため、時間進行は停止しました。資材在庫を確認してください。',
+  project_completed:'研究または建設が完了条件に達したため、時間進行を停止しました。対象の詳細は研究・施設情報で確認してください。'
+ };
+ if(r.stop_reason)lines.push(stops[r.stop_reason]||'時間進行が停止しました。詳細を確認してください。');
+ if(Number.isInteger(r.requested_days)&&days<r.requested_days)
+  lines.push('指定'+r.requested_days+'日間のうち、処理できたのは'+days+'日間です。');
+ lines.push('パークの正式な開園はまだ承認されていません。');
+ return lines.join(String.fromCharCode(10,10));
+}
+function summarizeQuery(topic,value){
+ const labels={overview:'経営全体',finance:'財務',inventory:'資材在庫',
+  research:'研究',facility:'施設',organization:'組織'};
+ if(topic==='finance'&&value&&Number.isFinite(value.cash_cents))
+  return '財務報告：保有資金は'+yenlessMoney(value.cash_cents)+'、ゲーム内日付は'+value.date+'です。';
+ if(topic==='overview'&&value&&Number.isFinite(value.cash_cents))
+  return '経営報告：'+value.date+'時点の資金は'+yenlessMoney(value.cash_cents)+
+   '、在職職員は'+value.staff_count+'名です。';
+ if(topic==='inventory'&&value&&typeof value==='object'&&!Array.isArray(value)){
+  const names={lab_supplies:'研究用資材',building_materials:'建設資材'};
+  const inventory=Object.entries(value).map(([k,v])=>(names[k]||k)+'：'+v);
+  return '在庫報告：'+(inventory.length?inventory.join('、')+'。':'記録なし。');
+ }
+ if(Array.isArray(value)){
+  if(!value.length)return (labels[topic]||'対象')+'の登録記録はありません。';
+  const items=value.slice(0,5).map(v=>v.name+'（'+(v.status||'状態未登録')+
+   (v.progress==null?'':'、進捗'+v.progress+'%')+'）');
+  return (labels[topic]||'対象')+'の状況：'+items.join('、')+
+   (value.length>5?'など全'+value.length+'件。':'。');
+ }
+ return (labels[topic]||'対象')+'の照会が完了しました。詳細データは折りたたみ欄で確認できます。';
+}
+function narrateOrder(data,before,after){
+ if(data.error)return '経営補佐：処理に失敗しました。'+data.error;
+ if(data.status==='checking')return '経営補佐：ご指示を確認しています。まだ世界の状態は変更していません。';
+ if(data.status==='rejected')return '経営補佐：指示候補を破棄しました。ゲーム世界の状態は変更していません。';
+ if(data.status==='executed'){
+  if(data.action==='advance')return summarizeDaily(data,before,after);
+  const names={start:'研究・建設計画の開始',buy_stock:'資材の購入',appoint:'部門責任者の任命'};
+  const delta=before&&after?after.cash_cents-before.cash_cents:null;
+  return '経営補佐：'+(names[data.action]||'経営指示')+'を実行しました。'+
+   (after?'現在の保有資金は'+yenlessMoney(after.cash_cents)+'です。':'')+
+   (Number.isFinite(delta)&&delta!==0?'資金は'+yenlessMoney(Math.abs(delta))+
+    (delta<0?'減少':'増加')+'しました。':'');
+ }
+ const p=data.proposal||{},v=p.preview||{};
+ if(p.status==='approval_required'){
+  if(p.action==='advance')
+   return '経営補佐：'+v.days+'日分の時間進行をご提案します。給与・維持費・研究費は実行時の世界状態で計算します。まだ実行していません。ご確認のうえ承認してください。';
+  if(p.action==='buy_stock')
+   return '経営補佐：資材'+v.quantity+'個を'+yenlessMoney(v.cost_cents)+'で購入する案です。まだ発注・支払いは行っていません。';
+  if(p.action==='start')
+   return '経営補佐：研究・建設計画の開始案です。予定期間'+v.days+'日、計画費用'+yenlessMoney(v.project_cost_cents)+'（別途経費は含みません）。まだ実行していません。';
+  return '経営補佐：指示候補を作成しました。正式な承認があるまで世界は変更されません。';
+ }
+ if(p.status==='unsupported')
+  return '経営補佐：この指示は現在のシステムでは未対応です。世界の状態は変更していません。';
+ if(p.status==='report_many')
+  return '経営補佐からの報告です。'+String.fromCharCode(10)+
+   Object.entries(p.result||{}).map(([k,v])=>summarizeQuery(k,v)).join(String.fromCharCode(10));
+ if(p.status==='report')
+  return '経営補佐からの報告です。'+String.fromCharCode(10)+
+   summarizeQuery(data.interpretation?.args?.topic,p.result);
+ return '経営補佐：結果を受け取りました。詳しい項目は「技術的な結果を見る」で確認できます。';
+}
+function showOrder(data,before,after){
+ V('v-order-preview').hidden=false;
+ V('v-order-text').textContent=narrateOrder(data,before,after);
+ const details=V('v-order-raw');
+ details.hidden=data.status==='checking';
+ details.open=false;
+ if(!details.hidden)V('v-order-json').textContent=JSON.stringify(data,null,2);
+}
 function resetApproval(){currentToken=null;V('v-order-approve').hidden=true;V('v-order-reject').hidden=true}
 V('v-order-form').addEventListener('submit',async e=>{e.preventDefault();if(working)return;
  const instruction=V('v-order-input').value.trim();if(!instruction)return;resetApproval();
@@ -349,13 +442,16 @@ for(const item of [['v-day-one','1日進めて'],['v-day-week','1週間進めて
  V(item[0]).addEventListener('click',()=>{V('v-order-input').value=item[1];
   V('v-order-form').requestSubmit()})
 }
-function recordAction(title,text){localActions.push({title,text,date:overviewData?overviewData.date:'--'});renderView()}
+function recordAction(title,text){localActions.push({title,text,date:overviewData?overviewData.date:'--'});changeTab('story')}
 V('v-order-approve').addEventListener('click',async()=>{
  if(!currentToken||working)return;
  if(!window.confirm('この指示を実行して世界データを変更しますか？'))return;
- const token=currentToken;resetApproval();setWorking(true);
- try{const response=await post('/api/orders/confirm',{token});showOrder(response);
-   await refreshAll();recordAction('承認して実行',JSON.stringify(response))}
+ const token=currentToken,before=overviewData;resetApproval();setWorking(true);
+ try{const response=await post('/api/orders/confirm',{token});
+   await refreshAll();
+   const report=narrateOrder(response,before,overviewData);
+   showOrder(response,before,overviewData);
+   recordAction(response.action==='advance'?'経営補佐 — 日次報告':'経営補佐 — 業務報告',report)}
  catch(err){showOrder({error:err.message})}finally{setWorking(false)}
 });
 V('v-order-reject').addEventListener('click',async()=>{
