@@ -156,6 +156,66 @@ class PaddockOperations:
                 raise ValueError('有効な給餌記録と島の餌在庫が必要です。')
             return self._move(animal, enclosure_id, 'paddock', caretaker_id, evidence, day)
 
+    def force_release(self, dinosaur_id, enclosure_id, evidence):
+        """Executive override: move a real living dinosaur despite *planning* warnings.
+
+        Records the placement as high risk; never fabricates enclosure safety,
+        funds, staff, transport equipment, injury or an escape event.
+        """
+        evidence = DinosaurLifecycle._evidence(evidence)
+        with self.m.transaction():
+            day = self.g.context()['date']
+            _, es = self.m.snapshot()
+            animal = DinosaurCare._animal(es, dinosaur_id)
+            target = Containment(self.g)._enclosure(es, enclosure_id)
+            state = animal['state']
+            site = state.get('site_id')
+            if target['definition'].get('location_id') != site:
+                raise ValueError('別の島への輸送はこの命令ではできません。')
+            if state.get('housing') not in ('lab_quarantine', 'paddock'):
+                raise ValueError('個体の現在の収容状態が不明です。')
+            if state.get('housing') == 'paddock' and state.get('location_id') == enclosure_id:
+                return {'status': 'unchanged', 'action_executed': False}
+            previous = es.get(state.get('location_id'))
+            if not previous or previous['entity_type'] != 'facility':
+                raise ValueError('移送元が存在しません。')
+            row = next(x for x in self.status(site)['paddocks']
+                       if x['enclosure_id'] == enclosure_id)
+            warnings = list(row['operational_blockers'])
+            if target['state'].get('status') != 'active':
+                warnings.append('enclosure_unfinished_or_inactive')
+            if state.get('health') != 'stable':
+                warnings.append('dinosaur_health_not_stable')
+            if not row['configuration']:
+                warnings.append('species_capacity_and_caretaker_unconfigured')
+            else:
+                if animal['definition'].get('species_id') != row['configuration']['species_id']:
+                    warnings.append('species_mismatch')
+                if row['free_slots'] <= 0:
+                    warnings.append('capacity_exceeded')
+            care = DinosaurCare(self.g).status(site)
+            feeding = next((x for x in care['animals'] if x['dinosaur_id'] == dinosaur_id),None)
+            if not feeding or feeding['days_since_feed'] is None or feeding['days_since_feed'] > 7:
+                warnings.append('feeding_record_missing_or_stale')
+            warnings = sorted(set(warnings))
+            previous_location = state.get('location_id')
+            state.update(location_id=enclosure_id, housing='paddock',
+                         enclosure_placement_authorized=True,
+                         welfare_verified=False,
+                         executive_override=True,
+                         containment_risk_warnings=warnings)
+            self.m.save(animal)
+            self.m.event(day, 'dinosaur_force_released', {
+                'dinosaur_id': dinosaur_id, 'previous_facility_id': previous_location,
+                'enclosure_id': enclosure_id, 'warnings': warnings,
+                'executive_override': True, 'approved_by': 'player',
+                'evidence': evidence, 'actual_physical_safety_verified': False,
+                'escape_simulated': False, 'api_calls': 0})
+            return {'status':'released_at_risk', 'dinosaur_id':dinosaur_id,
+                    'enclosure_id':enclosure_id,'warnings':warnings,
+                    'executive_override':True,'action_executed':True,
+                    'escape_simulated':False}
+
     def return_to_lab(self, dinosaur_id, facility_id, caretaker_id, evidence):
         evidence = DinosaurLifecycle._evidence(evidence)
         DinosaurLifecycle._id(facility_id, '研究室ID')
