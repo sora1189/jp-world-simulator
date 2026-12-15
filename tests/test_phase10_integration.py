@@ -331,7 +331,7 @@ class SaveJourneyHttpTests(unittest.TestCase):
     def request_json(self,path,payload=None,headers=None):
         hdr={'Content-Type':'application/json','X-JP-Chat':'1'}
         hdr.update(headers or {})
-        req=request.Request(clsurl:=self.base+path,
+        req=request.Request(self.base+path,
             data=json.dumps(payload).encode('utf-8') if payload is not None else None,
             headers=hdr,method='POST' if payload is not None else 'GET')
         try:
