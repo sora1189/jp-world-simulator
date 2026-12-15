@@ -325,6 +325,43 @@ class SaveAndIsolationIntegrationTests(unittest.TestCase):
         self.assertFalse(any(f['position_verified'] for f in
                              nublar_reference_map(self.g)['game_facilities']))
 
+    def test_initial_research_flow_is_real_and_persistent(self):
+        original_cash=self.g.context()['cash_cents']
+        for instruction in ('研究用資材を3個購入して',
+                            '標本調査を開始して',
+                            '1日進めて'):
+            proposal=draft(self.g,instruction)['proposal']
+            self.assertEqual(proposal['status'],'approval_required')
+            confirm(self.g,proposal['token'])
+        self.reopen()
+        _,entities=self.g.m.snapshot()
+        research=entities['research_specimen']['state']
+        self.assertEqual(research['status'],'running')
+        self.assertGreater(research['progress'],0)
+        self.assertEqual(self.g.context()['date'],'1985-01-02')
+        self.assertEqual(self.g.context()['inventory']['lab_supplies'],1)
+        self.assertLess(self.g.context()['cash_cents'],original_cash)
+        self.assertEqual(self.other_g.context()['date'],'1985-01-01')
+        event_types={ev['event_type'] for ev in self.store.get_events(self.world)}
+        self.assertIn('project_started',event_types)
+        self.assertIn('daily_accounting',event_types)
+
+    def test_appointing_staff_changes_current_ai_contacts(self):
+        self.g.m.hire('wu',0,'ui-integration-employment')
+        before=next(x for x in directory(self.g)['departments']
+                    if x['department_id']=='dept_research')
+        self.assertFalse(before['contactable'])
+        proposal=draft(self.g,'ヘンリー・ウーを研究責任者に任命して')['proposal']
+        self.assertEqual(proposal['status'],'approval_required')
+        confirm(self.g,proposal['token'])
+        self.reopen()
+        after=next(x for x in directory(self.g)['departments']
+                   if x['department_id']=='dept_research')
+        self.assertTrue(after['contactable'])
+        self.assertEqual(after['speaker_id'],'wu')
+        self.assertFalse(any(x['contactable'] for x in
+                             directory(self.other_g)['departments']))
+
     def test_world_authority_is_scoped(self):
         token=draft(self.g,'1日進めて')['proposal']['token']
         with self.assertRaises(ValueError):
