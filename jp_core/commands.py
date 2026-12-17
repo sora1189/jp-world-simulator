@@ -16,7 +16,8 @@ PROJECTS = {'research_specimen': (30, 500000, 3, 2),
 PRICES = {'lab_supplies': 10000, 'building_materials': 50000}
 FIELDS = {'query': {'topic'}, 'advance': {'days'}, 'start': {'entity_id'},
           'buy_stock': {'resource', 'quantity'}, 'appoint': {'person_id', 'department_id'},
-          'query_many': {'topics'}, 'unsupported': set()}
+          'query_many': {'topics'}, 'park_open': {'site_id'},
+          'park_close': {'site_id'}, 'unsupported': set()}
 
 
 def validate(raw):
@@ -49,6 +50,8 @@ def validate(raw):
             raise ValueError('Invalid identifier')
     if action == 'query' and args['topic'] not in ('overview', 'research', 'facility', 'organization', 'inventory', 'finance'):
         raise ValueError('Unknown report')
+    if action in ('park_open','park_close') and args['site_id']!='nublar':
+        raise ValueError('開園管理はヌブラル島のみです。')
     if action == 'start' and args['entity_id'] not in PROJECTS:
         raise ValueError('Project not yet supported')
     if action == 'buy_stock' and args['resource'] not in PRICES:
@@ -64,6 +67,35 @@ class AtomicManagement(Management):
         else:
             with super().transaction():
                 yield
+
+
+    def after_day(self):
+        # Enabled only when the activity table exists (legacy saves remain compatible).
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='activity_tasks'").fetchone():
+            from .activity_queue import ActivityQueue
+            ActivityQueue(CommandGateway(self.store,self.world_id)).tick()
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_activities'").fetchone():
+            from .plan_activities import PlanActivities
+            PlanActivities(CommandGateway(self.store,self.world_id)).tick()
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='personal_cycles'").fetchone():
+            from .goal_cycle import GoalCycle
+            GoalCycle(CommandGateway(self.store,self.world_id)).tick()
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='organization_schedule'").fetchone():
+            from .organization_scheduler import OrganizationScheduler
+            OrganizationScheduler(CommandGateway(self.store,self.world_id)).tick()
+            from .staff_operations import StaffOperations
+            StaffOperations(CommandGateway(self.store,self.world_id)).tick()
+        # Phase 07-12 is independent of the optional organization scheduler.
+        # Enabled incidents observe the committed day's authoritative state,
+        # still within this same advance transaction for atomic rollback.
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='world_incident_config'").fetchone():
+            from .world_incidents import WorldIncidents
+            WorldIncidents(CommandGateway(self.store,self.world_id)).tick()
+        # Phase 07-13: derived causal arcs run AFTER Phase 07-12 incident
+        # transitions. Disabled by default; existing saves remain unchanged.
+        if self.conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='causal_history_config'").fetchone():
+            from .causal_history import CausalHistory
+            CausalHistory(CommandGateway(self.store,self.world_id)).tick()
 
 
 class CommandGateway:
@@ -111,6 +143,19 @@ class CommandGateway:
                                staff=staff, resource_units_per_day=units, resource_units_total=days*units)
             elif action == 'buy_stock':
                 preview['cost_cents'] = PRICES[args['resource']]*args['quantity']
+            elif action in ('park_open','park_close'):
+                from .park_opening import ParkOpening
+                review=ParkOpening(self).review(args['site_id'])
+                preview['opening_review']=review
+                if action=='park_open' and not review['can_authorize']:
+                    return {'status':'blocked','action':action,'preview':preview,
+                            'message':'この世界線では既に開園しています。'}
+                if action=='park_open' and review['missing_requirements']:
+                    preview['override_warning']='安全・設備の不備があります。経営者承認で強行開園できます。'
+                    preview['override_required']=True
+                if action=='park_close' and not review['can_close']:
+                    return {'status':'blocked','action':action,'preview':preview,
+                            'message':'休園対象の開園許可がありません。'}
             self.pending.clear()
             self.pending[token] = (cmd, self.fingerprint())
             return {'status': 'approval_required', 'token': token, 'action': action, 'preview': preview,
@@ -138,6 +183,12 @@ class CommandGateway:
                 result = self.m.buy_stock(resource, x['quantity'], PRICES[resource], token)
             elif a == 'appoint':
                 result = self.m.appoint(x['person_id'], x['department_id'])
+            elif a == 'park_open':
+                from .park_opening import ParkOpening
+                result=ParkOpening(self).authorize()
+            elif a == 'park_close':
+                from .park_opening import ParkOpening
+                result=ParkOpening(self).close()
             else:
                 raise ValueError('Not executable')
             w, _ = self.m.snapshot()

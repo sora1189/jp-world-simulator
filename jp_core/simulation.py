@@ -87,16 +87,27 @@ class Simulation:
                     raise ValueError("Land rights not established")
             if self.allocated(entities) + staff > max(0, company["staff_count"] - 1):
                 raise ValueError("Not enough unassigned staff (executive excluded)")
+            # 07-07: internal work also occupies a real employee seat.
+            # Named assignments are optional; legacy anonymous slots remain.
+            from .project_staffing import reserve
             if daily_cost_cents > company["cash_cents"]:
                 raise ValueError("Insufficient funds for first project day")
+            named = reserve(self, entity_id, e["entity_type"], staff, entities,
+                            world["current_date"])
             state.update(status="running" if research else "building", duration_days=days,
-                         elapsed_days=0, daily_cost_cents=daily_cost_cents,
+                         elapsed_days=0, effective_work_units=0,
+                         qualified_work_days=0,
+                         daily_cost_cents=daily_cost_cents,
                          assigned_staff=staff, progress=0, resource_units_per_day=resource_units_per_day)
             self.save(e)
             self.event(world["current_date"], "project_started",
                        {"entity_id":entity_id, "days":days, "staff":staff,
                         "daily_cost_cents":daily_cost_cents, "resource_units_per_day":resource_units_per_day})
             return dict(state)
+
+    def after_day(self):
+        """Optional trusted local extension; called inside the daily transaction."""
+        return None
 
     def advance(self, days):
         self.positive(days, "days")
@@ -153,12 +164,43 @@ class Simulation:
                     if inventory:
                         state["inventory"] = inventory
                     self.save(company)
+                    # 07-08: attendance is calculated once per successful
+                    # game day before project and internal work progress.
+                    from .staff_wellbeing import StaffWellbeing
+                    from .project_staffing import assignments, active_desk
+                    wellbeing = StaffWellbeing(type('WorldGateway', (), {'m':self})())
+                    wellbeing.daily_tick(next_day)
+                    daily_assignments = assignments(self)
+                    care_busy = active_desk(self) | {a['person_id'] for a in daily_assignments}
                     finished = []
+                    from .project_staffing import bonus, release
                     for e in projects:
                         p = e["state"]
                         p["elapsed_days"] += 1
-                        p["progress"] = min(100, 100*p["elapsed_days"]//p["duration_days"])
-                        if p["elapsed_days"] >= p["duration_days"]:
+                        # Existing projects and anonymous staffing retain the
+                        # original exactly-one-work-unit-per-calendar-day rule.
+                        named=[a['person_id'] for a in daily_assignments
+                               if a['project_id']==e['entity_id']]
+                        anonymous=max(0,p.get('assigned_staff',0)-len(named))
+                        active_named=(not wellbeing.enabled() or any(
+                            wellbeing.status_for(pid,next_day)['can_work'] for pid in named))
+                        base_work=(1 if anonymous or active_named else 0)
+                        # The skill bonus is earned every third *qualified
+                        # workday*, not every third calendar day. Weekends and
+                        # leave do not accumulate bonus credit.
+                        qualified_today = bool(base_work and bonus(self, e["entity_id"], next_day))
+                        qualified_days = p.get("qualified_work_days", 0) + int(qualified_today)
+                        p["qualified_work_days"] = qualified_days
+                        extra = int(qualified_today and qualified_days % 3 == 0)
+                        units = p.get("effective_work_units", p["elapsed_days"]-1) + base_work + extra
+                        p["effective_work_units"] = units
+                        p["progress"] = min(100, 100*units//p["duration_days"])
+                        if extra:
+                            self.event(next_day, "project_staff_skill_bonus", {
+                                "project_id":e["entity_id"],"extra_units":extra,
+                                "effective_work_units":units,
+                                "action_executed":False})
+                        if units >= p["duration_days"]:
                             p["status"] = "completed" if e["entity_type"] == "research" else "active"
                             p["assigned_staff"] = 0
                             if e["entity_type"] == "research":
@@ -166,12 +208,37 @@ class Simulation:
                                 tech["state"]["status"] = "available"
                                 self.save(tech)
                             finished.append(e["entity_id"])
+                            release(self, e["entity_id"], next_day)
                             self.event(next_day, "project_completed", {"entity_id":e["entity_id"]})
                         self.save(e)
                     self.conn.execute("UPDATE worlds SET current_date=? WHERE world_id=?", (next_day,self.world_id))
                     self.event(next_day,"daily_accounting",{"payroll_cents":payroll,"maintenance_cents":maintenance,
                         "research_cents":research_cost,"construction_cents":construction_cost,
                         "total_cents":total,"cash_cents":state["cash_cents"], "resources_used":needs})
+                    from .dinosaur_biology import daily_biology
+                    daily_biology(self, next_day)
+                    self.after_day()
+                    from .autonomous_care import daily_care
+                    daily_care(self, next_day, care_busy)
+                    from .feed_procurement import daily_procurement
+                    daily_procurement(self, next_day, care_busy)
+                    from .veterinary import daily_veterinary
+                    daily_veterinary(self, next_day, care_busy)
+                    from .dinosaur_behavior import daily_behavior
+                    daily_behavior(self, next_day)
+                    from .ecosystem_interactions import daily_ecosystem
+                    daily_ecosystem(self, next_day)
+                    from .dinosaur_personality import daily_personality
+                    daily_personality(self, next_day)
+                    from .dinosaur_social_dynamics import daily_social_dynamics
+                    daily_social_dynamics(self, next_day)
+                    from .reproduction import daily_reproduction, discover
+                    daily_reproduction(self, next_day)
+                    discover(self, next_day)
+                    from .dinosaur_observations import daily_observations
+                    daily_observations(self, next_day)
+                    from .dinosaur_care_cases import daily_cases
+                    daily_cases(self, next_day)
                     completed += 1
                     if finished:
                         stop = "project_completed"

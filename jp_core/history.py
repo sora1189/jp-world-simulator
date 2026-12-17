@@ -22,9 +22,12 @@ def summarize(kind,p,names):
         return f"{desc}：資金増減 {dollars(p['delta_cents'])}、取引直後残高 {dollars(p['cash_cents'])}"
     if kind=='advance_blocked':
         return '時間進行停止：資材不足' if 'shortages' in p else '時間進行停止：資金不足'
+    if kind=='unexpected_nest_discovered': return '飼育職員が想定外の卵を発見'
+    if kind=='unexpected_dinosaur_discovered': return '飼育職員が未登録の恐竜を発見：'+name('dinosaur_id')
+    if kind=='unexpected_sex_observed': return '飼育職員が恐竜の性別の異常を確認'
     return None
 
-KINDS=('scenario_created','project_started','project_completed','person_hired','department_head_appointed','cash_transaction','advance_blocked')
+KINDS=('scenario_created','project_started','project_completed','person_hired','department_head_appointed','cash_transaction','advance_blocked','unexpected_nest_discovered','unexpected_dinosaur_discovered','unexpected_sex_observed')
 
 def history(gateway,query='',start=None,end=None,limit=12,max_bytes=3000):
     context=gateway.context()

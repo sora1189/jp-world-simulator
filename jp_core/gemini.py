@@ -84,6 +84,9 @@ class GeminiParser:
         payload={'systemInstruction':{'parts':[{'text':system}]},
                  'contents':[{'role':'user','parts':[{'text':prompt}]}],
                  'generationConfig':{'responseMimeType':'application/json','maxOutputTokens':1024,'candidateCount':1}}
+        schema=getattr(validator,'response_schema',None)
+        if schema is not None:
+            payload['generationConfig']['responseSchema']=schema
         row=self.usage.reserve(self.model,self.rpm,self.rpd)
         metadata={}
         started=time.monotonic()
@@ -103,6 +106,13 @@ class GeminiParser:
             self.usage.finish(row,'ok',metadata,round((time.monotonic()-started)*1000))
             return raw
         except Exception as exc:
+            if stage=='command validation' and isinstance(exc,ValueError) and getattr(validator,'nonexecuting_plan',False):
+                # Reject the entire non-executable proposal; retain quota accounting.
+                # Never expose model text or untrusted exception details.
+                allowed={'Invalid plan structure','Invalid plan choice','Invalid plan reason','Invalid plan steps','Invalid step count','Duplicate key'}
+                reason=str(exc) if str(exc) in allowed else 'Invalid JSON or plan format'
+                self.usage.finish(row,'failed',metadata,round((time.monotonic()-started)*1000))
+                raise GeminiError('Plan validation rejected: '+reason+'; no plan saved; retry manually') from None
             self.disabled=True
             self.failure=str(exc) if isinstance(exc,GeminiError) else stage+' ('+type(exc).__name__+')'
             self.usage.finish(row,'failed',metadata,round((time.monotonic()-started)*1000))
