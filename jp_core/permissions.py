@@ -1,6 +1,7 @@
 """Read-only least-privilege policy based on actual appointments, not identity."""
 from .reporting import render_data, inventory
 from .personality import personality, PROFILES
+from .goals import goal_view
 
 DEPARTMENT_TOPICS={
     'dept_research':('research',),
@@ -40,7 +41,8 @@ def employee_context(context,entities,speaker):
             company[label]=render_data([x for x in context['entities'] if x['type']==kind])
     return {'speaker':e['name'],'role':'InGen職員',
             'appointments':[d['name']+' 責任者' for d in departments],
-            'personality':personality(e),'company':company}
+            'personality':personality(e),'company':company,
+            **({'personal_goal_progress':goal_view(e,entities)} if speaker in PROFILES else {})}
 
 def candidate_context(context,entities,speaker):
     e=entities.get(speaker)

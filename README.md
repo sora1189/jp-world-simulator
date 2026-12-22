@@ -1,36 +1,114 @@
-# JP World Simulator — v0.0.5
-非公式のAI世界・物語・企業経営シミュレーター。Python 3.10+、標準ライブラリのみ。
+# JP World Simulator
 
-## Run
-```sh
-python main.py create
-python main.py list
-python main.py show WORLD_ID
-python manage.py WORLD_ID hire-agreed wu 500000 hire-001
-python manage.py WORLD_ID appoint wu dept_research
-python manage.py WORLD_ID buy-stock lab_supplies 20 10000 stock-001
-python manage.py WORLD_ID start research_specimen --days 10 --daily-cost-cents 500000 --staff 3 --resource-units-per-day 2
-python simulate.py advance WORLD_ID --weeks 2
-python manage.py WORLD_ID ledger
-python -m unittest discover -s tests -v
+> **開発概要｜2026年12月15日（JST）**  
+> 1985年のInGenを起点とした非公式のジュラシック・パーク世界・経営・人物AIシミュレーター。Python／SQLiteが正式な世界状態を管理し、Geminiは人物会話や命令候補の生成を担当する。
+
+## 今回の開発ゴール（2026年12月15日決定）
+
+**工程A～Dを目標として、1985年InGenの研究・建設・開園・観光経営・事故対応を実際に操作できるローカル版まで完成させる。** 工程E（Site B本格経営、Jurassic Worldへの時代発展、競合・政府、汎用世界制作機能）は今回の対象外。2026-12-15現在、旧Phase 11の自動QAは終了したが**Aの実機ブラウザ検証とB～Dのプレイ機能実装は未完了**。一般公開は引き続きHOLD。
+
+詳しい完了条件：[最終目標A～D](docs/goal_scope_ad.md)。
+
+## UI v0.2参考デザインのプレビュー（2026-12-15）
+
+ユーザー提供の単独HTML試作版を基に、**島マップ左／経営タブ中央／人物チャット右／操作バー下**の新しいUIを`/ui-v02`に追加。現行の`/`画面は変更しない。仮の収益や恐竜ピンを正式なデータとして扱わず、既存のSQLite世界・承認付き経営指示・セーブAPIに接続する。参考UIの初期26件に加えて日次報告の文章化テスト8件を追加し、**Windowsで全1,538件実行・1,536件成功・スキップ2・失敗0・エラー0（42.606秒）で自動受入れ合格**。ブラウザ手動操作・表示確認は別途未実施。経営指示の結果は自然な日本語で表示し、JSONは詳細欄でのみ確認する。
+
+```cmd
+git pull --ff-only
+py -X utf8 -u verify_ui_v02.py
+py -X utf8 -u run_dashboard.py --demo --port 8766
 ```
-WORLD_ID は create/list の world_id。--db は位置引数・サブコマンドの前に指定。金額はUSDセント。旧JPの保存形式とは独立。
 
-## Status
-Phase 02: SQLite世界線・定義/状態・出典・イベント、53件の初期データ。地図座標と16区画は権利確認まで公開保留。
-Phase 03: 日次進行、財務台帳、研究・建設、在庫購入・日次消費、合意済み採用・土地契約の記録、責任者任命。18件のテストをローカルで実行済み。CLIの10日研究シナリオと365日会計照合も成功。
-外部合意・入金記録は試験用の信頼済み入力であり、AIや一般プレイヤーに無条件で公開する命令ではない。自動交渉・自動売上・GUI・クラウドは未実装。詳細は docs/phase03.md と CHANGELOG.md。
-非公式ファンプロジェクト。作品名等は各権利者に帰属。ライセンス未設定。APIキー、セーブDB、第三者画像・地図は登録しない。
+Chrome/Edgeで **http://127.0.0.1:8766/ui-v02** を開き、従来画面`/`と比較する。詳しくは[UI v0.2の参考デザイン反映](docs/ui_reference_v02.md)を参照。
 
-## Phase 04 — validated baseline
-Gemini is the only in-game generative provider; offline parsing is available without a key. Use an AI Studio free-tier project with billing disabled. Set GEMINI_API_KEY locally, never commit it. List available models with python gemini_models.py. Launch:
-```sh
-python executive.py WORLD_ID --gemini-model gemini-3.5-flash-lite --backup-model gemini-3.1-flash-lite --rpm 12 --rpd 450
+## 工程B-01：ヌブラル島開園管理（2026-12-15、Windows受入れ待ち）
+
+**施設・土地利用権・計画電力・有効な囲い点検**の審査に基づく、プレイヤー承認付きの開園・休園許可管理を追加。初期世界は未整備のため開園できない。許可はゲーム内の経営上の決定であり、物理的な安全認証や来園者受入れではない。API `GET /api/park/opening`、新UIの「イベント」タブで審査状況を確認。**38件の追加テスト／全1,576件のWindows受入れ待ち**。
+
+```cmd
+git pull --ff-only
+py -X utf8 -m unittest discover -s tests -p test_park_opening.py -v
+py -X utf8 -u verify_b01.py
+py -X utf8 -u run_dashboard.py --demo --port 8768
 ```
-/people lists speakers; /talk advisor QUESTION provides non-authoritative advice; /reconnect clears transient cooldown. Japanese approval is supported. Persistent conversation memory is enabled by default. Local quota limits are per model, not a billing guarantee. User Windows logs confirm 45/45 tests in 0.589 seconds and live adjusted dialogue. See docs/phase04.md. Phase 05 memory baseline is validated; live backup failover has not been verified.
 
-## Phase 05 — validated memory baseline
-Windows acceptance: 75/75 tests in 1.802 s at code commit f6c152173c951fb7e3ee8965807a95cf50add518. Full dialogue archive term index, legacy backfill, scoped recall and invalidation. Back up the world DB with the game closed before first migration. /history SPEAKER, /recall SPEAKER QUERY, /memory-audit SPEAKER, /invalidate SPEAKER ID REASON (confirmation), /timeline [QUERY], /events START END [QUERY]. --no-memory disables dialogue memory; --profile-dialogue prints timing breakdown. python benchmark_memory.py uses synthetic in-memory worlds, no API. Oldest and newest targets retrieved at 100001 records; broad query median 989.61 ms. Official events still bounded to 2000; semantic search, summaries, factual verification and latency optimization deferred. Memory is plaintext and relevant history is sent to Gemini. No paid API changes. See docs/phase05.md.
+ブラウザで`http://127.0.0.1:8768/ui-v02`→イベント。詳細：[B-01開園許可管理](docs/phaseB01_opening.md)。
 
-## Phase 06 — validated person and organization AI
-Windows acceptance: 132/132 tests in 2.724 s (2026-12-11 JST). Live test: negotiation counter accepted at $75,000 annual salary; 16 staff; research purchase, start and 30-day completion; exact remaining cash $9,735,370.97. See docs/phase06.md. Commands: /people, /permissions, /interview, /talk, /relationship, /relate, /org-note, /org-recall, /meeting, /meeting-next, /minutes, /offer, /negotiation-history, /accept-counter, /duties, /duty-review. Research-only duty detection and manual AI review; no background autonomy. Back up saves before migration. No billing changes.
+## 開発状況
+
+| 項目 | 現在地 |
+|---|---|
+| 安定版 `main` | Phase 06まで統合・132/132件合格 |
+| 開発版 `feature/autonomous-world` | Phase 11-04までのWindows全件回帰 **1,504件中1,502件成功・2件スキップ**（42.798秒）。内部QA 11/11合格／一般公開HOLD |
+| Phase 08-27 | 09-01全件回帰に含まれ **受入れ済み**（単独スクリプト実行は未確認） |
+| Phase 09-01 | ローカル初期画面表示・**1,134/1,134件合格（39.024秒）** |
+| Phase 09-02 | 中央管制室と人物チャット・**1,167/1,167件合格（60.052秒）** |
+| Phase 09-03 | 経営指示・ヌブラル参考区画図、**1,195/1,195件合格（29.430秒）** |
+| Phase 09-04 | HTTP・世界分離・保存再開を含む**1,226/1,226件合格（60.429秒）** |
+| Phase 10-01 | 同一SQLite内の世界選択・**1,259/1,259件合格（30.953秒）** |
+| Phase 10-02 | SQLite DB全体の上書き禁止バックアップ・**1,296/1,296件合格（80.203秒、スキップ1）** |
+| Phase 10-03 | 独立DBへの復元・世界線分岐・**1,341/1,341件合格（35.199秒、スキップ2）** |
+| Phase 10-04 | 最終セーブ統合回帰 **1,374件実行・失敗0・エラー0・スキップ2（37.437秒）** |
+| Phase 11-01 | 内部QA診断を含む**1,401件実行・失敗0・エラー0・スキップ2（37.938秒）** |
+| Phase 11-02 | ブラウザ操作・HTML/HTTP回帰 **1,437件実行・失敗0・エラー0・スキップ2（41.288秒）**。手動23項目待ち |
+| Phase 11-03 | 反復・互換性・異常入力を含む**1,484件実行、失敗0・エラー0・スキップ2（43.013秒）**。性能実測済み |
+| Phase 11-04 | **1,504件実行・失敗0・エラー0・スキップ2（42.798秒）**。公開判断CLI正常、内部QA 11/11合格／一般公開HOLD |
+
+**GitHubの注意：** トップ画面で `main` を表示していると最新開発は見えない。最新は **[`feature/autonomous-world`](https://github.com/sora1189/jp-world-simulator/tree/feature/autonomous-world)**。許可なく `main` には統合しない。
+
+## 開発工程一覧
+
+すべてのPhaseを**同じ粒度の概要**で掲載している。機能の詳細・小工程の判断・不具合と修正履歴は末尾の工程別記録を参照。
+
+| Phase | 主題 | 実装したこと・到達点 | 状態 |
+|---|---|---|---|
+| **00** | 企画 | 1985年のInGen経営という設定、開発の目的、段階計画、AIと世界状態の責任分担を整理。 | 企画完了 |
+| **01** | 基本仕様 | 初期シナリオ、経営者の権限、停止した時間を明示操作で進めるルールを定義。 | 仕様策定済み |
+| **02** | 世界データ | SQLiteで会社・人物・施設・世界内イベントを記録し、独立した1985年世界を生成。 | 基盤実装済み |
+| **03** | 時間と経営 | 日次の研究・建設進捗、給与・維持費・資材、資金・人員・土地条件の検証を実装。 | 受入れ済み |
+| **04** | AIと命令 | Geminiによる会話・命令候補と、形式検証・経営者承認後の実行を分離。 | 受入れ済み |
+| **05** | 記憶 | 世界・話者別の会話履歴と関連情報の検索を実装し、現在の正式データを優先。 | 受入れ済み |
+| **06** | 人物と組織 | 人物の性格・関係、役職に応じた情報アクセス、会議・交渉・部門提案を実装。 | **安定版の到達点** |
+| **07** | 自律世界 | 人物・部門目標、職員の配属と勤務、日次業務、予算提案、状態起点のイベントと監査を実装。 | 07-14まで受入れ済み |
+| **08** | パーク運営基盤 | 島の施設・研究・孵化・恐竜の生態・飼育・繁殖・獣医・案件管理を実装。開園・観光などは未完成。 | 08-27まで全件回帰で受入れ済み |
+| **09** | ゲームUI | 経営表示、中央管制室、現任者別チャット、承認付き経営命令、ヌブラル参考区画図。 | **09-04まで全件受入れ済み** |
+| **10** | セーブ・世界線 | 世界の切替、全DBバックアップ、非破壊復元、独立分岐。最終統合テスト33件を追加。 | **Phase 10の自動受入れ完了**（手動UIは未確認） |
+| **11** | 総合検証・公開 | 内部QA、ブラウザ契約テスト、手動プレイチェック、性能・互換性、初期版公開判断。 | 11-04までオフライン自動受入れ済み。一般公開HOLD。ブラウザ手動23項目と実セーブ検証は未実施 |
+
+**進捗の読み方：** テスト合格は記載された機能範囲の検証結果であり、パークの営業や安全性が完成したという意味ではない。Phase 08は小工程を08-27で打ち切り、画面統合を優先する。
+
+## Phase 09で目指すプレイ体験
+
+メイン画面は**イスラ・ヌブラル島の中央コントロールセンター**。研究・建設・警備・飼育・財務・物流など、現在の世界に実在・在職する主要人物と**個別チャット**して報告を受け、相談や業務指示を行う。**ソルナ島は通信・報告・遠隔指示のみ**とし、地図は表示しない。ヌブラル島の地図は根拠ある位置情報だけを用いる。
+
+人物AIの発言や提案はそのまま実行しない。研究開始・支出・雇用などの変更は、既存の検証と経営者の承認を経て確定させる。**個別チャットと任意のGemini会話は09-02まで受入れ済み。09-03では専用の指示候補・承認画面と手動トレース資料に基づく画像相対座標の参考区画図を追加し、09-04までオフライン自動受入れ済み。位置が確認された実施設マップではない**。
+
+## Windowsでの確認
+
+現在の開発ブランチで実行（ノートPCは `feature/autonomous-world`）：
+
+```cmd
+git branch --show-current
+git pull --ff-only
+py -X utf8 -u verify_phase11_04.py
+```
+
+Phase 10-04まで**1,374件実行・失敗0・エラー0・スキップ2（37.437秒）**。Phase 10の自動受入れは完了。Phase 11-01は**1,401件実行・失敗0・エラー0・スキップ2（37.938秒）**で合格（旧ランナーによる全件検出）。Phase 11-02は**1,437件実行・失敗0・エラー0・スキップ2（41.288秒）**で自動受入れ合格。Phase 11-03は**1,484件実行・失敗0・エラー0・スキップ2（43.013秒）**で自動受入れ合格。小規模性能p95は最大9.33ms（内部QA）、バックアップ1回8.54ms。Phase 11-04は**1,504件実行・失敗0・エラー0・スキップ2（42.798秒）**で自動受入れ合格。公開判断CLIは内部QA 11/11合格・一般公開HOLD。ブラウザ手動23項目・長時間耐久・実セーブ移行・Gemini実通信は未確認。ブラウザ手動操作とGemini実通信は別途確認が必要。一時的なテスト世界を使い、Gemini APIや本番セーブを変更しない。
+
+中央管制室のローカル画面（Gemini未設定ならチャット送信は無効）。Phase 11の内部QAは右側の「現在の世界を診断」から手動で実行：
+
+```cmd
+py -X utf8 -u run_dashboard.py --demo
+```
+
+バックアップ・独立DBへの復元／分岐の実動作を確認する場合は `py -X utf8 -u run_dashboard.py --demo-backup` で一時ファイル世界を起動。通常の `--demo` はバックアップ不可。ブラウザで **http://127.0.0.1:8765/** を開き、最後は `Ctrl+C`。新しい世界選択欄は、指定済みSQLite内に複数世界があるときだけ切替可能。デモは1世界なので選択できない。メイン画面は中央管制室。09-03の参考区画図と明示的な経営指示（候補→承認）は自動試験合格済み。旧島別概念図は `/legacy-dashboard`。部門責任者は現時点の在職・任命状況を照合。Geminiを明示設定した場合のみ外部AIと会話し、そのメッセージは既存の人物会話APIを通る。会話はゲーム操作の実行を意味しない。
+
+## 詳しい開発記録
+
+このREADMEは概要版。各フェーズの仕様・小工程・モジュール・受入れと修正履歴は別資料に記録している。
+
+- [基本仕様（01）](docs/phase01.md)・[時間と経営（03）](docs/phase03.md)・[AI（04）](docs/phase04.md)・[記憶（05）](docs/phase05.md)・[人物（06）](docs/phase06.md)
+- [自律世界（07）](docs/phase07.md)・[パーク運営（08）](docs/phase08.md)・[UIとAIチャット（09）](docs/phase09.md)・[Phase 09統合・Phase 10引継ぎ](docs/phase09_handover.md)・[Phase 10セーブ管理](docs/phase10.md)・[Phase 10統合とPhase 11引継ぎ](docs/phase10_handover.md)・[Phase 11総合QA](docs/phase11.md)・[Phase 11ブラウザ手動確認表](docs/phase11_browser_manual_qa.md)・[Phase 11運用・性能QA](docs/phase11_operational_qa.md)・[Phase 11初期版公開判断](docs/phase11_release_decision.md)・[今回の最終目標A～D](docs/goal_scope_ad.md)・[UI v0.2参考デザインの適用](docs/ui_reference_v02.md)・[B-01開園許可管理](docs/phaseB01_opening.md)
+- [Phase 00–08引継ぎ](docs/phase00_08_handover_20261214.md)・[CHANGELOG](CHANGELOG.md)
+
+開発中の暫定コスト・研究期間・動物行動等は、明示がなければ**ゲーム用の仮定**。本番DB、AIキー、個人情報、権利未確認の画像・地図素材はGitHubに保存しない。
