@@ -230,6 +230,25 @@ class OpeningTests(unittest.TestCase):
             self.g.approve(r['token'])
         self.assertFalse(self.park.review()['authorization_recorded'])
 
+    def test_changed_review_can_be_reproposed_and_force_opened(self):
+        self.prepare()
+        old=self.propose()
+        PowerGrid(self.g).generator('power',1)
+        with self.assertRaises(ValueError):
+            self.g.approve(old['token'])
+        new=self.propose()
+        self.assertIn('power_planning',new['preview']['opening_review']['risk_warnings'])
+        self.assertTrue(self.g.approve(new['token'])['result']['override_used'])
+
+    def test_mutating_returned_preview_cannot_bypass_review_check(self):
+        self.prepare()
+        proposal=self.propose()
+        PowerGrid(self.g).generator('power',1)
+        proposal['preview']['opening_review'].update(self.park.review())
+        with self.assertRaises(ValueError):
+            self.g.approve(proposal['token'])
+        self.assertFalse(self.park.review()['authorization_recorded'])
+
     def test_authorized_park_suspends_when_readiness_degrades(self):
         self.prepare()
         self.approve()

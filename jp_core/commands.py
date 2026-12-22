@@ -137,6 +137,7 @@ class CommandGateway:
                 return {'status':'report','result':report(args['topic'])}
             token = uuid4().hex
             preview = dict(args)
+            opening_review = None
             if action == 'start':
                 days, cost, staff, units = PROJECTS[args['entity_id']]
                 preview.update(days=days, daily_cost_cents=cost, project_cost_cents=days*cost,
@@ -147,6 +148,8 @@ class CommandGateway:
                 from .park_opening import ParkOpening
                 review=ParkOpening(self).review(args['site_id'])
                 preview['opening_review']=review
+                # Keep an immutable copy: callers can modify the returned preview.
+                opening_review=json.dumps(review, sort_keys=True, ensure_ascii=False)
                 if action=='park_open' and not review['can_authorize']:
                     return {'status':'blocked','action':action,'preview':preview,
                             'message':'この世界線では既に開園しています。'}
@@ -157,19 +160,24 @@ class CommandGateway:
                     return {'status':'blocked','action':action,'preview':preview,
                             'message':'休園対象の開園許可がありません。'}
             self.pending.clear()
-            self.pending[token] = (cmd, self.fingerprint())
+            self.pending[token] = (cmd, self.fingerprint(), opening_review)
             return {'status': 'approval_required', 'token': token, 'action': action, 'preview': preview,
                     'note': '実行時に条件を再確認。時間進行の総支出は状況により変動。'}
 
     def approve(self, token):
         if token not in self.pending:
             raise ValueError('Unknown or used approval')
-        cmd, fingerprint = self.pending.pop(token)
+        cmd, fingerprint, opening_review = self.pending.pop(token)
         a, x = cmd['action'], cmd['args']
         with self.m.transaction():
             self.context()
             if self.fingerprint() != fingerprint:
                 raise ValueError('World changed; request a new proposal')
+            if opening_review is not None:
+                from .park_opening import ParkOpening
+                current_review = ParkOpening(self).review(x['site_id'])
+                if json.dumps(current_review, sort_keys=True, ensure_ascii=False) != opening_review:
+                    raise ValueError('Opening review changed; request a new proposal')
             if a == 'advance':
                 result = self.m.advance(x['days'])
             elif a == 'start':
